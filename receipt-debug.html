@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Receipt </title>
     <style>
         :root {
@@ -388,6 +389,29 @@
             margin-top: 6px;
         }
 
+        /* ── Phones (screen only; print layout below is unchanged): stack the two copies ── */
+        @media screen and (max-width: 767px) {
+            body {
+                padding: 16px 12px;
+                align-items: stretch;
+            }
+
+            .no-print { justify-content: center; }
+
+            .slips-row {
+                flex-direction: column;
+                width: 100%;
+            }
+
+            .slip-col { width: 100%; }
+
+            .slip-col + .v-perforation + .slip-col {
+                border-top: 1px dashed var(--line-strong);
+            }
+
+            .v-perforation { display: none; }
+        }
+
         /* ══════════════════
            PRINT STYLES
         ══════════════════ */
@@ -419,9 +443,12 @@
                 background: #fff;
             }
         }
-    </style>
+        /* F-30: landmark wrapper that doesn't affect layout */
+    main { display: contents; }
+</style>
 </head>
 <body>
+<main>
 
     
     <div class="no-print">
@@ -454,7 +481,7 @@
             <div class="receipt-dates">
                 <div class="receipt-date-row">
                     <span class="receipt-date-label">Payment Date:</span>
-                    <span class="receipt-date-value">18 Nov 2026</span>
+                    <span class="receipt-date-value">29 Nov 2026</span>
                 </div>
                 <div class="receipt-date-row">
                     <span class="receipt-date-label">Generated Date:</span>
@@ -563,7 +590,7 @@
             <div class="receipt-dates">
                 <div class="receipt-date-row">
                     <span class="receipt-date-label">Payment Date:</span>
-                    <span class="receipt-date-value">18 Nov 2026</span>
+                    <span class="receipt-date-value">29 Nov 2026</span>
                 </div>
                 <div class="receipt-date-row">
                     <span class="receipt-date-label">Generated Date:</span>
@@ -645,5 +672,6 @@
 
     </div>
 
+</main>
 </body>
 </html>

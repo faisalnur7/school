@@ -640,6 +640,8 @@
     @endphp
 
     <div class="container-fluid payment-report-page">
+        <x-page-header title="Student Payment Report" :subtitle="__('Payments received from students over a date range.')" class="d-print-none" />
+
         @include('partials.report-header')
 
         <div class="payment-report-shell">

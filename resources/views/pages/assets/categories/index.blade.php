@@ -2,6 +2,8 @@
 
 @section('contents')
 <div class="container-fluid py-4">
+    <x-page-header title="Asset Categories" :subtitle="__('Categories used to group school assets.')" />
+
     <div class="row g-4">
 
         <div class="col-md-4">
@@ -60,11 +62,10 @@
                                     <td class="px-4 py-3">{{ $category->description ?? '—' }}</td>
                                     <td class="px-4 py-3"><span class="badge bg-primary">{{ $category->assets_count }}</span></td>
                                     <td class="px-4 py-3 text-center">
-                                        <button class="btn btn-sm btn-warning me-1" onclick="openEdit({{ $category->id }}, '{{ addslashes($category->name) }}', '{{ addslashes($category->description) }}')" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}"><i class="fas fa-edit" aria-hidden="true"></i></button>
-                                        <form action="{{ route('asset-categories.destroy', $category) }}" method="POST" class="d-inline">
-                                            @csrf @method('DELETE')
-                                            <button class="btn btn-sm btn-outline-danger" data-confirm="{{ __('Delete this category?') }}" data-confirm-action="{{ __('Delete category') }}" data-confirm-cancel="{{ __('Keep category') }}" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                                        </form>
+                                        <x-row-actions :label="__('Actions for :name', ['name' => $category->name])">
+                                            <x-row-actions.item icon="fa-pen" onclick="openEdit({{ $category->id }}, '{{ addslashes($category->name) }}', '{{ addslashes($category->description) }}')">{{ __('Edit') }}</x-row-actions.item>
+                                            <x-row-actions.item action="{{ route('asset-categories.destroy', $category) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this category?') }}" confirm-action="{{ __('Delete category') }}" confirm-cancel="{{ __('Keep category') }}">{{ __('Delete') }}</x-row-actions.item>
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @empty

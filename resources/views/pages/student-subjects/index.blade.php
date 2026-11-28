@@ -2,6 +2,12 @@
 
 @section('contents')
     <div class="container-fluid student-subjects-page">
+        <x-page-header title="Student Subject Assignment" :subtitle="__('Filter by academic session, class, section, exam, and student ID.')">
+            <a href="{{ route('results.hub') }}" class="btn btn-sm btn-secondary">
+                <i class="fas fa-arrow-left mr-1"></i>Back
+            </a>
+        </x-page-header>
+
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show">
                 <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
@@ -13,17 +19,6 @@
 
         {{-- Filter --}}
         <div class="card card-outline card-primary mb-3 student-subjects-filter-card">
-            <div class="card-header d-flex justify-content-start align-items-center flex-wrap gap-2">
-                <a href="{{ route('results.hub') }}" class="btn btn-sm btn-secondary">
-                    <i class="fas fa-arrow-left mr-1"></i>Back
-                </a>
-                <div class="flex flex-col">
-                    <h4 class="card-title mb-0 font-weight-bold text-white">
-                        <i class="fas fa-user-graduate mr-2"></i>Student Subject Assignment
-                    </h4>
-                    <small class="text-white-50">Filter by academic session, class, section, exam, and student ID.</small>
-                </div>
-            </div>
 
             <div class="card-body">
                 <form method="GET" action="{{ route('student-subjects.index') }}" id="studentSubjectsFilterForm" class="student-subjects-filter-form">

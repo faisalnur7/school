@@ -1,39 +1,17 @@
 <div class="card">
-    <div class="card-header text-white rounded-top d-flex justify-content-between align-items-center shadow p-3 students-card-header">
-        <div class="flex flex-col students-card-copy">
-            <h3 class="card-title mb-0 text-white text-lg">
-                {{ __('Student Directory')}}
-                <span class="ds-page-header__count ml-2 align-middle">{{ number_format($students->total()) }}</span>
-            </h3>
-            <div class="students-directory-subtitle">
-                {{ __('Browse current student records and manage each profile from one place.') }}
-            </div>
-        </div>
-
-        <div class="d-flex flex-wrap gap-2 justify-content-end ml-auto students-card-actions">
-            <button type="button" class="btn btn-sm students-pdf-action" data-toggle="modal" data-target="#studentsPdfModal"
-                title="{{ __('Download PDF list') }}" aria-label="{{ __('Download PDF list') }}">
-                <i class="fas fa-file-pdf" aria-hidden="true"></i>
-            </button>
-            <a href="{{ route('students.admission') }}" class="btn btn-sm btn-primary students-add-student-btn">
-                <i class="fas fa-plus mr-1"></i> {{ __('Add Student') }}
-            </a>
-        </div>
-    </div>
-
     <div class="card-body px-0 pb-4 pt-0 students-card-body">
 
-        <div class="table-responsive d-none d-md-block">
-            <table class="table table-hover align-middle mb-0">
+        <div class="table-responsive students-table-wrap d-none d-md-block">
+            <table class="table align-middle mb-0 students-table">
                 <thead>
                     <tr>
                         <th class="students-serial">#</th>
-                        <th>{{ __('Name') }}</th>
-                        <th>{{ __('Academic') }}</th>
+                        <th>{{ __('Student') }}</th>
+                        <th>{{ __('Roll & Session') }}</th>
                         <th>{{ __('Contact') }}</th>
                         <th>{{ __('Guardian') }}</th>
                         <th class="text-center">{{ __('Status') }}</th>
-                        <th class="text-right">{{ __('Actions') }}</th>
+                        <th class="text-right"><span class="sr-only">{{ __('Actions') }}</span></th>
                     </tr>
                 </thead>
 
@@ -42,19 +20,27 @@
                         $rowNumber = max(0, ($students->firstItem() ?? 1) - 1);
                     @endphp
                     @forelse ($groupedStudents as $classGroup)
+                        @php
+                            $classCount = collect($classGroup['sections'])->sum(fn ($sectionGroup) => $sectionGroup['students']->count());
+                        @endphp
                         <tr class="students-group-row students-group-row--class">
                             <td colspan="7">
-                                <span class="students-group-badge">Class</span>
-                                <strong>{{ $classGroup['class_name'] }}</strong>
+                                <div class="students-group-line">
+                                    <span class="students-group-kicker">{{ __('Class') }}</span>
+                                    <strong class="students-group-name">{{ $classGroup['class_name'] }}</strong>
+                                    <span class="students-group-meta">{{ $classCount }} {{ \Illuminate\Support\Str::plural('student', $classCount) }}</span>
+                                </div>
                             </td>
                         </tr>
 
                         @foreach ($classGroup['sections'] as $sectionGroup)
                             <tr class="students-group-row students-group-row--section">
                                 <td colspan="7">
-                                    <span class="students-group-badge students-group-badge--section">Section</span>
-                                    <strong>{{ $sectionGroup['section_name'] }}</strong>
-                                    <span class="students-group-meta">{{ $sectionGroup['students']->count() }} students</span>
+                                    <div class="students-group-line">
+                                        <span class="students-group-kicker">{{ __('Section') }}</span>
+                                        <strong class="students-group-name">{{ $sectionGroup['section_name'] }}</strong>
+                                        <span class="students-group-meta">{{ $sectionGroup['students']->count() }} {{ \Illuminate\Support\Str::plural('student', $sectionGroup['students']->count()) }}</span>
+                                    </div>
                                 </td>
                             </tr>
 
@@ -70,173 +56,118 @@
                                             ($academicInformation->academic_status && $academicInformation->academic_status !== 'active')
                                             || $academicInformation->is_current === false
                                         ));
+                                    $phones = array_filter([
+                                        __('Father') => $student->father_phone,
+                                        __('Mother') => $student->mother_phone,
+                                        __('Guardian') => $student->guardian_phone,
+                                    ]);
+                                    $email = $student->father_email ?: ($student->mother_email ?: $student->guardian_email);
+                                    $guardianLabels = [1 => __('Father'), 2 => __('Mother'), 3 => __('Other')];
+                                    $guardianTones = [1 => 'info', 2 => 'success', 3 => 'warning'];
                                 @endphp
-                                <tr>
+                                <tr class="students-row {{ $isCheckedOut ? 'is-checked-out' : '' }}">
                                     <td class="students-serial">{{ $rowNumber }}</td>
 
-                                    <td>
+                                    <td class="students-col-student">
                                         <div class="student-row-main">
-                                            <a href="{{ route('students.show', $student->id) }}">
+                                            <a href="{{ route('students.show', $student->id) }}" class="student-avatar-link" tabindex="-1" aria-hidden="true">
                                                 @if ($student->image)
-                                                    <img src="{{ asset($student->image) }}" alt="{{ $student->full_name_en }}"
-                                                        class="student-avatar">
+                                                    <img src="{{ asset($student->image) }}" alt="" class="student-avatar" loading="lazy"
+                                                        onerror="this.outerHTML='<span class=&quot;student-avatar&quot;>{{ strtoupper(substr($student->full_name_en, 0, 1)) }}</span>'">
                                                 @else
-                                                    <div class="student-avatar">
-                                                        {{ strtoupper(substr($student->full_name_en, 0, 1)) }}
-                                                    </div>
+                                                    <span class="student-avatar">{{ strtoupper(substr($student->full_name_en, 0, 1)) }}</span>
                                                 @endif
                                             </a>
 
-                                            <div class="student-meta-stack">
-                                                <a href="{{ route('students.show', $student->id) }}">
-                                                    <p class="student-name">
-                                                        {{ $student->full_name_en }}
-                                                        @if ($isCheckedOut)
-                                                            <span class="student-chip student-chip--warning ml-1">Checked out</span>
-                                                        @endif
-                                                    </p>
+                                            <div class="student-identity">
+                                                <a href="{{ route('students.show', $student->id) }}" class="student-name">
+                                                    {{ $student->full_name_en }}
                                                 </a>
-
+                                                @if ($isCheckedOut)
+                                                    <span class="student-chip student-chip--warning">Checked out</span>
+                                                @endif
                                                 @if ($student->full_name_bn)
-                                                    <span class="student-subline">{{ $student->full_name_bn }}</span>
+                                                    <span class="student-name-bn">{{ $student->full_name_bn }}</span>
                                                 @endif
-
-                                                <span class="student-inline-meta">
-                                                    <i class="far fa-id-badge"></i>
-                                                    ID: {{ $student->student_cid ?? 'N/A' }}
-                                                </span>
-
-                                                @if ($student->date_of_birth)
-                                                    <span class="student-inline-meta">
-                                                        <i class="fas fa-birthday-cake"></i>
-                                                        {{ \Carbon\Carbon::parse($student->date_of_birth)->format('d M Y') }}
-                                                        <span>({{ \Carbon\Carbon::parse($student->date_of_birth)->age }}
-                                                            yrs)</span>
-                                                    </span>
-                                                @endif
-
-                                                <div class="d-flex flex-wrap" style="gap: .45rem;">
+                                                <span class="student-facts">
+                                                    <span class="student-cid" title="{{ __('Student ID') }}">{{ $student->student_cid ?? 'N/A' }}</span>
+                                                    @if ($student->date_of_birth)
+                                                        @php $dob = \Carbon\Carbon::parse($student->date_of_birth); @endphp
+                                                        <span title="{{ $dob->format('d M Y') }}">{{ $dob->age <= 40 ? $dob->age . ' yrs' : $dob->format('d M Y') }}</span>
+                                                    @endif
                                                     @if ($student->gender)
-                                                        <span
-                                                            class="student-chip student-chip--light">{{ ucfirst($student->gender_text ?? $student->gender) }}</span>
+                                                        <span>{{ ucfirst($student->gender_text ?? $student->gender) }}</span>
                                                     @endif
-                                                    @if ($student->blood_group_text)
-                                                        <span
-                                                            class="student-chip student-chip--light">{{ $student->blood_group_text }}</span>
+                                                    @if ($student->blood_group_text && $student->blood_group_text !== 'N/A')
+                                                        <span class="student-blood">{{ $student->blood_group_text }}</span>
                                                     @endif
-                                                </div>
+                                                </span>
                                             </div>
                                         </div>
                                     </td>
 
-                                    <td>
+                                    <td class="students-col-academic">
                                         @if ($academicInformation)
-                                            <div class="student-meta-stack">
-                                                <span class="student-meta-item"><i class="fas fa-layer-group"></i> Session:
-                                                    {{ $academicInformation->academicSession->name_en ?? 'N/A' }}</span>
-                                                <span class="student-meta-item"><i class="fas fa-school"></i> Class:
-                                                    {{ $academicInformation->schoolClass->name_en ?? 'N/A' }}</span>
-                                                <span class="student-meta-item"><i class="fas fa-door-open"></i> Section:
-                                                    {{ $academicInformation->section->name_en ?? 'N/A' }}</span>
-                                                <span class="student-meta-item"><i class="fas fa-sort-numeric-down"></i> Roll:
-                                                    {{ $academicInformation->roll ?? 'N/A' }}</span>
-                                            </div>
+                                            <span class="student-roll">
+                                                <small>{{ __('Roll') }}</small>{{ $academicInformation->roll ?? '—' }}
+                                            </span>
+                                            <span class="student-muted">
+                                                {{ __('Session') }} {{ $academicInformation->academicSession->name_en ?? 'N/A' }}
+                                            </span>
                                         @else
-                                            <span class="student-subline">No academic info</span>
+                                            <span class="student-muted">No academic info</span>
                                         @endif
                                     </td>
 
-                                    <td>
-                                        <div class="student-contact-stack">
-                                            @if ($student->father_phone)
-                                                <span class="student-contact-item"><i class="fas fa-phone"></i> Father:
-                                                    {{ $student->father_phone }}</span>
-                                            @endif
-                                            @if ($student->mother_phone)
-                                                <span class="student-contact-item"><i class="fas fa-phone"></i> Mother:
-                                                    {{ $student->mother_phone }}</span>
-                                            @endif
-                                            @if ($student->guardian_phone)
-                                                <span class="student-contact-item"><i class="fas fa-phone"></i> Guardian:
-                                                    {{ $student->guardian_phone }}</span>
-                                            @endif
-                                            @if ($student->father_email)
-                                                <span class="student-contact-item"><i class="fas fa-envelope"></i>
-                                                    {{ $student->father_email }}</span>
-                                            @elseif ($student->mother_email)
-                                                <span class="student-contact-item"><i class="fas fa-envelope"></i>
-                                                    {{ $student->mother_email }}</span>
-                                            @elseif ($student->guardian_email)
-                                                <span class="student-contact-item"><i class="fas fa-envelope"></i>
-                                                    {{ $student->guardian_email }}</span>
-                                            @endif
-
-                                            @if (
-                                                !$student->father_phone &&
-                                                    !$student->mother_phone &&
-                                                    !$student->guardian_phone &&
-                                                    !$student->father_email &&
-                                                    !$student->mother_email &&
-                                                    !$student->guardian_email)
-                                                <span class="student-subline">No contact details</span>
-                                            @endif
-                                        </div>
+                                    <td class="students-col-contact">
+                                        @forelse ($phones as $label => $phone)
+                                            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="student-phone">
+                                                <span class="student-phone-label">{{ $label }}</span>{{ $phone }}
+                                            </a>
+                                        @empty
+                                            @unless ($email)
+                                                <span class="student-muted">No contact details</span>
+                                            @endunless
+                                        @endforelse
+                                        @if ($email)
+                                            <a href="mailto:{{ $email }}" class="student-email" title="{{ $email }}">{{ $email }}</a>
+                                        @endif
                                     </td>
 
-                                    <td>
-                                        <div class="student-guardian-stack">
-                                            @if ($student->guardian_type == 1)
-                                                <span class="student-chip student-chip--info">Father</span>
-                                            @elseif ($student->guardian_type == 2)
-                                                <span class="student-chip student-chip--success">Mother</span>
-                                            @elseif ($student->guardian_type == 3)
-                                                <span class="student-chip student-chip--warning">Other Guardian</span>
-                                            @else
-                                                <span class="student-subline">Not set</span>
-                                            @endif
-
-                                            @if ($student->guardian_name)
-                                                <span class="student-subline">{{ $student->guardian_name }}</span>
-                                            @endif
-
-                                            <span class="student-subline">Created
-                                                {{ optional($student->created_at)->format('d M Y') ?? 'N/A' }}</span>
-                                        </div>
+                                    <td class="students-col-guardian">
+                                        @if (isset($guardianLabels[$student->guardian_type]))
+                                            <span class="student-chip student-chip--{{ $guardianTones[$student->guardian_type] }}">{{ $guardianLabels[$student->guardian_type] }}</span>
+                                        @else
+                                            <span class="student-muted">Not set</span>
+                                        @endif
+                                        @if ($student->guardian_name)
+                                            <span class="student-guardian-name">{{ $student->guardian_name }}</span>
+                                        @endif
+                                        <span class="student-muted student-added">Added {{ optional($student->created_at)->format('d M Y') ?? 'N/A' }}</span>
                                     </td>
 
                                     <td class="student-status-cell">
                                         <form action="{{ route('students.toggle-status', $student->id) }}" method="POST"
                                             class="student-status-form">
                                             @csrf
-                                            <label class="student-switch" for="statusSwitch{{ $student->id }}">
+                                            <label class="student-switch" for="statusSwitch{{ $student->id }}" title="{{ $student->status ? __('Active') : __('Inactive') }}">
                                                 <input type="checkbox" id="statusSwitch{{ $student->id }}"
                                                     aria-label="{{ __('Active') }}: {{ $student->full_name_en }}"
                                                     onchange="this.form.submit()" {{ $student->status ? 'checked' : '' }}>
                                                 <span class="student-switch-track"></span>
                                             </label>
+                                            <span class="student-status-text">{{ $student->status ? __('Active') : __('Inactive') }}</span>
                                         </form>
                                     </td>
 
-                                    <td>
-                                        <div class="student-actions">
-                                            <a href="{{ route('students.show', $student->id) }}" class="student-icon-btn student-icon-btn--view"
-                                                title="View">
-                                                <i class="fas fa-eye"></i>
-                                            </a>
-                                            <a href="{{ route('students.edit', $student->id) }}" class="student-icon-btn student-icon-btn--edit"
-                                                title="Edit">
-                                                <i class="fas fa-pen"></i>
-                                            </a>
-                                            <form action="{{ route('students.delete', $student->id) }}" method="POST"
-                                                data-confirm="{{ __('Delete student “:name”?', ['name' => $student->full_name_en]) }}" data-confirm-text="{{ __('Their profile, fees and history will be removed.') }}" data-confirm-action="{{ __('Delete student') }}" data-confirm-cancel="{{ __('Keep student') }}">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="student-icon-btn student-icon-btn--danger"
-                                                    title="Delete">
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-                                            </form>
-                                        </div>
+                                    <td class="students-col-actions">
+                                        <x-row-actions :label="__('Actions for :name', ['name' => $student->full_name_en])">
+                                            <x-row-actions.item :href="route('students.show', $student->id)" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
+                                            <x-row-actions.item :href="route('students.edit', $student->id)" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                            <x-row-actions.item :action="route('students.delete', $student->id)" method="DELETE" icon="fa-trash" danger
+                                                :confirm="__('Delete student “:name”?', ['name' => $student->full_name_en])" :confirm-text="__('Their profile, fees and history will be removed.')"
+                                                :confirm-action="__('Delete student')" :confirm-cancel="__('Keep student')">{{ __('Delete') }}</x-row-actions.item>
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @endforeach
@@ -447,21 +378,13 @@
 
                                             <div class="d-flex align-items-center gap-1 flex-nowrap ms-auto"
                                                 style="display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:flex-end !important; gap:0.35rem !important; flex-wrap:nowrap !important; margin-left:auto !important; width:auto !important;">
-                                                <a href="{{ route('students.show', $student->id) }}" class="student-icon-btn student-icon-btn--view" title="View" aria-label="View student">
-                                                    <i class="fas fa-eye"></i>
-                                                </a>
-                                                <a href="{{ route('students.edit', $student->id) }}" class="student-icon-btn student-icon-btn--edit" title="Edit" aria-label="Edit student">
-                                                    <i class="fas fa-pen"></i>
-                                                </a>
-                                                <form action="{{ route('students.delete', $student->id) }}" method="POST"
-                                                    data-confirm="{{ __('Delete student “:name”?', ['name' => $student->full_name_en]) }}" data-confirm-text="{{ __('Their profile, fees and history will be removed.') }}" data-confirm-action="{{ __('Delete student') }}" data-confirm-cancel="{{ __('Keep student') }}">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="student-icon-btn student-icon-btn--danger"
-                                                        title="Delete" aria-label="Delete student">
-                                                        <i class="fas fa-trash"></i>
-                                                    </button>
-                                                </form>
+                                                <x-row-actions :label="__('Actions for :name', ['name' => $student->full_name_en])">
+                                                    <x-row-actions.item :href="route('students.show', $student->id)" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
+                                                    <x-row-actions.item :href="route('students.edit', $student->id)" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                                    <x-row-actions.item :action="route('students.delete', $student->id)" method="DELETE" icon="fa-trash" danger
+                                                        :confirm="__('Delete student “:name”?', ['name' => $student->full_name_en])" :confirm-text="__('Their profile, fees and history will be removed.')"
+                                                        :confirm-action="__('Delete student')" :confirm-cancel="__('Keep student')">{{ __('Delete') }}</x-row-actions.item>
+                                                </x-row-actions>
                                             </div>
                                         </div>
                                     </article>

@@ -13,6 +13,11 @@ class IncomeCategory extends Model
         return $this->hasMany(Transaction::class, 'income_category_id');
     }
 
+    public function incomes()
+    {
+        return $this->hasMany(Income::class, 'income_category_id');
+    }
+
     public function totalIncome()
     {
         return $this->transactions()->sum('amount');

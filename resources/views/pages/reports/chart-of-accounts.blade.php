@@ -1,15 +1,13 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Chart of Accounts" :subtitle="__('Every account group and ledger account in one tree.')">
+        <a href="{{ route('reports.chart-of-accounts.pdf') }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-file-pdf"></i> PDF</a>
+    </x-page-header>
+
     @include('partials.report-header')
 
     <div class="card">
-        <div class="card-header shadow p-0 flex justify-between items-center">
-            <h3 class="card-title flex text-white pl-3 text-medium">Chart of Accounts</h3>
-            <div class="flex gap-2 pr-3 py-2 items-center justify-center ml-auto">
-                <a href="{{ route('reports.chart-of-accounts.pdf') }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-file-pdf"></i> PDF</a>
-            </div>
-        </div>
         <div class="card-body p-0">
             @forelse($groups as $group)
             <div class="px-3 py-2" style="background:#f1f5f9;border-bottom:1px solid #e2e8f0">

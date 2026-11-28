@@ -6,6 +6,8 @@
 
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Cash Flow Statement" :subtitle="__('How cash moved in and out of the school over the period.')" />
+
     @include('partials.report-header')
 
     <div class="report-toolbar">
@@ -36,9 +38,6 @@
     </div>
 
     <div class="card">
-        <div class="card-header shadow p-0 flex justify-between items-center">
-            <h3 class="card-title flex text-white pl-3 text-medium">Cash Flow Statement</h3>
-        </div>
 
         <div class="card-body">
             <div style="max-width:600px">

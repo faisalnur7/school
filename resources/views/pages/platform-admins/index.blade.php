@@ -2,11 +2,11 @@
 
 @section('contents')
 <div class="container-fluid px-3 py-3 platform-admins-page">
+    <x-page-header title="Platform Admins" :subtitle="__('Accounts that manage the platform across every school.')">
+        <a href="{{ route('platform-admins.create') }}" class="btn btn-outline-secondary btn-sm platform-admins-header__action">Add Platform Admin</a>
+    </x-page-header>
+
     <div class="card shadow-sm border-0 mb-3">
-        <div class="card-header bg-gradient-primary text-white d-flex justify-content-between align-items-center platform-admins-header">
-            <h4 class="mb-0 text-white"><i class="fas fa-user-shield mr-2"></i>Platform Admins</h4>
-            <a href="{{ route('platform-admins.create') }}" class="btn btn-light btn-sm platform-admins-header__action">Add Platform Admin</a>
-        </div>
         <div class="card-body px-0">
             <div class="table-responsive"><table class="table table-hover mb-0">
                 <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead>
@@ -14,13 +14,13 @@
                 @forelse($platformAdmins as $admin)
                     <tr><td>{{ $admin->name }}</td><td>{{ $admin->email }}</td>
                         <td><span class="badge badge-{{ $admin->is_active ? 'success' : 'secondary' }}">{{ $admin->is_active ? 'Active' : 'Inactive' }}</span></td>
-                        <td class="d-flex gap-1">
-                            <a href="{{ route('platform-admins.edit', $admin) }}" class="btn btn-sm btn-dark" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}"><i class="fas fa-edit" aria-hidden="true"></i></a>
-                            @if(auth()->id() !== $admin->id)
-                            <form method="POST" action="{{ route('platform-admins.destroy', $admin) }}" data-confirm="{{ __('Delete this platform admin?') }}" data-confirm-action="{{ __('Delete platform admin') }}" data-confirm-cancel="{{ __('Keep platform admin') }}">
-                                @csrf @method('DELETE') <button class="btn btn-sm btn-outline-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                            </form>
-                            @endif
+                        <td class="text-center d-flex gap-1">
+                            <x-row-actions :label="__('Actions for :name', ['name' => $admin->name])">
+                                <x-row-actions.item href="{{ route('platform-admins.edit', $admin) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                @if(auth()->id() !== $admin->id)
+                                    <x-row-actions.item action="{{ route('platform-admins.destroy', $admin) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this platform admin?') }}" confirm-action="{{ __('Delete platform admin') }}" confirm-cancel="{{ __('Keep platform admin') }}">{{ __('Delete') }}</x-row-actions.item>
+                                @endif
+                            </x-row-actions>
                         </td>
                     </tr>
                 @empty

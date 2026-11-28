@@ -6,6 +6,8 @@
 
 @section('contents')
     <div class="container-fluid">
+        <x-page-header :title="'Trial Balance - ' . $year" :subtitle="__('Debit and credit totals for each account, which should balance.')" />
+
         @include('partials.report-header')
 
         <div class="report-toolbar">
@@ -32,11 +34,6 @@
         </div>
 
         <div class="card">
-            <div class="card-header shadow p-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <h3 class="card-title text-white pl-3 mb-0 text-lg" style="font-size:15px">
-                    Trial Balance - {{ $year }}
-                </h3>
-            </div>
 
             <div class="card-body">
                 <div class="px-3 pb-3 d-flex flex-wrap gap-2">

@@ -52,8 +52,8 @@
             white-space: nowrap;
         }
 
-        /* Fixed layout split the width evenly: "#" got 130px while the five
-           36px action buttons (plus gaps) overflowed their column. */
+        /* Fixed layout split the width evenly: "#" got 130px. The Actions column only
+           holds the row's ⋮ menu button, so it stays narrow. */
         .exam-table thead th:first-child {
             width: 48px;
         }
@@ -63,7 +63,7 @@
         }
 
         .exam-table thead th:last-child {
-            width: 236px;
+            width: 88px;
         }
 
         /* Fit the table to its box instead of a 980px minimum that hid the Actions
@@ -114,21 +114,10 @@
                 width: auto;
             }
 
-            .exam-table .exam-actions {
-                gap: 0.25rem;
-            }
-
             .exam-table td.exam-actions-cell,
             .exam-table thead th:last-child {
                 padding-left: 0.5rem !important;
                 padding-right: 0.75rem !important;
-            }
-
-            .exam-table .exam-actions .exam-action-btn {
-                width: 32px;
-                min-width: 32px;
-                height: 32px;
-                min-height: 32px;
             }
         }
 
@@ -203,19 +192,6 @@
             .exam-table.ds-table--stack td.ds-stack-actions {
                 margin-top: 0.5rem;
             }
-
-            .exam-table.ds-table--stack .exam-actions {
-                justify-content: flex-start !important;
-                flex-wrap: wrap !important;
-                gap: 0.5rem;
-            }
-
-            .exam-table.ds-table--stack .exam-actions .exam-action-btn {
-                width: 40px;
-                min-width: 40px;
-                height: 40px;
-                min-height: 40px;
-            }
         }
 
         @media (max-width: 575px) {
@@ -289,33 +265,6 @@
             }
         }
 
-        .exam-actions {
-            gap: 0.35rem;
-        }
-
-        .exam-actions .exam-action-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 36px;
-            min-width: 36px;
-            height: 36px;
-            min-height: 36px;
-            padding: 0;
-            line-height: 1;
-            vertical-align: middle;
-            overflow: hidden;
-        }
-
-        .exam-actions .exam-action-btn i {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            height: 100%;
-            line-height: 1;
-            margin: 0;
-        }
 
         .exams-filter-card .card-header {
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
@@ -419,21 +368,17 @@
 
 @section('contents')
     <div class="container-fluid exams-page">
+        <x-page-header title="Exams" :subtitle="__('Create exams for each session, then enter marks and publish results.')">
+                <a href="{{ route('results.hub') }}" class="btn btn-sm btn-secondary mr-3">
+                    <i class="fas fa-arrow-left mr-1"></i>Back
+                </a>
+            <a href="{{ route('exams.create') }}" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus mr-1"></i> New Exam
+            </a>
+        </x-page-header>
+
 
         <div class="card card-outline card-primary mb-3 exams-filter-card">
-            <div class="card-header">
-                <div class="col-12 d-flex justify-content-between align-items-center exams-mobile-header">
-                    <div class="d-flex align-items-center">
-                        <a href="{{ route('results.hub') }}" class="btn btn-sm btn-secondary mr-3">
-                            <i class="fas fa-arrow-left mr-1"></i>Back
-                        </a>
-                        <h4 class="font-weight-bold mb-0 text-white"><i class="fas fa-file-alt text-primary mr-2"></i>Exams</h4>
-                    </div>
-                    <a href="{{ route('exams.create') }}" class="btn btn-primary btn-sm">
-                        <i class="fas fa-plus mr-1"></i> New Exam
-                    </a>
-                </div>
-            </div>
             <div class="card-body py-2">
 
                 <form method="GET" class="d-flex flex-wrap align-items-center gap-2 exams-mobile-filters">
@@ -532,65 +477,45 @@
                                             {{ ucfirst($exam->status) }}
                                         </span>
                                     </td>
-                                    <td class="exam-actions-cell ds-stack-actions">
-                                        <div class="exam-actions d-flex justify-content-center align-items-center flex-nowrap">
-                                            <a href="{{ route('exams.show', $exam) }}"
-                                                class="btn btn-xs btn-outline-secondary exam-action-btn" title="View" aria-label="View">
-                                                <i class="fas fa-eye"></i>
-                                            </a>
+                                    <td class="exam-actions-cell ds-stack-actions text-center">
+                                        <x-row-actions :label="__('Actions for :name', ['name' => $exam->name])">
+                                            <x-row-actions.item href="{{ route('exams.show', $exam) }}" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
                                             @if (!$exam->isArchived())
-                                                <a href="{{ route('exams.marks-entry', $exam) }}"
-                                                    class="btn btn-xs btn-outline-secondary exam-action-btn" title="Enter Marks"
-                                                    aria-label="Enter Marks">
-                                                    <i class="fas fa-keyboard"></i>
-                                                </a>
+                                                <x-row-actions.item href="{{ route('exams.marks-entry', $exam) }}" icon="fa-keyboard">{{ __('Enter marks') }}</x-row-actions.item>
                                             @endif
                                             @if ($exam->type === 'term')
-                                                <a href="{{ route('exams.terminal-result', $exam) }}"
-                                                    class="btn btn-xs btn-outline-secondary exam-action-btn" title="Terminal Result"
-                                                    aria-label="Terminal Result">
-                                                    <i class="fas fa-trophy"></i>
-                                                </a>
+                                                <x-row-actions.item href="{{ route('exams.terminal-result', $exam) }}" icon="fa-trophy">{{ __('Terminal result') }}</x-row-actions.item>
                                             @else
-                                                <a href="{{ route('exams.preview', $exam) }}"
-                                                    class="btn btn-xs btn-outline-secondary exam-action-btn" title="Preview"
-                                                    aria-label="Preview">
-                                                    <i class="fas fa-chart-bar"></i>
-                                                </a>
+                                                <x-row-actions.item href="{{ route('exams.preview', $exam) }}" icon="fa-chart-bar">{{ __('Preview') }}</x-row-actions.item>
                                             @endif
                                             @if (!$exam->isArchived())
-                                            <a href="{{ route('exams.edit', $exam) }}"
-                                                class="btn btn-xs btn-outline-secondary exam-action-btn" title="Edit"
-                                                aria-label="Edit">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
+                                                <x-row-actions.item href="{{ route('exams.edit', $exam) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
                                             @endif
                                             @if ($exam->isArchived())
-                                                <button type="submit" class="btn btn-xs btn-outline-secondary exam-action-btn"
-                                                    title="Restore" aria-label="Restore"
+                                                <x-row-actions.item icon="fa-undo" form="restore-exam-{{ $exam->id }}"
                                                     data-confirm="{{ __('Restore “:name” as a draft?', ['name' => $exam->name]) }}"
                                                     data-confirm-text="{{ __('Its marks will be preserved.') }}"
                                                     data-confirm-action="{{ __('Restore exam') }}"
                                                     data-confirm-cancel="{{ __('Cancel') }}"
-                                                    data-confirm-tone="primary"
-                                                    form="restore-exam-{{ $exam->id }}">
-                                                    <i class="fas fa-undo"></i>
-                                                </button>
+                                                    data-confirm-tone="primary">{{ __('Restore') }}</x-row-actions.item>
                                             @else
                                                 @php($requiresArchive = $exam->status === 'published' || $exam->marks_count > 0)
-                                                <button type="submit" class="btn btn-xs {{ $requiresArchive ? 'btn-outline-secondary' : 'btn-outline-danger' }} exam-action-btn"
-                                                    title="{{ $requiresArchive ? 'Archive' : 'Delete' }}"
-                                                    aria-label="{{ $requiresArchive ? 'Archive' : 'Delete' }}"
-                                                    data-confirm="{{ $requiresArchive ? __('Archive “:name”?', ['name' => $exam->name]) : __('Delete draft exam “:name”?', ['name' => $exam->name]) }}"
-                                                    data-confirm-text="{{ $requiresArchive ? __('Student marks and historical records will be preserved.') : __('This cannot be undone.') }}"
-                                                    data-confirm-action="{{ $requiresArchive ? __('Archive exam') : __('Delete exam') }}"
-                                                    data-confirm-cancel="{{ __('Keep exam') }}"
-                                                    @if ($requiresArchive) data-confirm-tone="primary" @endif
-                                                    form="delete-exam-{{ $exam->id }}">
-                                                    <i class="fas fa-{{ $requiresArchive ? 'archive' : 'trash' }}"></i>
-                                                </button>
+                                                @if ($requiresArchive)
+                                                    <x-row-actions.item icon="fa-archive" form="delete-exam-{{ $exam->id }}"
+                                                        data-confirm="{{ __('Archive “:name”?', ['name' => $exam->name]) }}"
+                                                        data-confirm-text="{{ __('Student marks and historical records will be preserved.') }}"
+                                                        data-confirm-action="{{ __('Archive exam') }}"
+                                                        data-confirm-cancel="{{ __('Keep exam') }}"
+                                                        data-confirm-tone="primary">{{ __('Archive') }}</x-row-actions.item>
+                                                @else
+                                                    <x-row-actions.item icon="fa-trash" danger form="delete-exam-{{ $exam->id }}"
+                                                        data-confirm="{{ __('Delete draft exam “:name”?', ['name' => $exam->name]) }}"
+                                                        data-confirm-text="{{ __('This cannot be undone.') }}"
+                                                        data-confirm-action="{{ __('Delete exam') }}"
+                                                        data-confirm-cancel="{{ __('Keep exam') }}">{{ __('Delete') }}</x-row-actions.item>
+                                                @endif
                                             @endif
-                                        </div>
+                                        </x-row-actions>
                                         <form id="delete-exam-{{ $exam->id }}" method="POST"
                                             action="{{ route('exams.destroy', $exam) }}" class="d-none">
                                             @csrf @method('DELETE')

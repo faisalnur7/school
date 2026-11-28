@@ -61,35 +61,18 @@
                         @endforelse
                     </td>
                     <td>
-                        <div class="flex gap-1 items-center">
+                        <x-row-actions :label="__('Actions for :name', ['name' => $subject->name])">
                             @if(auth()->user()?->hasPermission('view_subjects'))
-                                <a href="{{ route('subjects.show', $subject->id) }}"
-                                    class="btn btn-info btn-sm p-1 flex items-center justify-center" title="View">
-                                    <i class="fas fa-eye"></i>
-                                </a>
+                                <x-row-actions.item :href="route('subjects.show', $subject->id)" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
                             @endif
-
                             @if(auth()->user()?->hasPermission('edit_subjects'))
-                                <a href="{{ route('subjects.edit', $subject->id) }}"
-                                    class="btn btn-primary btn-sm p-1 flex items-center justify-center" title="Edit">
-                                    <i class="fas fa-edit"></i>
-                                </a>
+                                <x-row-actions.item :href="route('subjects.edit', $subject->id)" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
                             @endif
-
                             @if(auth()->user()?->hasPermission('delete_subjects'))
-                                <form action="{{ route('subjects.delete', $subject->id) }}" method="POST"
-                                    class="inline-block m-0">
-                                    @csrf
-                                    @method('DELETE')
-
-                                    <button type="submit"
-                                        class="btn btn-danger btn-sm p-1 flex items-center justify-center" title="Delete"
-                                        data-confirm="{{ __('Are you sure?') }}" data-confirm-action="{{ __('Continue') }}" data-confirm-cancel="{{ __('Cancel') }}">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </form>
+                                <x-row-actions.item :action="route('subjects.delete', $subject->id)" method="DELETE" icon="fa-trash" danger
+                                    :confirm="__('Delete subject “:name”?', ['name' => $subject->name])" :confirm-action="__('Delete subject')" :confirm-cancel="__('Keep subject')">{{ __('Delete') }}</x-row-actions.item>
                             @endif
-                        </div>
+                        </x-row-actions>
                     </td>
                 </tr>
             @empty

@@ -7,6 +7,7 @@ use App\Models\AcademicSession;
 use App\Models\AdmissionAdmitCard;
 use App\Models\AdmissionApplication;
 use App\Models\AdmissionApplicationDraft;
+use App\Models\AdmissionConversion;
 use App\Models\AdmissionExam;
 use App\Models\AdmissionExamClassSetting;
 use App\Models\Account;
@@ -49,8 +50,13 @@ class AdmissionController extends Controller
     {
         $search = trim((string) $request->input('search', ''));
         $classId = $request->integer('school_class_id');
-        $applications = AdmissionApplication::with(['exam', 'schoolClass', 'payment', 'admitCard'])
+        $examId = $request->integer('exam_id');
+        $status = in_array($request->input('status'), ['unpaid', 'paid', 'result'], true) ? $request->input('status') : 'all';
+
+        // Search, class and exam narrow every tab; the status tab is applied on top.
+        $filtered = AdmissionApplication::query()
             ->when($classId, fn ($query) => $query->where('school_class_id', $classId))
+            ->when($examId, fn ($query) => $query->where('admission_exam_id', $examId))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('full_name_en', 'like', "%{$search}%")
@@ -60,14 +66,33 @@ class AdmissionController extends Controller
                         ->orWhere('guardian_phone', 'like', "%{$search}%")
                         ->orWhere('birth_certificate_number', 'like', "%{$search}%");
                 });
-            })
+            });
+
+        $counts = (clone $filtered)->toBase()
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("SUM(CASE WHEN payment_status = 'paid' THEN 1 ELSE 0 END) as paid")
+            ->selectRaw("SUM(CASE WHEN result_status IN ('passed', 'failed') THEN 1 ELSE 0 END) as result")
+            ->first();
+        $tabCounts = [
+            'all' => (int) $counts->total,
+            'unpaid' => (int) $counts->total - (int) $counts->paid,
+            'paid' => (int) $counts->paid,
+            'result' => (int) $counts->result,
+        ];
+
+        $applications = $filtered
+            ->with(['exam', 'schoolClass', 'payment', 'admitCard'])
+            ->when($status === 'unpaid', fn ($query) => $query->where('payment_status', '!=', 'paid'))
+            ->when($status === 'paid', fn ($query) => $query->where('payment_status', 'paid'))
+            ->when($status === 'result', fn ($query) => $query->whereIn('result_status', ['passed', 'failed']))
             ->latest()
             ->paginate(20)
             ->withQueryString();
 
         $classes = SchoolClass::where('status', 1)->orderBy('order')->get();
+        $exams = AdmissionExam::orderByDesc('exam_date')->get(['id', 'name']);
 
-        return view('pages.admissions.applications.index', compact('applications', 'search', 'classId', 'classes'));
+        return view('pages.admissions.applications.index', compact('applications', 'search', 'classId', 'examId', 'status', 'tabCounts', 'classes', 'exams'));
     }
 
     public function approved(Request $request)
@@ -75,11 +100,14 @@ class AdmissionController extends Controller
         $search = trim((string) $request->input('search', ''));
         $classId = $request->integer('school_class_id');
         $sessionId = $request->integer('academic_session_id');
-        $applications = AdmissionApplication::with(['exam', 'schoolClass'])
+        $examId = $request->integer('exam_id');
+
+        // Approved applicants matching the filters, enrolled or not; the list shows the ones still waiting.
+        $approved = AdmissionApplication::query()
             ->where('review_status', 'approved')
-            ->where('conversion_status', 'not_converted')
             ->when($classId, fn ($query) => $query->where('school_class_id', $classId))
             ->when($sessionId, fn ($query) => $query->where('academic_session_id', $sessionId))
+            ->when($examId, fn ($query) => $query->where('admission_exam_id', $examId))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('full_name_en', 'like', "%{$search}%")
@@ -88,13 +116,31 @@ class AdmissionController extends Controller
                         ->orWhere('mother_phone', 'like', "%{$search}%")
                         ->orWhere('guardian_phone', 'like', "%{$search}%");
                 });
-            })
+            });
+
+        $counts = (clone $approved)->toBase()
+            ->selectRaw('COUNT(*) as approved')
+            ->selectRaw("SUM(CASE WHEN conversion_status = 'converted' THEN 1 ELSE 0 END) as enrolled")
+            ->selectRaw("SUM(CASE WHEN conversion_status = 'not_converted' AND result_status <> 'passed' THEN 1 ELSE 0 END) as without_pass")
+            ->first();
+        $stats = [
+            'approved' => (int) $counts->approved,
+            'enrolled' => (int) $counts->enrolled,
+            'waiting' => (int) $counts->approved - (int) $counts->enrolled,
+            'without_pass' => (int) $counts->without_pass,
+        ];
+
+        $applications = $approved
+            ->with(['exam', 'schoolClass', 'approvedBy'])
+            ->where('conversion_status', 'not_converted')
+            ->orderByDesc('approved_at')
             ->latest()
             ->paginate(20)
             ->withQueryString();
         $classes = SchoolClass::where('status', 1)->orderBy('order')->get();
         $sessions = AcademicSession::orderByDesc('id')->get();
-        return view('pages.admissions.applications.approved', compact('applications', 'search', 'classId', 'sessionId', 'classes', 'sessions'));
+        $exams = AdmissionExam::orderByDesc('exam_date')->get(['id', 'name']);
+        return view('pages.admissions.applications.approved', compact('applications', 'search', 'classId', 'sessionId', 'examId', 'stats', 'classes', 'sessions', 'exams'));
     }
 
     public function converted(Request $request)
@@ -102,10 +148,13 @@ class AdmissionController extends Controller
         $search = trim((string) $request->input('search', ''));
         $classId = $request->integer('school_class_id');
         $sessionId = $request->integer('academic_session_id');
-        $applications = AdmissionApplication::with(['exam', 'schoolClass', 'convertedStudent'])
+        $examId = $request->integer('exam_id');
+
+        $converted = AdmissionApplication::query()
             ->where('conversion_status', 'converted')
             ->when($classId, fn ($query) => $query->where('school_class_id', $classId))
             ->when($sessionId, fn ($query) => $query->where('academic_session_id', $sessionId))
+            ->when($examId, fn ($query) => $query->where('admission_exam_id', $examId))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('full_name_en', 'like', "%{$search}%")
@@ -115,13 +164,23 @@ class AdmissionController extends Controller
                         ->orWhere('guardian_phone', 'like', "%{$search}%")
                         ->orWhereHas('convertedStudent', fn ($studentQuery) => $studentQuery->where('student_cid', 'like', "%{$search}%"));
                 });
-            })
+            });
+
+        $stats = [
+            'enrolled' => (clone $converted)->count(),
+            'this_week' => (clone $converted)->whereHas('conversion', fn ($query) => $query->where('converted_at', '>=', now()->startOfWeek()))->count(),
+        ];
+
+        $applications = $converted
+            ->with(['exam', 'schoolClass', 'conversion', 'convertedStudent.academicInformations.section'])
+            ->orderByDesc(AdmissionConversion::select('converted_at')->whereColumn('admission_conversions.admission_application_id', 'admission_applications.id')->limit(1))
             ->latest()
             ->paginate(20)
             ->withQueryString();
         $classes = SchoolClass::where('status', 1)->orderBy('order')->get();
         $sessions = AcademicSession::orderByDesc('id')->get();
-        return view('pages.admissions.applications.converted', compact('applications', 'search', 'classId', 'sessionId', 'classes', 'sessions'));
+        $exams = AdmissionExam::orderByDesc('exam_date')->get(['id', 'name']);
+        return view('pages.admissions.applications.converted', compact('applications', 'search', 'classId', 'sessionId', 'examId', 'stats', 'classes', 'sessions', 'exams'));
     }
 
     public function showApplication(AdmissionApplication $application)
@@ -136,12 +195,16 @@ class AdmissionController extends Controller
 
     public function exams()
     {
-        $exams = AdmissionExam::with('academicSession')->withCount('applications')->latest()->get();
+        $exams = AdmissionExam::with(['academicSession', 'classSettings.schoolClass'])
+            ->withCount(['applications', 'applications as paid_count' => fn ($query) => $query->where('payment_status', 'paid')])
+            ->latest()
+            ->get();
         return view('pages.admissions.exams.index', compact('exams'));
     }
 
     public function examDetails(AdmissionExam $exam)
     {
+        $exam->load(['academicSession', 'classSettings.schoolClass']);
         $applications = $exam->applications()->with(['schoolClass', 'admitCard', 'payment'])->get();
         $totalApplications = $applications->count();
         $paidApplications = $applications->where('payment_status', 'paid')->count();
@@ -154,6 +217,10 @@ class AdmissionController extends Controller
         $approvedAwaitingAdmission = $applications->where('review_status', 'approved')->where('conversion_status', 'not_converted')->count();
         $rejectedApplications = $applications->where('review_status', 'rejected')->count();
         $averageMarks = $applications->whereNotNull('total_marks')->avg('total_marks');
+        $absentStudents = $applications->filter(fn ($application) => $application->admitCard?->attendance_status === 'absent')->count();
+        $resultsIn = $passedStudents + $failedStudents;
+        $marksPending = $applications->where('payment_status', 'paid')->where('result_status', 'not_entered')->count();
+        $passedNotReviewed = $applications->where('result_status', 'passed')->where('review_status', 'pending')->count();
         $collectedAmount = $applications->sum(fn ($application) => (float) ($application->payment?->total_amount ?: $application->payment?->amount ?: 0));
 
         $classBreakdown = $applications->groupBy('school_class_id')->map(function ($classApplications) {
@@ -165,13 +232,15 @@ class AdmissionController extends Controller
                 'passed' => $classApplications->where('result_status', 'passed')->count(),
                 'failed' => $classApplications->where('result_status', 'failed')->count(),
                 'admitted' => $classApplications->where('conversion_status', 'converted')->count(),
+                'school_class_id' => $classApplications->first()?->school_class_id,
             ];
-        })->values();
+        })->sortBy('class', SORT_NATURAL)->values();
 
         return view('pages.admissions.exams.details', compact(
             'exam', 'totalApplications', 'paidApplications', 'appearedStudents', 'passedStudents',
             'failedStudents', 'admittedStudents', 'notAdmittedStudents', 'pendingReview',
-            'approvedAwaitingAdmission', 'rejectedApplications', 'averageMarks', 'collectedAmount', 'classBreakdown'
+            'approvedAwaitingAdmission', 'rejectedApplications', 'averageMarks', 'collectedAmount', 'classBreakdown',
+            'absentStudents', 'resultsIn', 'marksPending', 'passedNotReviewed'
         ));
     }
 
@@ -319,7 +388,13 @@ class AdmissionController extends Controller
             ->get()
             ->keyBy('school_class_id');
 
-        $selectedClassId = $request->integer('school_class_id') ?: null;
+        // Classes are tabs on the page. Without a choice, open the first class that still has marks to enter,
+        // else the first class with applicants, else the first class.
+        $selectedClassId = $request->integer('school_class_id') ?: (
+            $classSettings->first(fn ($setting) => ($stats = $classStats->get($setting->school_class_id)) && $stats->marked_count < $stats->applicants_count)
+            ?? $classSettings->first(fn ($setting) => $classStats->get($setting->school_class_id)?->applicants_count > 0)
+            ?? $classSettings->first()
+        )?->school_class_id;
         abort_if($selectedClassId && ! $classIds->contains($selectedClassId), 404);
 
         $applications = collect();
@@ -412,17 +487,38 @@ class AdmissionController extends Controller
     {
         $classId = $request->integer('school_class_id');
         $sessionId = $request->integer('academic_session_id');
-        $resultStatus = trim((string) $request->input('result_status', ''));
-        $applications = $this->resultsQuery($request)
-            ->with(['exam', 'schoolClass', 'academicSession', 'admitCard'])
+        $examId = $request->integer('exam_id');
+        $search = trim((string) $request->input('search', ''));
+        $review = in_array($request->input('review'), ['pending', 'approved', 'rejected'], true) ? $request->input('review') : '';
+        $resultStatus = in_array($request->input('result_status'), ['passed', 'failed'], true) ? $request->input('result_status') : '';
+
+        // Rank the whole filtered list first, so a Passed/Failed tab keeps each applicant's merit position.
+        $ranked = $this->resultsQuery($request, withResultFilter: false)
+            ->with(['exam.classSettings', 'schoolClass', 'academicSession', 'admitCard'])
             ->orderByDesc('total_marks')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->values()
+            ->each(function ($application, $index) {
+                $application->merit_rank = $index + 1;
+                $application->full_mark = $application->exam?->classSettings->firstWhere('school_class_id', $application->school_class_id)?->total_mark;
+            });
+
+        $stats = [
+            'all' => $ranked->count(),
+            'passed' => $ranked->where('result_status', 'passed')->count(),
+            'failed' => $ranked->where('result_status', 'failed')->count(),
+            'not_reviewed' => $ranked->where('review_status', 'pending')->count(),
+            'average' => $ranked->whereNotNull('total_marks')->avg('total_marks'),
+        ];
+        $applications = $resultStatus !== '' ? $ranked->where('result_status', $resultStatus)->values() : $ranked;
+
         $classes = SchoolClass::where('status', 1)->orderBy('order')->get();
         $sessions = AcademicSession::orderByDesc('id')->get();
+        $exams = AdmissionExam::orderByDesc('exam_date')->get(['id', 'name']);
         $resultColumnOptions = $this->resultColumnOptions();
         $selectedColumns = $this->resolveResultColumns($request, $resultColumnOptions);
-        return view('pages.admissions.results.index', compact('applications', 'classes', 'sessions', 'classId', 'sessionId', 'resultStatus', 'resultColumnOptions', 'selectedColumns'));
+        return view('pages.admissions.results.index', compact('applications', 'stats', 'classes', 'sessions', 'exams', 'classId', 'sessionId', 'examId', 'search', 'review', 'resultStatus', 'resultColumnOptions', 'selectedColumns'));
     }
 
     public function resultsPdf(Request $request)
@@ -447,11 +543,14 @@ class AdmissionController extends Controller
             ->header('Content-Disposition', 'attachment; filename="admission-results-' . now()->format('Ymd-His') . '.pdf"');
     }
 
-    private function resultsQuery(Request $request)
+    private function resultsQuery(Request $request, bool $withResultFilter = true)
     {
         $classId = $request->integer('school_class_id');
         $sessionId = $request->integer('academic_session_id');
-        $resultStatus = trim((string) $request->input('result_status', ''));
+        $examId = $request->integer('exam_id');
+        $search = trim((string) $request->input('search', ''));
+        $review = (string) $request->input('review', '');
+        $resultStatus = $withResultFilter ? trim((string) $request->input('result_status', '')) : '';
 
         return AdmissionApplication::query()
             ->where(fn ($query) => $query
@@ -460,6 +559,15 @@ class AdmissionController extends Controller
                 ->orWhereHas('admitCard', fn ($card) => $card->where('attendance_status', 'absent')))
             ->when($classId, fn ($query) => $query->where('school_class_id', $classId))
             ->when($sessionId, fn ($query) => $query->where('academic_session_id', $sessionId))
+            ->when($examId, fn ($query) => $query->where('admission_exam_id', $examId))
+            ->when(in_array($review, ['pending', 'approved', 'rejected'], true), fn ($query) => $query->where('review_status', $review))
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('full_name_en', 'like', "%{$search}%")
+                        ->orWhere('full_name_bn', 'like', "%{$search}%")
+                        ->orWhere('application_number', 'like', "%{$search}%");
+                });
+            })
             ->when(in_array($resultStatus, ['passed', 'failed']), fn ($query) => $query->where('result_status', $resultStatus));
     }
 
@@ -582,21 +690,45 @@ class AdmissionController extends Controller
 
     public function admitCards(Request $request)
     {
+        $search = trim((string) $request->input('search', ''));
         $classId = $request->integer('school_class_id');
         $examId = $request->integer('exam_id');
         $sessionId = $request->integer('academic_session_id');
-        $applications = AdmissionApplication::with(['exam', 'academicSession', 'schoolClass', 'admitCard'])
+        $card = in_array($request->input('card'), ['printed', 'not_printed'], true) ? $request->input('card') : null;
+        $printed = fn ($query) => $query->whereNotNull('printed_at');
+
+        // Only applicants whose form fee is verified can get an admit card.
+        $eligible = AdmissionApplication::query()
             ->where('payment_status', 'paid')
             ->when($classId, fn ($query) => $query->where('school_class_id', $classId))
             ->when($examId, fn ($query) => $query->where('admission_exam_id', $examId))
             ->when($sessionId, fn ($query) => $query->where('academic_session_id', $sessionId))
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('full_name_en', 'like', "%{$search}%")
+                        ->orWhere('full_name_bn', 'like', "%{$search}%")
+                        ->orWhere('application_number', 'like', "%{$search}%")
+                        ->orWhere('father_phone', 'like', "%{$search}%")
+                        ->orWhere('mother_phone', 'like', "%{$search}%")
+                        ->orWhere('guardian_phone', 'like', "%{$search}%");
+                });
+            });
+
+        $total = (clone $eligible)->count();
+        $printedCount = (clone $eligible)->whereHas('admitCard', $printed)->count();
+        $stats = ['paid' => $total, 'printed' => $printedCount, 'not_printed' => $total - $printedCount];
+
+        $applications = $eligible
+            ->with(['exam', 'academicSession', 'schoolClass', 'admitCard'])
+            ->when($card === 'printed', fn ($query) => $query->whereHas('admitCard', $printed))
+            ->when($card === 'not_printed', fn ($query) => $query->whereDoesntHave('admitCard', $printed))
             ->latest()
             ->paginate(20)
             ->withQueryString();
         $classes = SchoolClass::where('status', 1)->orderBy('order')->get();
-        $exams = AdmissionExam::latest()->get();
+        $exams = AdmissionExam::orderByDesc('exam_date')->get(['id', 'name']);
         $sessions = AcademicSession::orderByDesc('id')->get();
-        return view('pages.admissions.admit-cards.index', compact('applications', 'classes', 'exams', 'sessions', 'classId', 'examId', 'sessionId'));
+        return view('pages.admissions.admit-cards.index', compact('applications', 'classes', 'exams', 'sessions', 'classId', 'examId', 'sessionId', 'search', 'card', 'stats'));
     }
 
     public function generateAdmitCard(AdmissionApplication $application)
@@ -610,8 +742,43 @@ class AdmissionController extends Controller
     public function admitCardPdf(AdmissionApplication $application)
     {
         abort_unless($application->payment_status === 'paid', 403);
-        $application->load(['exam', 'schoolClass', 'academicSession', 'admitCard']);
-        $admitCard = DB::transaction(function () use ($application) {
+        // The public signed link uses this too; only staff prints count as printed.
+        $pdf = $this->admitCardsDocument(collect([$application]), request()->routeIs('admissions.*'));
+        return response($pdf->Output('', 'S'))->header('Content-Type', 'application/pdf')->header('Content-Disposition', 'attachment; filename="admit-card-' . $application->application_number . '.pdf"');
+    }
+
+    /** Several admit cards in one PDF, one per page (the "Print selected" button on the admit card list). */
+    public function admitCardsPdf(Request $request)
+    {
+        $ids = $request->validate([
+            'ids' => 'required|array|min:1|max:200',
+            'ids.*' => 'integer',
+        ])['ids'];
+        $applications = AdmissionApplication::whereIn('id', $ids)->where('payment_status', 'paid')->orderBy('school_class_id')->orderBy('id')->get();
+        abort_if($applications->isEmpty(), 404);
+        $pdf = $this->admitCardsDocument($applications, true);
+        return response($pdf->Output('', 'S'))->header('Content-Type', 'application/pdf')->header('Content-Disposition', 'attachment; filename="admit-cards-' . now()->format('Ymd-His') . '.pdf"');
+    }
+
+    private function admitCardsDocument(Collection $applications, bool $markPrinted): Mpdf
+    {
+        $pdf = new Mpdf(['format' => 'A4', 'margin_top' => 12, 'margin_bottom' => 12, 'margin_left' => 12, 'margin_right' => 12]);
+        foreach ($applications->values() as $index => $application) {
+            $application->load(['exam', 'schoolClass', 'academicSession', 'admitCard']);
+            $application->setRelation('admitCard', $this->prepareAdmitCard($application, $markPrinted));
+            $qrDataUri = $this->applicationQrDataUri($this->applicationQrUrl($application));
+            if ($index > 0) {
+                $pdf->AddPage();
+            }
+            $pdf->WriteHTML(view('pages.admissions.admit-cards.pdf', compact('application', 'qrDataUri'))->render());
+        }
+        return $pdf;
+    }
+
+    /** Create the admit card if needed, give it a roll number and candidate ID, and optionally record the print. */
+    private function prepareAdmitCard(AdmissionApplication $application, bool $markPrinted): AdmissionAdmitCard
+    {
+        return DB::transaction(function () use ($application, $markPrinted) {
             $card = $this->ensureAdmitCard($application);
 
             if (! $card->roll_number || ! $card->candidate_id) {
@@ -636,13 +803,13 @@ class AdmissionController extends Controller
                 ]);
             }
 
+            // Remember the latest staff print, so the admit card list can show what is still to print.
+            if ($markPrinted) {
+                $card->update(['printed_at' => now()]);
+            }
+
             return $card->fresh();
         });
-        $application->setRelation('admitCard', $admitCard);
-        $qrDataUri = $this->applicationQrDataUri($this->applicationQrUrl($application));
-        $pdf = new Mpdf(['format' => 'A4', 'margin_top' => 12, 'margin_bottom' => 12, 'margin_left' => 12, 'margin_right' => 12]);
-        $pdf->WriteHTML(view('pages.admissions.admit-cards.pdf', compact('application', 'qrDataUri'))->render());
-        return response($pdf->Output('', 'S'))->header('Content-Type', 'application/pdf')->header('Content-Disposition', 'attachment; filename="admit-card-' . $application->application_number . '.pdf"');
     }
 
     /** Fetch the application's admit card (locked when inside a transaction), creating it if needed. */
@@ -734,6 +901,10 @@ class AdmissionController extends Controller
         if ($draftToken !== '') {
             $draft = $this->findActiveDraft($draftToken);
             abort_unless($draft->admission_exam_id === $exam->id, 422, 'This draft belongs to another admission exam.');
+            // Editing a draft without choosing a new photo keeps the photo it already has.
+            if (! $request->hasFile('image') && $draft->image_path && file_exists(public_path($draft->image_path))) {
+                $data['image'] = $draft->image_path;
+            }
             if ($draft->image_path && $draft->image_path !== ($data['image'] ?? null) && file_exists(public_path($draft->image_path))) {
                 unlink(public_path($draft->image_path));
             }
@@ -789,10 +960,11 @@ class AdmissionController extends Controller
             default => $data['father_phone'] ?? $data['mother_phone'] ?? $data['guardian_phone'] ?? null,
         };
 
+        // The status page shows its "Application submitted" view once, right after confirming.
         return redirect()->route('public.admission.search', [
             'application_number' => $application->application_number,
             'phone' => $phone,
-        ]);
+        ])->with('admission_confirmed_id', $application->id);
     }
 
     public function publicConfirmation()

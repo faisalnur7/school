@@ -22,15 +22,13 @@
 
 @section('contents')
 <div class="col-12">
+    <x-page-header title="Low Stock Products" :subtitle="__('Products that have fallen below their reorder level.')">
+        <a href="{{ route('inventory.hub') }}" class="btn btn-secondary btn-sm">
+            <i class="fas fa-th-large"></i> Inventory Hub
+        </a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-white flex justify-between items-center">
-            <h3 class="card-title font-bold text-slate-900">Low Stock Products</h3>
-            <div class="card-tools ml-auto">
-                <a href="{{ route('inventory.hub') }}" class="btn btn-secondary btn-sm">
-                    <i class="fas fa-th-large"></i> Inventory Hub
-                </a>
-            </div>
-        </div>
         <div class="card-body">
             <form method="GET" class="mb-3 inventory-filter-panel">
                 <div class="row g-2 align-items-end">

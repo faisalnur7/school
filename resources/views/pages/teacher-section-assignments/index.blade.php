@@ -2,6 +2,8 @@
 
 @section('contents')
     <div class="container-fluid">
+        <x-page-header title="Assign Teacher to Section" :subtitle="__('Choose which teacher is responsible for each class section.')" />
+
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show">
                 <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
@@ -18,11 +20,6 @@
 
 
         <div class="card card-outline card-primary mb-3">
-            <div class="card-header d-flex justify-content-between align-items-center mb-3">
-                <h4 class="mb-0 font-weight-bold text-white">
-                    <i class="fas fa-chalkboard-teacher text-primary mr-2"></i>Assign Teacher to Section
-                </h4>
-            </div>
 
             <div class="card-body py-2">
                 <form method="POST" action="{{ route('teacher-section-assignments.store') }}"
@@ -107,15 +104,10 @@
                                         @endif
                                     </td>
                                     <td class="text-right">
-                                        <form method="POST"
-                                            action="{{ route('teacher-section-assignments.destroy', $a) }}"
-                                            data-confirm="{{ __('Remove this assignment?') }}" data-confirm-action="{{ __('Remove assignment') }}" data-confirm-cancel="{{ __('Keep assignment') }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-xs btn-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}">
-                                                <i class="fas fa-trash" aria-hidden="true"></i>
-                                            </button>
-                                        </form>
+                                        <x-row-actions :label="__('Actions for :name', ['name' => $a->user?->name ?? __('assignment')])">
+                                            <x-row-actions.item :action="route('teacher-section-assignments.destroy', $a)" method="DELETE" icon="fa-trash" danger
+                                                :confirm="__('Remove this assignment?')" :confirm-action="__('Remove assignment')" :confirm-cancel="__('Keep assignment')">{{ __('Remove') }}</x-row-actions.item>
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @empty

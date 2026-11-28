@@ -9,25 +9,19 @@
     $activeFeeSetTab = request('school_class_id') ? (string) request('school_class_id') : (string) $firstClassId;
 @endphp
 <div class="container-fluid px-3 py-3">
+    <x-page-header title="Create Fee Set" :subtitle="__('Bundle fee categories with amounts for a class and session.')">
+        <button type="button" class="btn btn-outline-secondary btn-sm mr-2" data-toggle="modal" data-target="#duplicateFeeSetsModal">
+            <i class="fas fa-copy mr-1"></i> Duplicate
+        </button>
+        <a href="{{ route('fee-sets.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left mr-1"></i> Back
+        </a>
+    </x-page-header>
+
     <div class="row">
         <!-- Create Form on Left -->
         <div class="col-md-5">
             <div class="card shadow-sm border-0">
-                <div class="card-header bg-gradient-primary text-white py-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h4 class="card-title mb-0 font-weight-bold text-white">
-                            <i class="fas fa-plus-circle mr-2"></i>Create Fee Set
-                        </h4>
-                        <div class="d-flex align-items-center">
-                            <button type="button" class="btn btn-outline-light btn-sm mr-2" data-toggle="modal" data-target="#duplicateFeeSetsModal">
-                                <i class="fas fa-copy mr-1"></i> Duplicate
-                            </button>
-                            <a href="{{ route('fee-sets.index') }}" class="btn btn-light btn-sm">
-                                <i class="fas fa-arrow-left mr-1"></i> Back
-                            </a>
-                        </div>
-                    </div>
-                </div>
 
                 <form method="POST" action="{{ route('fee-sets.store') }}" id="modernForm">
                     @csrf

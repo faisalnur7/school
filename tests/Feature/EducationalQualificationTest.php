@@ -49,8 +49,9 @@ class EducationalQualificationTest extends TestCase
             ->assertSee('M.Ed.')
             ->assertSee('Inactive')
             ->assertSee('qualifications-page', false)
-            ->assertSee('qualifications-action-edit', false)
-            ->assertSee('qualifications-action-delete', false)
+            ->assertSee('data-row-actions', false)
+            ->assertSee('Actions for Master of Education')
+            ->assertSee('row-actions__item--danger', false)
             ->assertSee('btn-primary', false);
 
         $this->actingAs($user)

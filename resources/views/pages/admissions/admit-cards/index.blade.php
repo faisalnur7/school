@@ -1,71 +1,190 @@
 @extends('layouts.master')
 
 @section('contents')
-<div class="container-fluid py-4 admit-cards-page">
-    <div class="page-hero mb-4">
-        <div><span class="eyebrow"><i class="fas fa-id-card mr-2"></i>Admission management</span><h1>Admit cards</h1><p>Generate and print admit cards for paid applicants.</p></div>
-        <div class="hero-count"><strong>{{ $applications->total() }}</strong><span>matching applicants</span></div>
-    </div>
+{{-- Compact list page: see docs/design/compact-admin-ui.md --}}
+@php
+    $hasFilters = $search !== '' || $classId || $sessionId || $examId;
+    $tabs = [
+        null => [__('All'), $stats['paid']],
+        'not_printed' => [__('Not printed'), $stats['not_printed']],
+        'printed' => [__('Printed'), $stats['printed']],
+    ];
+@endphp
 
-    <div class="filter-panel mb-4">
-        <div class="filter-title"><div><h4>Find applicants</h4><p>Filter by examination, academic session, or class.</p></div><i class="fas fa-sliders-h"></i></div>
-        <form method="GET" action="{{ route('admissions.admit-cards') }}" class="form-row align-items-end">
-            <div class="form-group col-lg-4 mb-3 mb-lg-0"><label for="admitExam">Exam</label><select id="admitExam" name="exam_id" class="form-control"><option value="">All exams</option>@foreach($exams as $exam)<option value="{{ $exam->id }}" @selected($examId == $exam->id)>{{ $exam->name }}</option>@endforeach</select></div>
-            <div class="form-group col-lg-3 mb-3 mb-lg-0"><label for="admitSession">Academic session</label><select id="admitSession" name="academic_session_id" class="form-control"><option value="">All sessions</option>@foreach($sessions as $session)<option value="{{ $session->id }}" @selected($sessionId == $session->id)>{{ $session->name_en }}</option>@endforeach</select></div>
-            <div class="form-group col-lg-3 mb-3 mb-lg-0"><label for="admitClass">Class</label><select id="admitClass" name="school_class_id" class="form-control"><option value="">All classes</option>@foreach($classes as $class)<option value="{{ $class->id }}" @selected($classId == $class->id)>{{ $class->name_en }}</option>@endforeach</select></div>
-            <div class="form-group col-lg-2 mb-0 d-flex"><button type="submit" class="btn btn-primary flex-grow-1"><i class="fas fa-search mr-1"></i>Filter</button><a href="{{ route('admissions.admit-cards') }}" class="btn btn-light ml-2" title="Clear filters"><i class="fas fa-undo"></i></a></div>
+<div class="container-fluid py-3">
+    @include('pages.admissions.partials.alerts')
+
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <div class="ds-crumb"><a href="{{ route('admissions.hub') }}">{{ __('Admissions') }}</a> / {{ __('Admit cards') }}</div>
+            <h1 class="ds-page-header__title">{{ __('Admit cards') }}</h1>
+        </div>
+        <div class="ds-stat-chips">
+            <span class="ds-stat-chip">{{ __('Fee paid') }} <strong>{{ number_format($stats['paid']) }}</strong></span>
+            <span class="ds-stat-chip ds-stat-chip--success">{{ __('Printed') }} <strong>{{ number_format($stats['printed']) }}</strong></span>
+            <span class="ds-stat-chip ds-stat-chip--warning">{{ __('Not printed') }} <strong>{{ number_format($stats['not_printed']) }}</strong></span>
+        </div>
+    </header>
+
+    <div class="ds-card">
+        <nav class="ds-tabs" aria-label="{{ __('Admit card status') }}">
+            @foreach($tabs as $key => [$label, $count])
+                @php $key = $key === '' ? null : $key; @endphp
+                <a href="{{ request()->fullUrlWithQuery(['card' => $key, 'page' => null]) }}"
+                    class="ds-tab {{ $card === $key ? 'is-active' : '' }}" @if($card === $key) aria-current="page" @endif>
+                    {{ $label }} <span class="ds-tab__count">{{ number_format($count) }}</span>
+                </a>
+            @endforeach
+        </nav>
+
+        <form method="GET" action="{{ route('admissions.admit-cards') }}" class="ds-toolbar" role="search">
+            @if($card)<input type="hidden" name="card" value="{{ $card }}">@endif
+            <input type="search" name="search" value="{{ $search }}" class="ds-input ds-toolbar__grow"
+                aria-label="{{ __('Search applicants') }}"
+                placeholder="{{ __('Name, application no., or parent mobile') }}">
+            <select name="exam_id" class="ds-input" aria-label="{{ __('Exam') }}">
+                <option value="">{{ __('All exams') }}</option>
+                @foreach($exams as $exam)
+                    <option value="{{ $exam->id }}" @selected($examId == $exam->id)>{{ $exam->name }}</option>
+                @endforeach
+            </select>
+            <select name="academic_session_id" class="ds-input" aria-label="{{ __('Academic session') }}">
+                <option value="">{{ __('All sessions') }}</option>
+                @foreach($sessions as $session)
+                    <option value="{{ $session->id }}" @selected($sessionId == $session->id)>{{ $session->name_en }}</option>
+                @endforeach
+            </select>
+            <select name="school_class_id" class="ds-input" aria-label="{{ __('Class') }}">
+                <option value="">{{ __('All classes') }}</option>
+                @foreach($classes as $class)
+                    <option value="{{ $class->id }}" @selected($classId == $class->id)>{{ $class->name_en }}</option>
+                @endforeach
+            </select>
+            <button class="ds-btn ds-btn--primary" type="submit"><i class="fas fa-search" aria-hidden="true"></i>{{ __('Filter') }}</button>
+            @if($hasFilters)
+                <a href="{{ route('admissions.admit-cards', $card ? ['card' => $card] : []) }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>
+            @endif
         </form>
-    </div>
 
-    <div class="list-panel">
-        <div class="list-heading"><div><h4>Eligible applicants</h4><p>Only applications with verified payment are shown.</p></div><span class="result-count">{{ $applications->count() }} on this page</span></div>
-        <div class="table-responsive"><table class="table applicant-table mb-0"><thead><tr><th>Applicant</th><th>Exam & session</th><th>Class</th><th>Admit card</th><th class="text-right">Action</th></tr></thead><tbody>
-            @forelse($applications as $application)
-                <tr><td><div class="applicant-cell"><span class="applicant-avatar">{{ strtoupper(substr($application->applicant_data['full_name_en'] ?? $application->full_name_en ?? '?', 0, 1)) }}</span><div><strong>{{ $application->applicant_data['full_name_en'] ?? $application->full_name_en ?? '-' }}</strong><small>{{ $application->application_number }}</small></div></div></td><td><strong>{{ $application->exam?->name ?? '-' }}</strong><small>{{ $application->academicSession?->name_en ?? '-' }}</small></td><td><span class="class-badge">{{ $application->schoolClass?->name_en ?? '-' }}</span></td><td>@if($application->admitCard)<span class="status-badge status-ready"><i class="fas fa-check-circle mr-1"></i>{{ $application->admitCard->admit_card_number }}</span>@else<span class="status-badge status-pending"><i class="fas fa-clock mr-1"></i>Not generated</span>@endif</td><td class="text-right text-nowrap"><form class="d-inline" method="POST" action="{{ route('admissions.admit-cards.generate', $application) }}">@csrf<button class="btn btn-sm {{ $application->admitCard ? 'btn-outline-primary' : 'btn-primary' }}">{{ $application->admitCard ? 'Regenerate' : 'Generate' }}</button></form>@if($application->admitCard)<a class="btn btn-sm btn-outline-dark ml-1" href="{{ route('admissions.applications.admit-card', $application) }}"><i class="fas fa-download mr-1"></i>Print</a>@endif</td></tr>
-            @empty <tr><td colspan="5" class="empty-state"><i class="fas fa-id-card"></i><strong>No eligible applicants found</strong><span>Try changing the filters or verify an application payment first.</span></td></tr>@endforelse
-        </tbody></table></div><div class="list-footer">{{ $applications->links() }}</div>
+        {{-- Row checkboxes point at this form with form="admitBulkPrint". --}}
+        <form id="admitBulkPrint" method="GET" action="{{ route('admissions.admit-cards.pdf') }}" class="ds-selection" data-bulk-print>
+            <span data-bulk-count>{{ __('Select applicants to print several cards at once') }}</span>
+            <button type="submit" class="ds-btn ds-btn--primary ds-btn--sm" data-bulk-submit disabled>
+                <i class="fas fa-print" aria-hidden="true"></i>{{ __('Print selected') }}
+            </button>
+            <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-bulk-clear hidden>{{ __('Clear') }}</button>
+        </form>
+
+        <div class="ds-table-wrap">
+            <table class="ds-table ds-table--compact">
+                <thead>
+                    <tr>
+                        <th class="ds-check"><input type="checkbox" data-bulk-all aria-label="{{ __('Select all on this page') }}" @disabled($applications->isEmpty())></th>
+                        <th>{{ __('Applicant') }}</th>
+                        <th>{{ __('Roll') }}</th>
+                        <th>{{ __('Class') }}</th>
+                        <th>{{ __('Exam') }}</th>
+                        <th>{{ __('Card') }}</th>
+                        <th class="ds-actions">{{ __('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($applications as $application)
+                        @php
+                            $name = $application->applicant_data['full_name_en'] ?? $application->full_name_en ?? '-';
+                            $image = $application->image ?? ($application->applicant_data['image'] ?? null);
+                            $admitCard = $application->admitCard;
+                            $printedAt = $admitCard?->printed_at;
+                            $exam = $application->exam;
+                        @endphp
+                        <tr>
+                            <td class="ds-check"><input type="checkbox" name="ids[]" value="{{ $application->id }}" form="admitBulkPrint" data-bulk-item aria-label="{{ __('Select :name', ['name' => $name]) }}"></td>
+                            <td>
+                                <div class="ds-person">
+                                    <span class="ds-avatar">@if($image)<img src="{{ asset($image) }}" alt="">@else{{ strtoupper(substr($name, 0, 1)) }}@endif</span>
+                                    <span>
+                                        <a href="{{ route('admissions.applications.show', $application) }}" class="ds-person__name">{{ $name }}</a>
+                                        <span class="ds-sub">{{ $application->application_number }}</span>
+                                    </span>
+                                </div>
+                            </td>
+                            <td>@if($admitCard?->roll_number)<span class="ds-code">{{ $admitCard->roll_number }}</span>@else<span class="ds-muted" title="{{ __('Given on first print') }}">—</span>@endif</td>
+                            <td>{{ $application->schoolClass?->name_en ?? __('Unassigned') }}</td>
+                            <td>
+                                {{ $exam?->exam_date?->format('d M Y') ?? '—' }}
+                                <span class="ds-sub">{{ collect([$exam?->name, $exam?->venue])->filter()->implode(' · ') }}</span>
+                            </td>
+                            <td class="ds-nowrap">
+                                @if($printedAt)
+                                    <span class="ds-tag ds-tag--success">{{ __('Printed') }}</span>
+                                    <span class="ds-sub">{{ $printedAt->format('d M Y') }}</span>
+                                @else
+                                    <span class="ds-tag ds-tag--warning">{{ __('Not printed') }}</span>
+                                @endif
+                            </td>
+                            <td class="ds-actions">
+                                <a href="{{ route('admissions.applications.admit-card', $application) }}"
+                                    class="ds-btn {{ $printedAt ? 'ds-btn--secondary' : 'ds-btn--primary' }} ds-btn--sm">
+                                    <i class="fas fa-print" aria-hidden="true"></i>{{ $printedAt ? __('Reprint') : __('Print') }}
+                                </a>
+                                <x-row-actions :label="__('More actions for :name', ['name' => $name])">
+                                    <x-row-actions.item :href="route('admissions.applications.show', $application)" icon="fa-external-link-alt">{{ __('Open application') }}</x-row-actions.item>
+                                    <x-row-actions.item :href="route('admissions.applications.download', $application)" icon="fa-file-pdf">{{ __('Application PDF') }}</x-row-actions.item>
+                                </x-row-actions>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="ds-table__empty">
+                                {{ $hasFilters || $card ? __('No applicants match these filters.') : __('No paid applicants yet. Applicants appear here once their form fee is verified.') }}
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if($applications->hasPages())
+            <div class="ds-pager-row">{{ $applications->links() }}</div>
+        @endif
     </div>
 </div>
 
-<style>
-    .admit-cards-page { color:#172033; }.page-hero { align-items:center; background:linear-gradient(120deg,#102c46,#175e69); border-radius:15px; box-shadow:0 10px 24px rgba(16,44,70,.14); color:#fff; display:flex; justify-content:space-between; min-height:145px; overflow:hidden; padding:28px 32px; position:relative; }.page-hero:after { border:1px solid rgba(255,255,255,.14); border-radius:50%; content:''; height:250px; position:absolute; right:-55px; top:-140px; width:250px; }.page-hero > div { position:relative; z-index:1; }.eyebrow { color:#a7f3d0; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; }.page-hero h1 { font-size:29px; margin:9px 0 5px; }.page-hero p { color:rgba(255,255,255,.75); font-size:13px; margin:0; }.hero-count { border-left:1px solid rgba(255,255,255,.25); padding-left:28px; text-align:right; }.hero-count strong { display:block; font-size:31px; line-height:1; }.hero-count span { color:rgba(255,255,255,.7); font-size:11px; }.filter-panel,.list-panel { background:#fff; border:1px solid #e5ebf2; border-radius:14px; box-shadow:0 4px 13px rgba(30,41,59,.05); }.filter-panel { padding:20px; }.filter-title,.list-heading { align-items:flex-start; display:flex; justify-content:space-between; margin-bottom:18px; }.filter-title h4,.list-heading h4 { font-size:16px; font-weight:700; margin:0; }.filter-title p,.list-heading p { color:#8492a6; font-size:11px; margin:4px 0 0; }.filter-title > i { color:#b7c4d3; font-size:17px; }.filter-panel label { color:#526174; font-size:11px; font-weight:600; margin-bottom:6px; }.filter-panel .form-control { border-color:#d9e2ec; border-radius:7px; font-size:12px; height:40px; }.list-heading { border-bottom:1px solid #edf1f5; margin:0; padding:18px 20px 15px; }.result-count { background:#f1f5f9; border-radius:20px; color:#64748b; font-size:10px; padding:6px 10px; }.applicant-table thead th { background:#f8fafc; border-bottom:1px solid #e8edf3; color:#718096; font-size:10px; letter-spacing:.3px; padding:12px 20px; text-transform:uppercase; white-space:nowrap; }.applicant-table tbody td { border-top:1px solid #f0f3f6; color:#526174; font-size:12px; padding:14px 20px; vertical-align:middle; }.applicant-cell { align-items:center; display:flex; }.applicant-avatar { align-items:center; background:#e8f7f5; border-radius:9px; color:#0f766e; display:inline-flex; font-size:12px; font-weight:700; height:34px; justify-content:center; margin-right:10px; width:34px; }.applicant-table td strong { color:#26364a; display:block; font-weight:600; }.applicant-table td small { color:#94a3b8; display:block; font-size:10px; margin-top:3px; }.class-badge,.status-badge { border-radius:15px; display:inline-block; font-size:10px; padding:5px 9px; }.class-badge { background:#eef5ff; color:#2563eb; }.status-ready { background:#eaf8ef; color:#16803c; }.status-pending { background:#fff7e5; color:#b45309; }.empty-state { color:#94a3b8 !important; padding:55px 20px !important; text-align:center; }.empty-state i,.empty-state strong,.empty-state span { display:block; }.empty-state i { color:#cbd5e1; font-size:30px; margin-bottom:12px; }.empty-state strong { color:#526174; font-size:14px; }.empty-state span { font-size:11px; margin-top:4px; }.list-footer { padding:14px 20px; }.list-footer nav { margin:0; }.list-footer .pagination { margin-bottom:0; }
-    html[data-theme='dark'] .admit-cards-page .filter-panel,
-    html.dark .admit-cards-page .filter-panel,
-    html[data-theme='dark'] .admit-cards-page .list-panel,
-    html.dark .admit-cards-page .list-panel {
-        background: #111827 !important;
-        border-color: #334155 !important;
-        color: #e2e8f0 !important;
-    }
-    html[data-theme='dark'] .admit-cards-page .filter-panel form,
-    html.dark .admit-cards-page .filter-panel form,
-    html[data-theme='dark'] .admit-cards-page .filter-panel .form-control,
-    html.dark .admit-cards-page .filter-panel .form-control {
-        background: #0f172a !important;
-        border-color: #475569 !important;
-        color: #f8fafc !important;
-    }
-    html[data-theme='dark'] .admit-cards-page .filter-title h4,
-    html.dark .admit-cards-page .filter-title h4,
-    html[data-theme='dark'] .admit-cards-page .filter-title p,
-    html.dark .admit-cards-page .filter-title p,
-    html[data-theme='dark'] .admit-cards-page .list-heading h4,
-    html.dark .admit-cards-page .list-heading h4,
-    html[data-theme='dark'] .admit-cards-page .list-heading p,
-    html.dark .admit-cards-page .list-heading p {
-        color: #cbd5e1 !important;
-    }
-    html[data-theme='dark'] .admit-cards-page .list-heading,
-    html.dark .admit-cards-page .list-heading,
-    html[data-theme='dark'] .admit-cards-page .applicant-table thead th,
-    html.dark .admit-cards-page .applicant-table thead th,
-    html[data-theme='dark'] .admit-cards-page .applicant-table tbody td,
-    html.dark .admit-cards-page .applicant-table tbody td {
-        background: #111827 !important;
-        border-color: #334155 !important;
-        color: #e2e8f0 !important;
+<script>
+(function () {
+    var form = document.querySelector('[data-bulk-print]');
+    if (!form) { return; }
+    var all = document.querySelector('[data-bulk-all]');
+    var items = Array.prototype.slice.call(document.querySelectorAll('[data-bulk-item]'));
+    var count = form.querySelector('[data-bulk-count]');
+    var submit = form.querySelector('[data-bulk-submit]');
+    var clear = form.querySelector('[data-bulk-clear]');
+    var idle = count.textContent;
+
+    function refresh() {
+        var selected = items.filter(function (item) { return item.checked; }).length;
+        count.textContent = selected ? @json(__(':count selected')).replace(':count', selected) : idle;
+        submit.disabled = selected === 0;
+        clear.hidden = selected === 0;
+        form.classList.toggle('is-active', selected > 0);
+        if (all) {
+            all.checked = selected > 0 && selected === items.length;
+            all.indeterminate = selected > 0 && selected < items.length;
+        }
     }
 
-    @media (max-width:767.98px) { .page-hero { align-items:flex-start; display:block; padding:24px; }.hero-count { border-left:0; border-top:1px solid rgba(255,255,255,.25); margin-top:20px; padding:15px 0 0; text-align:left; }.filter-title,.list-heading { display:block; }.result-count { display:inline-block; margin-top:10px; }.applicant-table tbody td,.applicant-table thead th { padding-left:12px; padding-right:12px; } }
-</style>
+    items.forEach(function (item) { item.addEventListener('change', refresh); });
+    if (all) {
+        all.addEventListener('change', function () {
+            items.forEach(function (item) { item.checked = all.checked; });
+            refresh();
+        });
+    }
+    clear.addEventListener('click', function () {
+        items.forEach(function (item) { item.checked = false; });
+        refresh();
+    });
+    refresh();
+})();
+</script>
 @endsection

@@ -2,22 +2,20 @@
 
 @section('contents')
     <div class="container-fluid subjects-page">
+        <x-page-header title="Subjects" :subtitle="__('Subjects taught at the school, with their code and type.')">
+            <a href="{{ route('subjects.classwise', request()->except('view')) }}" class="btn btn-info btn-sm mr-2">
+                <i class="fas fa-sitemap"></i> Classwise View
+            </a>
+            @if(auth()->user()?->hasPermission('create_subjects'))
+                <a href="{{ route('subjects.create') }}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-plus"></i> Add Subject
+                </a>
+            @endif
+        </x-page-header>
+
         <div class="row">
             <div class="col-12">
                 <div class="card">
-                    <div class="card-header flex justify-between items-center">
-                        <h3 class="card-title font-bold text-white">Subjects</h3>
-                        <div class="card-tools ml-auto">
-                            <a href="{{ route('subjects.classwise', request()->except('view')) }}" class="btn btn-info btn-sm mr-2">
-                                <i class="fas fa-sitemap"></i> Classwise View
-                            </a>
-                            @if(auth()->user()?->hasPermission('create_subjects'))
-                                <a href="{{ route('subjects.create') }}" class="btn btn-primary btn-sm">
-                                    <i class="fas fa-plus"></i> Add Subject
-                                </a>
-                            @endif
-                        </div>
-                    </div>
                     <div class="card-body">
                         @include('pages.subjects.filter')
                         @include('pages.subjects.table')

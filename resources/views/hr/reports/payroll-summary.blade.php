@@ -1,17 +1,13 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header :title="'Payroll Summary — ' . date('F', mktime(0,0,0,$month,1)) . ' ' . $year" :subtitle="__('Gross pay, deductions and net pay for this payroll period.')">
+        <button onclick="window.print()" class="btn btn-outline-secondary btn-sm no-print">
+            <i class="fas fa-print mr-1"></i> Print
+        </button>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-chart-bar mr-2"></i>Payroll Summary — {{ date('F', mktime(0,0,0,$month,1)) }} {{ $year }}
-                </h4>
-                <button onclick="window.print()" class="btn btn-light btn-sm no-print">
-                    <i class="fas fa-print mr-1"></i> Print
-                </button>
-            </div>
-        </div>
         <div class="card-body">
             <form method="GET" class="mb-3 no-print">
                 <div class="row">

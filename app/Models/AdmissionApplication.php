@@ -15,4 +15,6 @@ class AdmissionApplication extends Model
     public function admitCard() { return $this->hasOne(AdmissionAdmitCard::class); }
     public function reviews() { return $this->hasMany(AdmissionApplicationReview::class); }
     public function convertedStudent() { return $this->belongsTo(Student::class, 'converted_student_id'); }
+    public function approvedBy() { return $this->belongsTo(User::class, 'approved_by'); }
+    public function conversion() { return $this->hasOne(AdmissionConversion::class); }
 }

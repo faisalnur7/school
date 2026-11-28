@@ -1,17 +1,13 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Departments" :subtitle="__('Organise employees into departments and mark each one active or inactive.')">
+        <a href="{{ route('hr.departments.create') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-plus mr-1"></i> Add
+        </a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-building mr-2"></i>Departments
-                </h4>
-                <a href="{{ route('hr.departments.create') }}" class="btn btn-light btn-sm">
-                    <i class="fas fa-plus mr-1"></i> Add
-                </a>
-            </div>
-        </div>
         <div class="card-body">
             @include('hr._alerts')
             <form method="GET" class="mb-3">
@@ -58,11 +54,10 @@
                                     </span>
                                 </td>
                                 <td class="text-center">
-                                    <a href="{{ route('hr.departments.edit', $department) }}" class="btn btn-xs btn-warning" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}"><i class="fas fa-edit" aria-hidden="true"></i></a>
-                                    <form action="{{ route('hr.departments.destroy', $department) }}" method="POST" class="d-inline" data-confirm="{{ __('Delete this record?') }}" data-confirm-action="{{ __('Delete') }}" data-confirm-cancel="{{ __('Keep it') }}">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-xs btn-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                                    </form>
+                                    <x-row-actions :label="__('Actions for :name', ['name' => $department->name])">
+                                        <x-row-actions.item href="{{ route('hr.departments.edit', $department) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                        <x-row-actions.item action="{{ route('hr.departments.destroy', $department) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this record?') }}" confirm-action="{{ __('Delete') }}" confirm-cancel="{{ __('Keep it') }}">{{ __('Delete') }}</x-row-actions.item>
+                                    </x-row-actions>
                                 </td>
                             </tr>
                         @empty

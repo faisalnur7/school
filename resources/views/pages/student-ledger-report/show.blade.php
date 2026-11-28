@@ -5,18 +5,16 @@
     $ai = $student->academicInformations->first();
 @endphp
 <div class="container-fluid">
+    <x-page-header title="Student Payment Ledger" :subtitle="__('Every charge and payment for this student in the selected session.')">
+        <a href="{{ route('fees.student-due-report', request()->only('session_id')) }}"
+           class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+        <a href="{{ route('fees.student-ledger.pdf', ['student' => $student->id, 'session_id' => $session->id]) }}"
+           class="btn btn-outline-secondary btn-sm ml-1"><i class="fas fa-file-pdf"></i> Export PDF</a>
+        <button onclick="window.print()" class="btn btn-success btn-sm ml-1"><i class="fas fa-print"></i> Print</button>
+    </x-page-header>
+
     @include('partials.report-header')
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="card-title mb-0 text-white text-lg">Student Payment Ledger</h3>
-            <div>
-                <a href="{{ route('fees.student-due-report', request()->only('session_id')) }}"
-                   class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
-                <a href="{{ route('fees.student-ledger.pdf', ['student' => $student->id, 'session_id' => $session->id]) }}"
-                   class="btn btn-outline-secondary btn-sm ml-1"><i class="fas fa-file-pdf"></i> Export PDF</a>
-                <button onclick="window.print()" class="btn btn-success btn-sm ml-1"><i class="fas fa-print"></i> Print</button>
-            </div>
-        </div>
         <div class="card-body">
 
             {{-- Student Info --}}

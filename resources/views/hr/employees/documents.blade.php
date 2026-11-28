@@ -12,21 +12,15 @@
     ];
 @endphp
 <div class="container-fluid py-3">
+    <x-page-header :title="'Documents: ' . $employee->name" :subtitle="__('Upload and manage files for this employee.')">
+        <a href="{{ route('hr.employees.show', $employee->id) }}" class="btn btn-outline-secondary btn-sm border">
+            <i class="fas fa-arrow-left mr-1"></i> Back to profile
+        </a>
+    </x-page-header>
+
     @include('hr._alerts')
 
     <div class="card">
-        <div class="card-header">
-            {{-- Inner wrapper: AdminLTE's .card-header::after clearfix would otherwise be a third flex item. --}}
-            <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: .5rem;">
-                <div>
-                    <h1 class="h5 mb-0">Documents</h1>
-                    <div class="small text-muted">{{ $employee->name }} · {{ $employee->employee_id }}</div>
-                </div>
-                <a href="{{ route('hr.employees.show', $employee->id) }}" class="btn btn-light btn-sm border">
-                    <i class="fas fa-arrow-left mr-1"></i> Back to profile
-                </a>
-            </div>
-        </div>
 
         <div class="card-body">
             <form method="POST" action="{{ route('hr.employees.documents.store', $employee->id) }}" enctype="multipart/form-data" class="row align-items-end mb-4">
@@ -73,11 +67,10 @@
                                     <td>{{ $document->file_size }}</td>
                                     <td>{{ $document->uploaded_at?->format('d M Y') ?? '—' }}</td>
                                     <td class="text-right">
-                                        <form method="POST" action="{{ route('hr.documents.destroy', $document) }}" class="d-inline" data-confirm="{{ __('Delete this document?') }}" data-confirm-action="{{ __('Delete document') }}" data-confirm-cancel="{{ __('Keep document') }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
-                                        </form>
+                                        <x-row-actions :label="__('Actions for :name', ['name' => $document->original_name])">
+                                            <x-row-actions.item :action="route('hr.documents.destroy', $document)" method="DELETE" icon="fa-trash" danger
+                                                :confirm="__('Delete this document?')" :confirm-action="__('Delete document')" :confirm-cancel="__('Keep document')">{{ __('Delete') }}</x-row-actions.item>
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @endforeach

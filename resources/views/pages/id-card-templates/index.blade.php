@@ -2,17 +2,13 @@
 
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="ID Card Templates" :subtitle="__('Designs used when printing student and staff ID cards.')">
+        <a href="{{ route('id-card-templates.create') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-plus mr-1"></i> Add Template
+        </a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-id-card mr-2"></i>ID Card Templates
-                </h4>
-                <a href="{{ route('id-card-templates.create') }}" class="btn btn-light btn-sm">
-                    <i class="fas fa-plus mr-1"></i> Add Template
-                </a>
-            </div>
-        </div>
         <div class="card-body p-0">
 
             @if(session('success'))
@@ -54,17 +50,11 @@
                                 </td>
                                 <td class="text-muted">{{ $t->created_at->format('d M Y') }}</td>
                                 <td class="text-center">
-                                    <a href="{{ route('students.id-cards', ['template_id' => $t->id]) }}" class="btn btn-xs btn-success" title="Generate ID Cards">
-                                        <i class="fas fa-id-card"></i>
-                                    </a>
-                                    <a href="{{ route('id-card-templates.edit', $t) }}" class="btn btn-xs btn-warning" title="Edit">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    <form action="{{ route('id-card-templates.destroy', $t) }}" method="POST" class="d-inline"
-                                        data-confirm="{{ __('Delete this template?') }}" data-confirm-action="{{ __('Delete template') }}" data-confirm-cancel="{{ __('Keep template') }}">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-xs btn-danger" title="Delete"><i class="fas fa-trash"></i></button>
-                                    </form>
+                                    <x-row-actions :label="__('Actions for :name', ['name' => $t->name])">
+                                        <x-row-actions.item href="{{ route('students.id-cards', ['template_id' => $t->id]) }}" icon="fa-id-card">{{ __('Generate ID Cards') }}</x-row-actions.item>
+                                        <x-row-actions.item href="{{ route('id-card-templates.edit', $t) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                        <x-row-actions.item action="{{ route('id-card-templates.destroy', $t) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this template?') }}" confirm-action="{{ __('Delete template') }}" confirm-cancel="{{ __('Keep template') }}">{{ __('Delete') }}</x-row-actions.item>
+                                    </x-row-actions>
                                 </td>
                             </tr>
                         @empty

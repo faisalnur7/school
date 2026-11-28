@@ -2,19 +2,15 @@
 
 @section('contents')
 <div class="container-fluid classrooms-page">
+    <x-page-header title="Classrooms" :subtitle="__('Rooms used for teaching, with their capacity and building.')">
+        @if(auth()->user()?->hasPermission('create_classrooms'))
+            <a href="{{ route('classrooms.create') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-plus mr-1"></i> Add Classroom
+            </a>
+        @endif
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-door-open mr-2"></i>Classrooms
-                </h4>
-                @if(auth()->user()?->hasPermission('create_classrooms'))
-                    <a href="{{ route('classrooms.create') }}" class="btn btn-light btn-sm">
-                        <i class="fas fa-plus mr-1"></i> Add Classroom
-                    </a>
-                @endif
-            </div>
-        </div>
 
         <div class="card-body">
             @include('hr._alerts')
@@ -71,20 +67,15 @@
                             <td>{{ $classroom->capacity ?? '—' }}</td>
                             <td>{{ $classroom->location ?: '—' }}</td>
                             <td class="text-center">
-                                @if(auth()->user()?->hasPermission('edit_classrooms'))
-                                    <a href="{{ route('classrooms.edit', $classroom->id) }}" class="btn btn-xs classroom-action-btn classroom-action-edit" title="Edit" aria-label="Edit">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                @endif
-                                @if(auth()->user()?->hasPermission('delete_classrooms'))
-                                    <form action="{{ route('classrooms.delete', $classroom->id) }}" method="POST" class="d-inline" data-confirm="{{ __('Delete this classroom?') }}" data-confirm-action="{{ __('Delete classroom') }}" data-confirm-cancel="{{ __('Keep classroom') }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-xs classroom-action-btn classroom-action-delete" title="Delete" aria-label="Delete">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </form>
-                                @endif
+                                <x-row-actions :label="__('Actions for :name', ['name' => $classroom->name_en])">
+                                    @if(auth()->user()?->hasPermission('edit_classrooms'))
+                                        <x-row-actions.item :href="route('classrooms.edit', $classroom->id)" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                    @endif
+                                    @if(auth()->user()?->hasPermission('delete_classrooms'))
+                                        <x-row-actions.item :action="route('classrooms.delete', $classroom->id)" method="DELETE" icon="fa-trash" danger
+                                            :confirm="__('Delete this classroom?')" :confirm-action="__('Delete classroom')" :confirm-cancel="__('Keep classroom')">{{ __('Delete') }}</x-row-actions.item>
+                                    @endif
+                                </x-row-actions>
                             </td>
                             </tr>
                         @empty
@@ -176,26 +167,5 @@
         color: #cbd5e1 !important;
     }
 
-    .classrooms-page .classroom-action-btn {
-        width: 2.15rem;
-        height: 2.15rem;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0;
-        border: 0;
-        border-radius: 0.55rem;
-        color: #fff !important;
-        box-shadow: none;
-    }
-
-    .classrooms-page .classroom-action-edit {
-        background: #334155 !important;
-        border: 1px solid #475569 !important;
-    }
-
-    .classrooms-page .classroom-action-delete {
-        background: #ef3340 !important;
-    }
 </style>
 @endsection

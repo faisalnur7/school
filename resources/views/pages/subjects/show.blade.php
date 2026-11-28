@@ -2,29 +2,18 @@
 
 @section('contents')
     <div class="container-fluid px-3 py-3">
+        <x-page-header :title="$subject->name" :subtitle="__('Subject details, papers, assignments, and class-wise configuration')">
+            <a href="{{ route('subjects.index') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-list mr-1"></i>Back to List
+            </a>
+            @if(auth()->user()?->hasPermission('edit_subjects'))
+                <a href="{{ route('subjects.edit', $subject->id) }}" class="btn btn-warning btn-sm">
+                    <i class="fas fa-edit mr-1"></i>Edit
+                </a>
+            @endif
+        </x-page-header>
+
         <div class="card shadow-sm border-0">
-            <div class="card-header bg-gradient-primary text-white py-3">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <div>
-                        <h4 class="card-title mb-1 font-weight-bold text-white">
-                            <i class="fas fa-book mr-2"></i>{{ $subject->name }}
-                        </h4>
-                        <div class="small text-white-50">
-                            Subject details, papers, assignments, and class-wise configuration
-                        </div>
-                    </div>
-                    <div class="d-flex gap-2">
-                        <a href="{{ route('subjects.index') }}" class="btn btn-light btn-sm">
-                            <i class="fas fa-list mr-1"></i>Back to List
-                        </a>
-                        @if(auth()->user()?->hasPermission('edit_subjects'))
-                            <a href="{{ route('subjects.edit', $subject->id) }}" class="btn btn-warning btn-sm">
-                                <i class="fas fa-edit mr-1"></i>Edit
-                            </a>
-                        @endif
-                    </div>
-                </div>
-            </div>
 
             <div class="card-body p-3">
                 <div class="row">

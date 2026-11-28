@@ -22,13 +22,12 @@ class TeacherAcademicSessionTest extends TestCase
         $this->assertTrue(method_exists(AcademicSession::class, 'teachers'));
     }
 
-    public function test_routine_controller_uses_session_assigned_teachers(): void
+    public function test_routine_teachers_do_not_depend_on_the_academic_session(): void
     {
         $controller = file_get_contents(app_path('Http/Controllers/RoutineController.php'));
 
-        $this->assertStringContainsString("whereHas('academicSessions'", $controller);
-        $this->assertStringContainsString('whereHas', $controller);
-        $this->assertStringContainsString('The selected teacher is not assigned to this academic session.', $controller);
+        $this->assertStringNotContainsString("whereHas('academicSessions'", $controller);
+        $this->assertStringContainsString('The selected teacher is not an active teacher.', $controller);
     }
 
     public function test_teacher_session_assignments_are_managed_from_employee_forms(): void

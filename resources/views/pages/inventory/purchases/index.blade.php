@@ -22,15 +22,13 @@
 
 @section('contents')
 <div class="col-12">
+    <x-page-header title="Purchases" :subtitle="__('Stock bought from suppliers, with amounts paid and due.')">
+        <a href="{{ route('inventory.purchases.create') }}" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus"></i> New Purchase
+        </a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-white flex justify-between items-center">
-            <h3 class="card-title font-bold text-slate-900">Purchases</h3>
-            <div class="card-tools ml-auto">
-                <a href="{{ route('inventory.purchases.create') }}" class="btn btn-primary btn-sm">
-                    <i class="fas fa-plus"></i> New Purchase
-                </a>
-            </div>
-        </div>
         <div class="card-body">
             @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
             @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
@@ -81,13 +79,11 @@
                                 <td>{{ number_format((float)($purchase->paid_amount ?? 0), 2) }}</td>
                                 <td>{{ number_format((float)($purchase->due_amount ?? 0), 2) }}</td>
                                 <td><span class="badge badge-{{ $purchase->status === 'paid' ? 'success' : ($purchase->status === 'partial' ? 'warning' : 'danger') }}">{{ ucfirst($purchase->status ?? 'unpaid') }}</span></td>
-                                <td>
-                                    <a href="{{ route('inventory.purchases.voucher', $purchase->id) }}" class="btn btn-sm btn-secondary" title="Print Voucher" target="_blank">
-                                        <i class="fas fa-print"></i>
-                                    </a>
-                                    <a href="{{ route('inventory.purchases.show', $purchase->id) }}" class="btn btn-sm btn-info" aria-label="{{ __('View') }}" title="{{ __('View') }}">
-                                        <i class="fas fa-eye" aria-hidden="true"></i>
-                                    </a>
+                                <td class="text-center">
+                                    <x-row-actions>
+                                        <x-row-actions.item href="{{ route('inventory.purchases.voucher', $purchase->id) }}" icon="fa-print" target="_blank">{{ __('Print Voucher') }}</x-row-actions.item>
+                                        <x-row-actions.item href="{{ route('inventory.purchases.show', $purchase->id) }}" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
+                                    </x-row-actions>
                                 </td>
                             </tr>
                         @empty

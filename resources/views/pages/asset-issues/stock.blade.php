@@ -1,6 +1,8 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Asset Stock" :subtitle="__('How many of each asset the school owns, how many are issued and how many are available.')" />
+
 
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white border-bottom py-3">

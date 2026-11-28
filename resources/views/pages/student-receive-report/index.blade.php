@@ -218,6 +218,8 @@
     @php
         $reportTitle = 'Student Receive Report';
     @endphp
+    <x-page-header title="Student Receive Report" :subtitle="__('Money collected from students, by category and date.')" class="d-print-none" />
+
     @include('partials.report-header')
     <div class="fees-report-shell">
         <div class="fees-report-card fees-report-filter-card">

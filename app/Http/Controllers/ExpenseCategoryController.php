@@ -9,7 +9,8 @@ class ExpenseCategoryController extends Controller
 {
     public function index()
     {
-        $data['categories'] = ExpenseCategory::latest()->paginate(10);
+        $data['categories'] = ExpenseCategory::withCount('expenses')->latest()->paginate(15);
+        $data['activeCount'] = ExpenseCategory::where('is_active', true)->count();
         return view('pages.expense-categories.index', $data);
     }
 

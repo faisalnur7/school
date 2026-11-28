@@ -2,17 +2,13 @@
 
 @section('contents')
 <div class="container-fluid px-3 py-3">
+    <x-page-header title="Facility Bookings" :subtitle="__('Bookings for halls, grounds and other school facilities.')">
+        <a href="{{ route('facilities.bookings.create') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-plus mr-1"></i> New Booking
+        </a>
+    </x-page-header>
+
     <div class="card shadow-sm border-0">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-building mr-2"></i>Facility Bookings
-                </h4>
-                <a href="{{ route('facilities.bookings.create') }}" class="btn btn-light btn-sm">
-                    <i class="fas fa-plus mr-1"></i> New Booking
-                </a>
-            </div>
-        </div>
         <div class="card-body p-0">
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show m-3 border-0" role="alert">
@@ -53,14 +49,13 @@
                                     {{ ucfirst($booking->status) }}
                                 </span>
                             </td>
-                            <td>
-                                <a href="{{ route('facilities.bookings.show', $booking) }}" class="btn btn-xs btn-info" aria-label="{{ __('View') }}" title="{{ __('View') }}"><i class="fas fa-eye" aria-hidden="true"></i></a>
-                                <a href="{{ route('facilities.bookings.edit', $booking) }}" class="btn btn-xs btn-warning" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}"><i class="fas fa-edit" aria-hidden="true"></i></a>
-                                <form method="POST" action="{{ route('facilities.bookings.destroy', $booking) }}" class="d-inline"
-                                      data-confirm="{{ __('Delete this booking?') }}" data-confirm-action="{{ __('Delete booking') }}" data-confirm-cancel="{{ __('Keep booking') }}">
-                                    @csrf @method('DELETE')
-                                    <button class="btn btn-xs btn-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                                </form>
+                            <td class="text-center">
+                                <x-row-actions :label="__('Actions for :name', ['name' => $booking->title])">
+                                    <x-row-actions.item :href="route('facilities.bookings.show', $booking)" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
+                                    <x-row-actions.item :href="route('facilities.bookings.edit', $booking)" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                    <x-row-actions.item :action="route('facilities.bookings.destroy', $booking)" method="DELETE" icon="fa-trash" danger
+                                        :confirm="__('Delete this booking?')" :confirm-action="__('Delete booking')" :confirm-cancel="__('Keep booking')">{{ __('Delete') }}</x-row-actions.item>
+                                </x-row-actions>
                             </td>
                         </tr>
                         @empty

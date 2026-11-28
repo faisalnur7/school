@@ -270,6 +270,8 @@
 
 @section('contents')
 <div class="container-fluid fees-report-page">
+    <x-page-header title="Fee Due Report" :subtitle="__('Fees charged, paid and still due, grouped by class.')" class="d-print-none" />
+
     @include('partials.report-header')
     <div class="fees-report-shell">
         <div class="fees-report-card fees-report-no-print">

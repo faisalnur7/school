@@ -2,14 +2,12 @@
 @section('title', 'Gallery')
 @section('contents')
 <div class="col-12">
+    <x-page-header title="Gallery Items" :subtitle="__('Photos shown in the website gallery.')">
+        <a href="{{ route('website.cms.hub') }}" class="btn btn-sm btn-outline-secondary">Website Hub</a>
+        <a href="{{ route('website.gallery.create') }}" class="btn btn-sm btn-primary">Add Item</a>
+    </x-page-header>
+
     <div class="card card-outline card-primary">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="card-title font-bold">Gallery Items</h3>
-            <div class="d-flex gap-2">
-                <a href="{{ route('website.cms.hub') }}" class="btn btn-sm btn-light border">Website Hub</a>
-                <a href="{{ route('website.gallery.create') }}" class="btn btn-sm btn-primary">Add Item</a>
-            </div>
-        </div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
@@ -36,13 +34,11 @@
                                 </td>
                                 <td>{{ $item->sort_order }}</td>
                                 <td><span class="badge {{ $item->is_active ? 'badge-success' : 'badge-secondary' }}">{{ $item->is_active ? 'Active' : 'Hidden' }}</span></td>
-                                <td class="text-right">
-                                    <a href="{{ route('website.gallery.edit', $item) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                                    <form action="{{ route('website.gallery.destroy', $item) }}" method="POST" class="d-inline" data-confirm="{{ __('Delete this gallery item?') }}" data-confirm-action="{{ __('Delete gallery item') }}" data-confirm-cancel="{{ __('Keep gallery item') }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger">Delete</button>
-                                    </form>
+                                <td class="text-center text-right">
+                                    <x-row-actions :label="__('Actions for :name', ['name' => $item->title])">
+                                        <x-row-actions.item href="{{ route('website.gallery.edit', $item) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                        <x-row-actions.item action="{{ route('website.gallery.destroy', $item) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this gallery item?') }}" confirm-action="{{ __('Delete gallery item') }}" confirm-cancel="{{ __('Keep gallery item') }}">{{ __('Delete') }}</x-row-actions.item>
+                                    </x-row-actions>
                                 </td>
                             </tr>
                         @empty

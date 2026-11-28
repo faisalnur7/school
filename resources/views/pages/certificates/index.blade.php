@@ -34,61 +34,46 @@
                 <h3 class="card-title mb-0 text-white text-lg">All certificate types</h3>
             </div>
         </div>
-        <div class="card-body px-0 pb-4 pt-0">
-            <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="bg-slate-100">
+        <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-slate-100">
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Slug</th>
+                    <th>Templates</th>
+                    <th>Active Template</th>
+                    <th>Status</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($certificates as $certificate)
                     <tr>
-                        <th>#</th>
-                        <th>Name</th>
-                        <th>Slug</th>
-                        <th>Templates</th>
-                        <th>Active Template</th>
-                        <th>Status</th>
-                        <th class="text-center">Actions</th>
+                        <td>{{ $loop->iteration }}</td>
+                        <td class="font-semibold">{{ $certificate->name }}</td>
+                        <td class="font-mono text-sm">{{ $certificate->slug }}</td>
+                        <td>{{ $certificate->templates->count() }}</td>
+                        <td>{{ $certificate->activeTemplate?->name ?? 'None' }}</td>
+                        <td>
+                            <span class="badge badge-{{ $certificate->is_active ? 'success' : 'secondary' }}">
+                                {{ $certificate->is_active ? 'Active' : 'Inactive' }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <x-row-actions :label="__('Actions for :name', ['name' => $certificate->name])">
+                                <x-row-actions.item href="{{ route('certificates.edit', $certificate) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                <x-row-actions.item action="{{ route('certificates.destroy', $certificate) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this certificate type?') }}" confirm-action="{{ __('Delete certificate type') }}" confirm-cancel="{{ __('Keep certificate type') }}">{{ __('Delete') }}</x-row-actions.item>
+                            </x-row-actions>
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    @forelse($certificates as $certificate)
-                        <tr>
-                            <td>{{ $loop->iteration }}</td>
-                            <td class="font-semibold">{{ $certificate->name }}</td>
-                            <td class="font-mono text-sm">{{ $certificate->slug }}</td>
-                            <td>{{ $certificate->templates->count() }}</td>
-                            <td>{{ $certificate->activeTemplate?->name ?? 'None' }}</td>
-                            <td>
-                                <span class="badge badge-{{ $certificate->is_active ? 'success' : 'secondary' }}">
-                                    {{ $certificate->is_active ? 'Active' : 'Inactive' }}
-                                </span>
-                            </td>
-                            <td class="text-center">
-                                <a href="{{ route('certificates.edit', $certificate) }}"
-                                    class="btn btn-sm btn-dark"
-                                    title="Edit"
-                                    aria-label="Edit {{ $certificate->name }}">
-                                    <i class="fas fa-edit"></i>
-                                </a>
-                                <form action="{{ route('certificates.destroy', $certificate) }}" method="POST" class="d-inline"
-                                    data-confirm="{{ __('Delete this certificate type?') }}" data-confirm-action="{{ __('Delete certificate type') }}" data-confirm-cancel="{{ __('Keep certificate type') }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit"
-                                        class="btn btn-sm btn-danger"
-                                        title="Delete"
-                                        aria-label="Delete {{ $certificate->name }}">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="text-center text-muted py-4">No certificate types found.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-            </div>
+                @empty
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No certificate types found.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
         </div>
     </div>
 </div>

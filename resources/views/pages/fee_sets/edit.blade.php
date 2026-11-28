@@ -2,20 +2,16 @@
 
 @section('contents')
 <div class="container-fluid px-3 py-3">
+    <x-page-header title="Edit Fee Set" :subtitle="__('Change the fees and amounts included in this fee set.')">
+        <a href="{{ route('fee-sets.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left mr-1"></i> Back
+        </a>
+    </x-page-header>
+
     <div class="row">
         <!-- Edit Form on Left -->
         <div class="col-md-8">
             <div class="card shadow-sm border-0">
-                <div class="card-header bg-gradient-primary text-white py-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h4 class="card-title mb-0 font-weight-bold text-white">
-                            <i class="fas fa-edit mr-2"></i>Edit Fee Set
-                        </h4>
-                        <a href="{{ route('fee-sets.index') }}" class="btn btn-light btn-sm">
-                            <i class="fas fa-arrow-left mr-1"></i> Back
-                        </a>
-                    </div>
-                </div>
 
                 <form method="POST" action="{{ route('fee-sets.update', $feeSet->id) }}" id="modernForm">
                     @csrf

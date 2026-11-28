@@ -1,6 +1,8 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Budget Allocations" :subtitle="__('Set how much each budget head can spend this year.')" />
+
     <div class="row">
 
         {{-- Create / Edit Form --}}
@@ -142,16 +144,11 @@
                                     </span>
                                 </td>
                                 <td class="text-right fw-bold">{{ number_format($a->amount, 2) }}</td>
-                                <td style="display:flex;gap:4px">
-                                    <button class="btn btn-sm btn-dark"
-                                            data-toggle="modal" data-target="#editModal{{ $a->id }}" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}">
-                                        <i class="fas fa-edit" aria-hidden="true"></i>
-                                    </button>
-                                    <form action="{{ route('budget-allocations.destroy', $a->id) }}" method="POST"
-                                          class="m-0" data-confirm="{{ __('Delete this record?') }}" data-confirm-action="{{ __('Delete') }}" data-confirm-cancel="{{ __('Keep it') }}">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                                    </form>
+                                <td class="text-center">
+                                    <x-row-actions>
+                                        <x-row-actions.item icon="fa-pen" data-toggle="modal" data-target="#editModal{{ $a->id }}">{{ __('Edit') }}</x-row-actions.item>
+                                        <x-row-actions.item action="{{ route('budget-allocations.destroy', $a->id) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this record?') }}" confirm-action="{{ __('Delete') }}" confirm-cancel="{{ __('Keep it') }}">{{ __('Delete') }}</x-row-actions.item>
+                                    </x-row-actions>
                                 </td>
                             </tr>
 

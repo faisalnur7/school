@@ -2,17 +2,13 @@
 
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Assign Free Studentships" :subtitle="__('Pick students and grant them a full or partial fee waiver.')">
+        <a href="{{ route('free-studentships.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left mr-1"></i> Back
+        </a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-user-graduate mr-2"></i>Assign Free Studentships
-                </h4>
-                <a href="{{ route('free-studentships.index') }}" class="btn btn-light btn-sm">
-                    <i class="fas fa-arrow-left mr-1"></i> Back
-                </a>
-            </div>
-        </div>
         <div class="card-body">
             @include('free-studentships.filter')
 
