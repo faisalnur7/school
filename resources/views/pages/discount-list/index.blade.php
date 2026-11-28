@@ -239,6 +239,8 @@
     @php
         $reportTitle = 'Discount List';
     @endphp
+    <x-page-header title="Discount List" :subtitle="__('Students who receive a fee discount, filtered by year, class and section.')" class="d-print-none" />
+
     @include('partials.report-header')
     <div class="fees-report-shell">
         <div class="fees-report-card fees-report-filter-card">

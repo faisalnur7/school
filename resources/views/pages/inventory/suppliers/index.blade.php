@@ -22,15 +22,13 @@
 
 @section('contents')
 <div class="col-12">
+    <x-page-header title="Suppliers" :subtitle="__('Vendors the school buys inventory from.')">
+        <a href="{{ route('inventory.suppliers.create') }}" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus"></i> Add Supplier
+        </a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-white flex justify-between items-center">
-            <h3 class="card-title font-bold text-slate-900">Suppliers</h3>
-            <div class="card-tools ml-auto">
-                <a href="{{ route('inventory.suppliers.create') }}" class="btn btn-primary btn-sm">
-                    <i class="fas fa-plus"></i> Add Supplier
-                </a>
-            </div>
-        </div>
         <div class="card-body">
             @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
             @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
@@ -79,15 +77,11 @@
                                         <span class="badge badge-secondary">Inactive</span>
                                     @endif
                                 </td>
-                                <td>
-                                    <a href="{{ route('inventory.suppliers.edit', $supplier->id) }}" class="btn btn-sm btn-info" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}">
-                                        <i class="fas fa-edit" aria-hidden="true"></i>
-                                    </a>
-                                    <form action="{{ route('inventory.suppliers.destroy', $supplier->id) }}" method="POST" class="d-inline" data-confirm="{{ __('Delete this supplier?') }}" data-confirm-action="{{ __('Delete supplier') }}" data-confirm-cancel="{{ __('Keep supplier') }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                                    </form>
+                                <td class="text-center">
+                                    <x-row-actions :label="__('Actions for :name', ['name' => $supplier->name])">
+                                        <x-row-actions.item href="{{ route('inventory.suppliers.edit', $supplier->id) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                        <x-row-actions.item action="{{ route('inventory.suppliers.destroy', $supplier->id) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this supplier?') }}" confirm-action="{{ __('Delete supplier') }}" confirm-cancel="{{ __('Keep supplier') }}">{{ __('Delete') }}</x-row-actions.item>
+                                    </x-row-actions>
                                 </td>
                             </tr>
                         @empty

@@ -45,9 +45,9 @@ class SubjectFilterLayoutTest extends TestCase
     {
         $classwise = file_get_contents(resource_path('views/pages/subjects/index_classwise.blade.php'));
 
-        $this->assertStringContainsString('<th>Full Marks</th>', $classwise);
-        $this->assertStringContainsString('<th>Pass Mark</th>', $classwise);
-        $this->assertStringContainsString('<th>Pass Mark %</th>', $classwise);
+        $this->assertStringContainsString('<th class="col-num">Full Marks</th>', $classwise);
+        $this->assertStringContainsString('<th class="col-num">Pass Mark</th>', $classwise);
+        $this->assertStringContainsString('<th class="col-num">Pass Mark %</th>', $classwise);
         $this->assertStringContainsString('$subject->getEffectiveMarksForClass((int) $classId)', $classwise);
         $this->assertStringContainsString("\$effectiveMarks['pass_mark']", $classwise);
         $this->assertStringContainsString('$passMarkPercentage', $classwise);

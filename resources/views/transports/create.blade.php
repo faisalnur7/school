@@ -2,6 +2,8 @@
 
 @section('contents')
     <div class="container-fluid py-4">
+        <x-page-header title="Assign Transport" :subtitle="__('Filter students, then assign each one a route.')" />
+
         <div class="d-flex justify-content-between align-items-center mb-4">
             <a href="{{ route('transports.index') }}" class="btn btn-secondary">
                 ← Back to List

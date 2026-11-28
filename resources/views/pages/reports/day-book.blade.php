@@ -6,6 +6,8 @@
 
 @section('contents')
 <div class="container-fluid">
+    <x-page-header :title="'Day Book - ' . ($date->format('d/m/Y'))" :subtitle="__('All transactions recorded on a single day.')" />
+
     @include('partials.report-header')
 
     <div class="report-toolbar">
@@ -39,9 +41,6 @@
     </div>
 
     <div class="card">
-        <div class="card-header shadow p-0 flex justify-between items-center">
-            <h3 class="card-title flex text-white pl-3 text-medium">Day Book - {{ $date->format('d/m/Y') }}</h3>
-        </div>
 
         <div class="card-body">
             <div class="px-0 pb-0 pt-0">

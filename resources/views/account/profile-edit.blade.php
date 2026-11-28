@@ -2,10 +2,9 @@
 
 @section('contents')
 <div class="col-12">
+    <x-page-header title="Profile Settings" :subtitle="__('Update your personal details, photo and password.')" />
+
     <div class="card shadow-sm border-0 profile-card">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <h3 class="card-title text-white mb-0"><i class="fas fa-user-cog mr-2"></i>Profile Settings</h3>
-        </div>
         <div class="card-body p-4 p-md-5">
             @include('hr._alerts')
 

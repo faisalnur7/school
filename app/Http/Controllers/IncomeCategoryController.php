@@ -9,7 +9,8 @@ class IncomeCategoryController extends Controller
 {
     public function index()
     {
-        $data['categories'] = IncomeCategory::latest()->paginate(10);
+        $data['categories'] = IncomeCategory::withCount('incomes')->latest()->paginate(15);
+        $data['activeCount'] = IncomeCategory::where('is_active', true)->count();
         return view('pages.income-categories.index', $data);
     }
 

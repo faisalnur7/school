@@ -2,14 +2,12 @@
 @section('title', 'Website Pages')
 @section('contents')
 <div class="col-12">
+    <x-page-header title="Website Pages" :subtitle="__('Pages on the public school website.')">
+        <a href="{{ route('website.academic-calendar.index') }}" class="btn btn-info btn-sm">Academic Calendar</a>
+        <a href="{{ route('website.pages.create') }}" class="btn btn-primary btn-sm">Create Page</a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="card-title">Website Pages</h3>
-            <div>
-                <a href="{{ route('website.academic-calendar.index') }}" class="btn btn-info btn-sm">Academic Calendar</a>
-                <a href="{{ route('website.pages.create') }}" class="btn btn-primary btn-sm">Create Page</a>
-            </div>
-        </div>
         <div class="card-body p-0">
             <div class="table-responsive">
             <table class="table table-striped mb-0">
@@ -30,14 +28,13 @@
                         <td><code>{{ $page->slug }}</code></td>
                         <td><span class="badge {{ $page->status === 'published' ? 'badge-success' : 'badge-secondary' }}">{{ $page->status }}</span></td>
                         <td>{{ optional($page->published_at)->format('d M Y H:i') ?? '-' }}</td>
-                        <td>
-                            <a href="{{ $liveUrl }}" target="_blank" class="btn btn-success btn-sm {{ $liveUrl === '#' ? 'disabled' : '' }}">View Live</a>
-                            <a href="{{ route('website.pages.sections.index', $page) }}" class="btn btn-info btn-sm">Sections</a>
-                            <a href="{{ route('website.pages.edit', $page) }}" class="btn btn-dark btn-sm">Edit</a>
-                            <form action="{{ route('website.pages.destroy', $page) }}" method="POST" class="d-inline" data-confirm="{{ __('Delete this page?') }}" data-confirm-action="{{ __('Delete page') }}" data-confirm-cancel="{{ __('Keep page') }}">
-                                @csrf @method('DELETE')
-                                <button class="btn btn-danger btn-sm">Delete</button>
-                            </form>
+                        <td class="text-center">
+                            <x-row-actions :label="__('Actions for :name', ['name' => $page->title])">
+                                <x-row-actions.item href="{{ $liveUrl }}" icon="fa-external-link-alt" target="_blank">{{ __('View live') }}</x-row-actions.item>
+                                <x-row-actions.item href="{{ route('website.pages.sections.index', $page) }}" icon="fa-layer-group">{{ __('Sections') }}</x-row-actions.item>
+                                <x-row-actions.item href="{{ route('website.pages.edit', $page) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                <x-row-actions.item action="{{ route('website.pages.destroy', $page) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this page?') }}" confirm-action="{{ __('Delete page') }}" confirm-cancel="{{ __('Keep page') }}">{{ __('Delete') }}</x-row-actions.item>
+                            </x-row-actions>
                         </td>
                     </tr>
                     @empty

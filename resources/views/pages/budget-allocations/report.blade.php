@@ -1,9 +1,10 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header :title="'Budget vs Actual — ' . $year" :subtitle="__('Compare the amount allocated to each budget head with what was spent.')" />
+
     <div class="card">
         <div class="card-header shadow p-0 flex justify-between items-center ds-header-filter">
-            <h3 class="card-title flex text-white pl-3 text-medium">Budget vs Actual — {{ $year }}</h3>
             <div class="flex gap-2 pr-3 py-2 items-end ml-auto ds-header-filter__controls">
                 <form method="GET" class="flex gap-2 items-end">
                     <div>

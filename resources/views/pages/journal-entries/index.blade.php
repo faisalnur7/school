@@ -2,19 +2,15 @@
 
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Journal Entries" :subtitle="__('Double-entry records posted to the ledger.')">
+        @if(Route::has('journal-entries.create'))
+            <a href="{{ route('journal-entries.create') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-plus mr-1"></i> New Entry
+            </a>
+        @endif
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-book mr-2"></i>Journal Entries
-                </h4>
-                @if(Route::has('journal-entries.create'))
-                    <a href="{{ route('journal-entries.create') }}" class="btn btn-light btn-sm">
-                        <i class="fas fa-plus mr-1"></i> New Entry
-                    </a>
-                @endif
-            </div>
-        </div>
 
         <div class="card-body">
             @if(session('success'))
@@ -61,13 +57,11 @@
                                 <td class="text-right">{{ number_format($entry->total_debit, 2) }}</td>
                                 <td class="text-right">{{ number_format($entry->total_credit, 2) }}</td>
                                 <td>{{ $entry->createdBy?->name ?? '—' }}</td>
-                                <td>
-                                    <a href="{{ route('journal-entries.show', $entry) }}" class="btn btn-xs btn-info">View</a>
-                                    <form action="{{ route('journal-entries.destroy', $entry) }}" method="POST" class="d-inline"
-                                          data-confirm="{{ __('Delete this journal entry?') }}" data-confirm-action="{{ __('Delete journal entry') }}" data-confirm-cancel="{{ __('Keep journal entry') }}">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-xs btn-danger">Del</button>
-                                    </form>
+                                <td class="text-center">
+                                    <x-row-actions>
+                                        <x-row-actions.item href="{{ route('journal-entries.show', $entry) }}" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
+                                        <x-row-actions.item action="{{ route('journal-entries.destroy', $entry) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this journal entry?') }}" confirm-action="{{ __('Delete journal entry') }}" confirm-cancel="{{ __('Keep journal entry') }}">{{ __('Delete') }}</x-row-actions.item>
+                                    </x-row-actions>
                                 </td>
                             </tr>
                         @empty

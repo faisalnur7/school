@@ -2,8 +2,9 @@
 
 @section('contents')
 <div class="col-12 col-md-7">
+    <x-page-header title="Apply for Leave" :subtitle="__('Request time off and follow the status of your leave applications.')" />
+
     <div class="card card-outline card-success">
-        <div class="card-header"><h3 class="card-title">Apply for Leave</h3></div>
         <div class="card-body">
             @include('hr._alerts')
             <form action="{{ route('account.leave.store') }}" method="POST">

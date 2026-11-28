@@ -21,23 +21,13 @@
         $selectedExclusiveGroupKey = old('exclusive_group_key', $currentAssignment?->exclusive_group_key);
     @endphp
     <div class="container-fluid px-3 py-3 subject-edit-page">
+        <x-page-header :title="($isCreate ? __('Create Subject') : __('Edit Subject'))" :subtitle="__('Set the subject name, code, papers and the classes that take it.')">
+            <a href="{{ route('subjects.index') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left mr-1"></i> {{ __('Back') }}
+            </a>
+        </x-page-header>
+
         <div class="card subject-edit-card border-0">
-        <div class="card-header subject-edit-header text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <div class="subject-edit-eyebrow">{{ __('Subject settings') }}</div>
-                    <h4 class="card-title mb-1 font-weight-bold text-white">
-                        <i class="fas fa-{{ $isCreate ? 'plus-circle' : 'edit' }} mr-2"></i>{{ $isCreate ? __('Create Subject') : __('Edit Subject') }}
-                    </h4>
-                    <div class="subject-edit-subtitle">
-                        {{ $isCreate ? __('Set up a new subject') : $subject->name . ($subject->code ? ' · ' . $subject->code : '') }}
-                    </div>
-                </div>
-                <a href="{{ route('subjects.index') }}" class="btn btn-light btn-sm">
-                    <i class="fas fa-arrow-left mr-1"></i> {{ __('Back') }}
-                </a>
-            </div>
-        </div>
 
         <form method="POST" action="{{ $isCreate ? route('subjects.store') : route('subjects.update', $subject->id) }}" id="modernForm">
             @csrf

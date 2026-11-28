@@ -20,6 +20,8 @@
 @endphp
 
 <div class="col-12 tutorial-report-settings-page">
+    <x-page-header title="Tutorial Report Layout" :subtitle="__('Arrange the blocks and styling used on printed tutorial reports.')" />
+
     <div class="d-flex align-items-center justify-content-between mb-3">
         <div>
             <a href="{{ route('result.tutorial-report.index') }}" class="btn btn-sm btn-secondary mb-2"><i class="fas fa-arrow-left mr-1"></i>Back</a>

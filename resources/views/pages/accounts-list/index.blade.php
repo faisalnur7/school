@@ -1,11 +1,11 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header :title="__('Accounts')" :subtitle="__('Ledger accounts used across income, expenses and reports.')">
+        <a href="{{ route('accounts-list.create') }}" class="btn btn-primary btn-sm">{{ __('+ Add Account') }}</a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header shadow p-3 d-flex justify-content-between align-items-center">
-            <h3 class="card-title mb-0 text-white text-lg">{{ __('Accounts') }}</h3>
-            <a href="{{ route('accounts-list.create') }}" class="btn btn-primary btn-sm ml-auto">{{ __('+ Add Account') }}</a>
-        </div>
         <div class="card-body p-0">
             @if(session('success'))<div class="alert alert-success m-3">{{ session('success') }}</div>@endif
 
@@ -56,12 +56,11 @@
                         <td>{{ $a->group?->name ?? '—' }}</td>
                         <td style="font-size:12px;color:#475569">{{ $a->reference_label }}</td>
                         <td style="font-size:12px">{{ $a->notes ?? '—' }}</td>
-                        <td style="display:flex;gap:5px; justify-content: center; align-items: center;">
-                            <a href="{{ route('accounts-list.edit', $a->id) }}" class="btn btn-sm btn-dark" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}"><i class="fas fa-edit" aria-hidden="true"></i></a>
-                            <form action="{{ route('accounts-list.destroy', $a->id) }}"  class="m-0" method="POST" data-confirm="{{ __('Delete this record?') }}" data-confirm-action="{{ __('Delete') }}" data-confirm-cancel="{{ __('Keep it') }}">
-                                @csrf @method('DELETE')
-                                <button class="btn btn-sm btn-outline-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                            </form>
+                        <td class="text-center">
+                            <x-row-actions :label="__('Actions for :name', ['name' => $a->name])">
+                                <x-row-actions.item href="{{ route('accounts-list.edit', $a->id) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                <x-row-actions.item action="{{ route('accounts-list.destroy', $a->id) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this record?') }}" confirm-action="{{ __('Delete') }}" confirm-cancel="{{ __('Keep it') }}">{{ __('Delete') }}</x-row-actions.item>
+                            </x-row-actions>
                         </td>
                     </tr>
                     @empty

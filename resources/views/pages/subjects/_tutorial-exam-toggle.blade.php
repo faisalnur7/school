@@ -50,5 +50,13 @@
             border-radius: 50%;
             background: currentColor;
         }
+        html[data-theme='dark'] .subject-tutorial-toggle.is-included,
+        html.dark .subject-tutorial-toggle.is-included { border-color: #166534; background: rgba(34, 197, 94, .14); color: #86efac; }
+        html[data-theme='dark'] .subject-tutorial-toggle.is-excluded,
+        html.dark .subject-tutorial-toggle.is-excluded { border-color: #334155; background: #1e293b; color: #94a3b8; }
+        html[data-theme='dark'] .subject-tutorial-toggle:hover,
+        html[data-theme='dark'] .subject-tutorial-toggle:focus,
+        html.dark .subject-tutorial-toggle:hover,
+        html.dark .subject-tutorial-toggle:focus { filter: brightness(1.15); }
     </style>
 @endonce

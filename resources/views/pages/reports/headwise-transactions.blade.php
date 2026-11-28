@@ -1,11 +1,12 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Headwise Transaction List" :subtitle="__('Transactions grouped by account head over a date range.')" />
+
     @include('partials.report-header')
 
     <div class="card">
         <div class="card-header shadow p-0 flex justify-between items-center ds-header-filter">
-            <h3 class="card-title flex text-white pl-3 text-medium">Headwise Transaction List</h3>
             <div class="flex gap-2 pr-3 py-2 items-center justify-center ml-auto ds-header-filter__controls">
                 <form method="GET" class="flex gap-2 items-end">
                     <div>

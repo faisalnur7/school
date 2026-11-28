@@ -1,36 +1,11 @@
 @extends('layouts.master')
 
 @section('contents')
-<style>
-    .payment-request-actions {
-        display: inline-flex;
-        align-items: center;
-        gap: .35rem;
-    }
-
-    .payment-request-actions form {
-        display: inline-flex;
-        margin: 0;
-    }
-
-    .payment-request-action {
-        width: 34px;
-        height: 34px;
-        padding: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 3px;
-    }
-</style>
 <div class="container-fluid py-3">
-    <div class="d-flex align-items-center justify-content-between mb-3">
-        <div>
-            <h3 class="mb-1">{{ __('Payment Requests') }}</h3>
-            <p class="text-muted mb-0">{{ __('Mobile payment requests expire after 24 hours.') }}</p>
-        </div>
+    <x-page-header :title="__('Payment Requests')" :subtitle="__('Mobile payment requests expire after 24 hours.')">
         <a href="{{ route('fees.hub') }}" class="btn btn-outline-secondary btn-sm">{{ __('Fees Hub') }}</a>
-    </div>
+    </x-page-header>
+
 
     <form method="GET" class="card card-body mb-3">
         <div class="row align-items-end">
@@ -87,26 +62,18 @@
                         <td>৳{{ number_format((float) $paymentRequest->total_amount, 2) }}</td>
                         <td>{{ optional($paymentRequest->expires_at)->format('d M, Y h:i A') }}</td>
                         <td class="text-right text-nowrap">
-                            <div class="payment-request-actions">
+                            <x-row-actions :label="__('Actions for request :id', ['id' => $paymentRequest->id])">
                                 @if (auth()->user()?->hasPermission('view_payment_requests'))
-                                    <a href="{{ route('payment-requests.show', $paymentRequest) }}" class="btn btn-sm btn-outline-primary payment-request-action" data-toggle="tooltip" data-placement="top" title="{{ __('View') }}" aria-label="{{ __('View') }}">
-                                        <i class="fas fa-eye" aria-hidden="true"></i>
-                                    </a>
+                                    <x-row-actions.item href="{{ route('payment-requests.show', $paymentRequest) }}" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
                                 @endif
                                 @if (auth()->user()?->hasPermission('collect_payment_requests'))
-                                    <a href="{{ route('payment-requests.collect', $paymentRequest) }}" class="btn btn-sm btn-success payment-request-action" data-toggle="tooltip" data-placement="top" title="{{ __('Get Payment') }}" aria-label="{{ __('Get Payment') }}">
-                                        <i class="fas fa-money-bill-wave" aria-hidden="true"></i>
-                                    </a>
+                                    <x-row-actions.item href="{{ route('payment-requests.collect', $paymentRequest) }}" icon="fa-money-bill-wave">{{ __('Get payment') }}</x-row-actions.item>
                                 @endif
                                 @if (auth()->user()?->hasPermission('cancel_payment_requests'))
-                                    <form method="POST" action="{{ route('payment-requests.cancel', $paymentRequest) }}">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-outline-danger payment-request-action" data-toggle="tooltip" data-placement="top" title="{{ __('Cancel') }}" aria-label="{{ __('Cancel') }}" data-confirm="{{ __('Cancel this request and continue with normal collection?') }}" data-confirm-action="{{ __('Cancel request') }}" data-confirm-cancel="{{ __('Keep request') }}">
-                                            <i class="fas fa-times" aria-hidden="true"></i>
-                                        </button>
-                                    </form>
+                                    <x-row-actions.item action="{{ route('payment-requests.cancel', $paymentRequest) }}" icon="fa-times" danger
+                                        confirm="{{ __('Cancel this payment request?') }}" confirm-action="{{ __('Cancel request') }}" confirm-cancel="{{ __('Keep request') }}">{{ __('Cancel request') }}</x-row-actions.item>
                                 @endif
-                            </div>
+                            </x-row-actions>
                         </td>
                     </tr>
                 @empty

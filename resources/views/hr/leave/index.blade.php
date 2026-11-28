@@ -1,17 +1,13 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Leave Requests" :subtitle="__('Review, approve or reject leave applications from staff.')">
+        <a href="{{ route('hr.leave.create') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-plus mr-1"></i> New Request
+        </a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-calendar-alt mr-2"></i>Leave Requests
-                </h4>
-                <a href="{{ route('hr.leave.create') }}" class="btn btn-light btn-sm">
-                    <i class="fas fa-plus mr-1"></i> New Request
-                </a>
-            </div>
-        </div>
         <div class="card-body">
             @include('hr._alerts')
             <form method="GET" class="mb-3">
@@ -59,8 +55,10 @@
                             <td>{{ $r->approver?->name ?? '—' }}</td>
                             <td class="text-center">
                                 @if($r->status === 'pending')
-                                <button class="btn btn-xs btn-success" data-toggle="modal" data-target="#approveModal{{ $r->id }}" aria-label="{{ __('Confirm') }}" title="{{ __('Confirm') }}"><i class="fas fa-check" aria-hidden="true"></i></button>
-                                <button class="btn btn-xs btn-danger"  data-toggle="modal" data-target="#rejectModal{{ $r->id }}" aria-label="{{ __('Close') }}" title="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
+                                <x-row-actions :label="__('Actions for :name', ['name' => $r->employee->name])">
+                                    <x-row-actions.item icon="fa-check" data-toggle="modal" data-target="#approveModal{{ $r->id }}">{{ __('Approve') }}</x-row-actions.item>
+                                    <x-row-actions.item icon="fa-times" danger data-toggle="modal" data-target="#rejectModal{{ $r->id }}">{{ __('Reject') }}</x-row-actions.item>
+                                </x-row-actions>
 
                                 {{-- Approve Modal --}}
                                 <div class="modal fade" id="approveModal{{ $r->id }}" tabindex="-1">

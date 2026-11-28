@@ -270,6 +270,8 @@
         $reportTitle = 'Student Due Report';
         $selectedCategoryKeys = collect($selectedCategoryKeys ?? [])->map(fn ($key) => (string) $key)->values()->all();
     @endphp
+    <x-page-header title="Student Due Report" :subtitle="__('Outstanding fees for each student, by category.')" class="d-print-none" />
+
     @include('partials.report-header')
     <div class="fees-report-shell">
         <div class="fees-report-card fees-report-no-print">
@@ -411,19 +413,17 @@
                                             <td class="text-right">{{ number_format($line->paid, 2) }}</td>
                                             <td class="text-right">{{ number_format($line->due, 2) }}</td>
                                             <td class="text-center">
-                                                @if($lineIndex === 0)
-                                                    <a href="{{ route('fees.collect_payment', ['student_id' => $student->student_id]) }}" class="btn btn-sm btn-primary">
-                                                        Collect
-                                                    </a>
-                                                    <a href="{{ route('fees.student-due-report.monthwise-pdf', [
+                                                <x-row-actions>
+                                                    @if($lineIndex === 0)
+                                                        <x-row-actions.item href="{{ route('fees.collect_payment', ['student_id' => $student->student_id]) }}" icon="fa-hand-holding-usd">{{ __('Collect payment') }}</x-row-actions.item>
+                                                        <x-row-actions.item href="{{ route('fees.student-due-report.monthwise-pdf', [
                                                         'student_id' => $student->student_id,
                                                         'session_id' => request('session_id'),
                                                         'class_id' => request('class_id'),
                                                         'section_id' => request('section_id'),
-                                                    ]) }}" class="btn btn-sm btn-outline-secondary" title="Download monthwise payment report">
-                                                        <i class="fas fa-file-pdf"></i>
-                                                    </a>
-                                                @endif
+                                                    ]) }}" icon="fa-file-pdf">{{ __('Download monthwise payment report') }}</x-row-actions.item>
+                                                    @endif
+                                                </x-row-actions>
                                             </td>
                                         </tr>
                                     @endforeach

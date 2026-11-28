@@ -2,21 +2,13 @@
 
 @section('contents')
 <div class="container-fluid px-3 py-3 product-form-page">
+    <x-page-header title="Opening Stock" :subtitle="__('Enter the current quantity and average unit cost before going live.')">
+        <a href="{{ route('inventory.hub') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left mr-1"></i> Back
+        </a>
+    </x-page-header>
+
     <div class="card shadow-sm border-0 product-form-card">
-        <div class="card-header bg-white border-bottom py-3 px-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-                <div class="flex flex-col">
-                    <div class="text-uppercase small font-weight-bold text-muted mb-1">Inventory</div>
-                    <h4 class="card-title mb-1 font-weight-bold text-slate-900">
-                        <i class="fas fa-clipboard-list mr-2 text-primary"></i>Opening Stock
-                    </h4>
-                    <p class="mb-0 text-muted product-form-subtitle">Enter the current quantity and average unit cost before going live.</p>
-                </div>
-                <a href="{{ route('inventory.hub') }}" class="btn btn-outline-secondary btn-sm">
-                    <i class="fas fa-arrow-left mr-1"></i> Back
-                </a>
-            </div>
-        </div>
 
         <div class="card-body p-4">
             @if($errors->any())

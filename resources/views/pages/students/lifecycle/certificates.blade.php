@@ -54,42 +54,32 @@
                 <p class="mb-0 text-white-50 small">Select the certificate type you want to generate for the student.</p>
             </div>
         </div>
-        <div class="card-body px-0 pb-4 pt-0">
-            <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="bg-slate-100">
-                    <tr>
-                        <th>CID</th>
-                        <th>Name</th>
-                        <th class="text-center">Certificate Types</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($students as $student)
-                    <tr>
-                        <td class="font-mono text-sm">{{ $student->student_cid }}</td>
-                        <td class="font-medium">{{ $student->full_name_en }}</td>
-                        <td>
-                            <div class="flex flex-wrap gap-2">
-                                @foreach($certificates as $certificate)
-                                    <a href="{{ route('students.certificate.preview', ['student' => $student, 'certificate' => $certificate]) }}"
-                                       target="_blank"
-                                       class="btn btn-sm btn-outline-primary">
-                                        <i class="fas fa-file-signature mr-1"></i> {{ $certificate->name }}
-                                    </a>
-                                    <a href="{{ route('students.certificate.pdf', ['student' => $student, 'certificate' => $certificate]) }}"
-                                       target="_blank"
-                                       class="btn btn-sm btn-outline-danger">
-                                        <i class="fas fa-file-pdf mr-1"></i> PDF
-                                    </a>
-                                @endforeach
-                            </div>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            </div>
+        <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-slate-100">
+                <tr>
+                    <th>CID</th>
+                    <th>Name</th>
+                    <th class="text-center">Certificate Types</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($students as $student)
+                <tr>
+                    <td class="font-mono text-sm">{{ $student->student_cid }}</td>
+                    <td class="font-medium">{{ $student->full_name_en }}</td>
+                    <td class="text-center">
+                        <x-row-actions :label="__('Certificates for :name', ['name' => $student->full_name_en])">
+                            @foreach($certificates as $certificate)
+                                <x-row-actions.item href="{{ route('students.certificate.preview', ['student' => $student, 'certificate' => $certificate]) }}" icon="fa-file-signature" target="_blank">{{ __(':name — preview', ['name' => $certificate->name]) }}</x-row-actions.item>
+                                <x-row-actions.item href="{{ route('students.certificate.pdf', ['student' => $student, 'certificate' => $certificate]) }}" icon="fa-file-pdf" target="_blank">{{ __(':name — PDF', ['name' => $certificate->name]) }}</x-row-actions.item>
+                            @endforeach
+                        </x-row-actions>
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
         </div>
     </div>
     @elseif(request()->filled('search'))

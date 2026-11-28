@@ -2,17 +2,13 @@
 
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Accounting Periods" :subtitle="__('Open and close the financial periods that transactions are posted to.')">
+        <button class="btn btn-outline-secondary btn-sm" data-toggle="modal" data-target="#createModal">
+            <i class="fas fa-plus mr-1"></i> New Period
+        </button>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-calendar-check mr-2"></i>Accounting Periods
-                </h4>
-                <button class="btn btn-light btn-sm" data-toggle="modal" data-target="#createModal">
-                    <i class="fas fa-plus mr-1"></i> New Period
-                </button>
-            </div>
-        </div>
         <div class="card-body">
 
             @if(session('success'))
@@ -50,19 +46,13 @@
                                 @endif
                             </td>
                             <td>{{ $period->closedBy?->name ?? '—' }}</td>
-                            <td style="display:flex;gap:5px; justify-content: center; align-items: center;">
-                                @if(!$period->is_closed)
-                                    <form action="{{ route('accounting-periods.close', $period) }}" method="POST"
-                                          data-confirm="{{ __('Close period :name?', ['name' => $period->name]) }}" data-confirm-text="{{ __('This cannot be undone.') }}" data-confirm-action="{{ __('Close period') }}" data-confirm-cancel="{{ __('Keep open') }}">
-                                        @csrf
-                                        <button class="btn btn-sm btn-warning">Lock Period</button>
-                                    </form>
-                                    <form action="{{ route('accounting-periods.destroy', $period) }}" method="POST"
-                                          data-confirm="{{ __('Delete this period?') }}" data-confirm-action="{{ __('Delete period') }}" data-confirm-cancel="{{ __('Keep period') }}">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-sm btn-danger">Del</button>
-                                    </form>
-                                @endif
+                            <td class="text-center">
+                                <x-row-actions :label="__('Actions for :name', ['name' => $period->name])">
+                                    @if(!$period->is_closed)
+                                        <x-row-actions.item action="{{ route('accounting-periods.close', $period) }}" icon="fa-lock" confirm="{{ __('Close period :name?', ['name' => $period->name]) }}" confirm-text="{{ __('This cannot be undone.') }}" confirm-action="{{ __('Close period') }}" confirm-cancel="{{ __('Keep open') }}">{{ __('Lock period') }}</x-row-actions.item>
+                                        <x-row-actions.item action="{{ route('accounting-periods.destroy', $period) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this period?') }}" confirm-action="{{ __('Delete period') }}" confirm-cancel="{{ __('Keep period') }}">{{ __('Delete') }}</x-row-actions.item>
+                                    @endif
+                                </x-row-actions>
                             </td>
                         </tr>
                     @empty

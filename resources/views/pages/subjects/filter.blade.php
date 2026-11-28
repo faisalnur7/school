@@ -112,6 +112,18 @@
         color: #334155;
     }
 
+    /* form.…[method] outranks the site-wide filter-form rule in backend_style.css, which has no dark variant. */
+    html[data-theme='dark'] .content-wrapper .card-body > form.subject-filter-form[method],
+    html.dark .content-wrapper .card-body > form.subject-filter-form[method] { border-color: #334155; background: #111827; }
+    html[data-theme='dark'] .content-wrapper .card-body > form.subject-filter-form[method] .form-control,
+    html.dark .content-wrapper .card-body > form.subject-filter-form[method] .form-control { border-color: #334155; background: #0f172a; color: #e2e8f0; }
+    html[data-theme='dark'] .subject-filter-form .form-control::placeholder,
+    html.dark .subject-filter-form .form-control::placeholder { color: #64748b; }
+    html[data-theme='dark'] .subject-filter-form .btn-secondary,
+    html.dark .subject-filter-form .btn-secondary { border-color: #334155; background: #1e293b; color: #cbd5e1; }
+    html[data-theme='dark'] .subject-filter-form .btn-secondary:hover,
+    html.dark .subject-filter-form .btn-secondary:hover { border-color: #475569; background: #334155; color: #f8fafc; }
+
     @media (max-width: 991.98px) {
         .subject-filter-form {
             flex-wrap: wrap;

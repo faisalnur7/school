@@ -58,7 +58,7 @@ class AdmissionManagementTest extends TestCase
             'application_number' => '0001',
             'phone' => '01700000000',
         ]));
-        $this->get($confirmResponse->headers->get('Location'))->assertOk()->assertSee('Applicant One')->assertSee('Export as PDF');
+        $this->get($confirmResponse->headers->get('Location'))->assertOk()->assertSee('Applicant One')->assertSee('Download application PDF');
         $this->assertDatabaseHas('admission_applications', ['full_name_en' => 'Applicant One', 'school_class_id' => $class->id, 'payment_status' => 'unpaid']);
         $application = AdmissionApplication::where('full_name_en', 'Applicant One')->firstOrFail();
         $this->assertSame('0001', $application->application_number);
@@ -69,6 +69,154 @@ class AdmissionManagementTest extends TestCase
         $this->get($this->signedLinkFrom($statusPage->getContent(), 'pdf'))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_public_form_is_a_step_by_step_wizard_with_the_same_field_names(): void
+    {
+        [, $class] = $this->examSetup();
+
+        $page = $this->get(route('public.admission.form'))->assertOk();
+        foreach (['school_class_id', 'full_name_en', 'date_of_birth', 'gender', 'religion', 'image', 'father_name', 'father_phone',
+            'mother_name', 'mother_phone', 'guardian_type', 'guardian_name', 'present_division_id', 'present_address',
+            'permanent_division_id', 'permanent_address', 'previous_school', 'tc_number'] as $field) {
+            $page->assertSee('name="' . $field . '"', false);
+        }
+        $page->assertSee('action="' . route('public.admission.store') . '"', false)
+            ->assertSee('value="' . $class->id . '"', false)
+            ->assertSee('data-step="5"', false)
+            ->assertSee('300 × 450 pixels, under 200 KB');
+    }
+
+    public function test_public_form_reopens_a_draft_with_its_answers_and_the_failing_step(): void
+    {
+        [, $class] = $this->examSetup();
+        $response = $this->post(route('public.admission.store'), [
+            'school_class_id' => $class->id, 'full_name_en' => 'Draft Applicant', 'date_of_birth' => '16/08/2015',
+            'gender' => 2, 'religion' => 1, 'father_name' => 'Father', 'mother_name' => 'Mother', 'mother_phone' => '01800000000',
+            'guardian_type' => 3, 'guardian_name' => 'Uncle Rahim', 'guardian_relation' => 'Uncle', 'guardian_phone' => '01900000000',
+        ]);
+        $token = basename(parse_url($response->headers->get('Location'), PHP_URL_PATH));
+
+        $this->get(route('public.admission.form', ['draft' => $token]))
+            ->assertOk()
+            ->assertSee('value="Draft Applicant"', false)
+            ->assertSee('value="16/08/2015"', false)
+            ->assertSee('value="Uncle Rahim"', false)
+            ->assertSee('name="draft_token"', false);
+
+        // A failed submit opens the step with the first error (guardian details are step 3).
+        $this->from(route('public.admission.form'))->post(route('public.admission.store'), [
+            'school_class_id' => $class->id, 'full_name_en' => 'X', 'gender' => 1, 'religion' => 1, 'father_name' => 'F', 'mother_name' => 'M',
+            'father_phone' => '01700000000', 'guardian_type' => 3,
+        ])->assertSessionHasErrors('guardian_name');
+        $this->get(route('public.admission.form'))->assertSee('data-start-step="3"', false);
+    }
+
+    public function test_editing_a_draft_without_a_new_photo_keeps_the_saved_photo(): void
+    {
+        [, $class] = $this->examSetup();
+        $answers = [
+            'school_class_id' => $class->id, 'full_name_en' => 'Photo Applicant', 'gender' => 1, 'religion' => 1,
+            'father_name' => 'Father', 'mother_name' => 'Mother', 'father_phone' => '01700000000',
+        ];
+
+        $first = $this->post(route('public.admission.store'), $answers + ['image' => \Illuminate\Http\UploadedFile::fake()->image('photo.jpg', 300, 450)]);
+        $token = basename(parse_url($first->headers->get('Location'), PHP_URL_PATH));
+        $draft = \App\Models\AdmissionApplicationDraft::where('token_hash', hash('sha256', $token))->firstOrFail();
+        $savedPhoto = $draft->image_path;
+        $this->assertNotNull($savedPhoto);
+        $this->assertFileExists(public_path($savedPhoto));
+
+        try {
+            // The form shows the saved photo when the draft is opened again.
+            $this->get(route('public.admission.form', ['draft' => $token]))
+                ->assertOk()
+                ->assertSee(asset($savedPhoto), false)
+                ->assertSee('Your saved photo will be kept unless you choose a new one.');
+
+            // Re-submitting without a photo keeps it.
+            $this->post(route('public.admission.store'), $answers + ['draft_token' => $token, 'full_name_en' => 'Photo Applicant Edited'])
+                ->assertRedirect(route('public.admission.preview', $token));
+            $draft->refresh();
+            $this->assertSame($savedPhoto, $draft->image_path);
+            $this->assertSame($savedPhoto, $draft->applicant_data['image']);
+            $this->assertFileExists(public_path($savedPhoto));
+
+            // Choosing a new photo replaces it and removes the old file.
+            $this->post(route('public.admission.store'), $answers + ['draft_token' => $token, 'image' => \Illuminate\Http\UploadedFile::fake()->image('new.jpg', 300, 450)]);
+            $draft->refresh();
+            $this->assertNotSame($savedPhoto, $draft->image_path);
+            $this->assertFileDoesNotExist(public_path($savedPhoto));
+        } finally {
+            foreach (array_filter([$savedPhoto, $draft->fresh()?->image_path]) as $path) {
+                if (file_exists(public_path($path))) {
+                    unlink(public_path($path));
+                }
+            }
+        }
+    }
+
+    public function test_review_page_links_each_section_to_its_form_step_and_asks_for_confirmation(): void
+    {
+        [, $class] = $this->examSetup();
+        $response = $this->post(route('public.admission.store'), [
+            'school_class_id' => $class->id, 'full_name_en' => 'Review Applicant', 'date_of_birth' => '16/08/2015', 'gender' => 2, 'religion' => 1,
+            'father_name' => 'Father', 'mother_name' => 'Mother', 'father_phone' => '01700000000',
+        ]);
+        $previewUrl = $response->headers->get('Location');
+        $token = basename(parse_url($previewUrl, PHP_URL_PATH));
+
+        $this->get($previewUrl)
+            ->assertOk()
+            ->assertSee('Check your application')
+            ->assertSee('Review Applicant')
+            ->assertSee('16/08/2015')
+            ->assertSee('Female')
+            ->assertSee(e(route('public.admission.form', ['draft' => $token, 'step' => 3])), false)
+            ->assertSee('I confirm the information is correct.')
+            ->assertSee('action="' . route('public.admission.confirm', $token) . '"', false);
+
+        // The Edit link opens the form at that step.
+        $this->get(route('public.admission.form', ['draft' => $token, 'step' => 3]))->assertSee('data-start-step="3"', false);
+        $this->get(route('public.admission.form', ['draft' => $token, 'step' => 99]))->assertSee('data-start-step="5"', false);
+    }
+
+    public function test_status_page_shows_the_submitted_view_once_right_after_confirming(): void
+    {
+        [, $class] = $this->examSetup();
+        $response = $this->post(route('public.admission.store'), [
+            'school_class_id' => $class->id, 'full_name_en' => 'Confirmed Applicant', 'gender' => 1, 'religion' => 1,
+            'father_name' => 'Father', 'mother_name' => 'Mother', 'father_phone' => '01700000000',
+        ]);
+        $statusUrl = $this->post($response->headers->get('Location') . '/confirm')->headers->get('Location');
+
+        $this->get($statusUrl)
+            ->assertOk()
+            ->assertSee('Application submitted')
+            ->assertSee('Copy number')
+            ->assertSee('Payment pending')
+            ->assertSee('Admit card (after payment)')
+            ->assertSee('Confirmed Applicant');
+
+        // Opening the same status link again is a normal search result.
+        $this->get($statusUrl)
+            ->assertOk()
+            ->assertDontSee('Application submitted')
+            ->assertSee('Check your application')
+            ->assertSee('Confirmed Applicant');
+    }
+
+    public function test_public_address_lookups_work_without_logging_in(): void
+    {
+        $division = \App\Models\Division::create(['name' => 'Test Division', 'bn_name' => 'পরীক্ষা বিভাগ', 'status' => 1]);
+        $district = \App\Models\District::create(['name' => 'Test District', 'bn_name' => 'পরীক্ষা জেলা', 'division_id' => $division->id, 'status' => 1]);
+
+        $this->getJson(route('public.admission.districts', ['division_id' => $division->id]))
+            ->assertOk()
+            ->assertJsonPath('districts.0.name', 'Test District');
+        $this->getJson(route('public.admission.police-stations', ['district_id' => $district->id]))
+            ->assertOk()
+            ->assertJsonPath('police_stations', []);
     }
 
     public function test_public_application_requires_a_father_or_mother_phone(): void
@@ -296,6 +444,185 @@ class AdmissionManagementTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
     }
 
+    public function test_application_list_tabs_filter_by_payment_and_result_and_show_counts(): void
+    {
+        $this->examSetup();
+        $unpaid = $this->makeApplication();
+        $paid = $this->makeApplication(['payment_status' => 'paid']);
+        $passed = $this->makeApplication(['payment_status' => 'paid', 'result_status' => 'passed', 'total_marks' => 70]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get(route('admissions.applications'))
+            ->assertOk()
+            ->assertSee(route('admissions.applications.show', $unpaid), false)
+            ->assertSee(route('admissions.applications.show', $paid), false)
+            ->assertSee(route('admissions.applications.show', $passed), false)
+            ->assertViewHas('tabCounts', ['all' => 3, 'unpaid' => 1, 'paid' => 2, 'result' => 1]);
+
+        $this->actingAs($admin)->get(route('admissions.applications', ['status' => 'unpaid']))
+            ->assertOk()
+            ->assertSee(route('admissions.applications.show', $unpaid), false)
+            ->assertDontSee(route('admissions.applications.show', $paid), false);
+
+        $this->actingAs($admin)->get(route('admissions.applications', ['status' => 'result']))
+            ->assertOk()
+            ->assertSee(route('admissions.applications.show', $passed), false)
+            ->assertDontSee(route('admissions.applications.show', $paid), false);
+
+        $otherExam = AdmissionExam::create(['name' => 'Other Exam', 'academic_session_id' => AcademicSession::value('id'), 'exam_date' => '2026-12-05', 'form_fee' => 300, 'status' => false]);
+        $this->actingAs($admin)->get(route('admissions.applications', ['exam_id' => $otherExam->id]))
+            ->assertOk()
+            ->assertViewHas('tabCounts', ['all' => 0, 'unpaid' => 0, 'paid' => 0, 'result' => 0])
+            ->assertSee('No applications match these filters.');
+    }
+
+    public function test_approved_list_shows_only_applicants_waiting_to_enrol_with_counts(): void
+    {
+        $this->examSetup();
+        $admin = $this->admin();
+        $waiting = $this->makeApplication(['payment_status' => 'paid', 'result_status' => 'passed', 'review_status' => 'approved', 'approved_by' => $admin->id, 'approved_at' => now()]);
+        $withoutPass = $this->makeApplication(['payment_status' => 'paid', 'result_status' => 'failed', 'review_status' => 'approved', 'admin_notes' => 'Sibling already enrolled']);
+        $enrolled = $this->makeApplication(['payment_status' => 'paid', 'result_status' => 'passed', 'review_status' => 'approved', 'conversion_status' => 'converted']);
+        $pending = $this->makeApplication(['payment_status' => 'paid', 'result_status' => 'passed']);
+
+        $this->actingAs($admin)->get(route('admissions.approved'))
+            ->assertOk()
+            ->assertViewHas('stats', ['approved' => 3, 'enrolled' => 1, 'waiting' => 2, 'without_pass' => 1])
+            ->assertSee(route('admissions.applications.show', $waiting), false)
+            ->assertSee(route('admissions.applications.show', $withoutPass), false)
+            ->assertSee('Sibling already enrolled')
+            ->assertSee('by ' . $admin->name)
+            ->assertDontSee(route('admissions.applications.show', $enrolled), false)
+            ->assertDontSee(route('admissions.applications.show', $pending), false);
+    }
+
+    public function test_converted_list_shows_enrolled_students_with_student_id_and_counts(): void
+    {
+        $this->examSetup();
+        $admin = $this->admin();
+        $application = $this->makeApplication(['payment_status' => 'paid', 'result_status' => 'passed', 'review_status' => 'approved']);
+        $conversion = app(AdmissionConversionService::class)->convert($application, $admin->id);
+        $waiting = $this->makeApplication(['payment_status' => 'paid', 'result_status' => 'passed', 'review_status' => 'approved']);
+        $student = $conversion->student;
+
+        $this->actingAs($admin)->get(route('admissions.converted'))
+            ->assertOk()
+            ->assertViewHas('stats', ['enrolled' => 1, 'this_week' => 1])
+            ->assertSee($student->student_cid)
+            ->assertSee('Roll ' . $conversion->roll)
+            ->assertSee(route('students.show', $student->id), false)
+            ->assertDontSee(route('admissions.applications.show', $waiting), false);
+
+        $this->actingAs($admin)->get(route('admissions.converted', ['search' => $student->student_cid]))
+            ->assertOk()
+            ->assertSee(route('admissions.applications.show', $application), false);
+    }
+
+    public function test_admit_card_list_counts_and_filters_by_print_status(): void
+    {
+        $this->examSetup();
+        $admin = $this->admin();
+        $notPrinted = $this->makeApplication(['payment_status' => 'paid']);
+        $printed = $this->makeApplication(['payment_status' => 'paid']);
+        $printed->admitCard()->create(['admit_card_number' => 'ADM-TEST-000002', 'printed_at' => now()]);
+        $unpaid = $this->makeApplication();
+
+        $this->actingAs($admin)->get(route('admissions.admit-cards'))
+            ->assertOk()
+            ->assertViewHas('stats', ['paid' => 2, 'printed' => 1, 'not_printed' => 1])
+            ->assertSee(route('admissions.applications.admit-card', $notPrinted), false)
+            ->assertSee(route('admissions.applications.admit-card', $printed), false)
+            ->assertDontSee(route('admissions.applications.admit-card', $unpaid), false);
+
+        $this->actingAs($admin)->get(route('admissions.admit-cards', ['card' => 'not_printed']))
+            ->assertOk()
+            ->assertSee(route('admissions.applications.admit-card', $notPrinted), false)
+            ->assertDontSee(route('admissions.applications.admit-card', $printed), false);
+    }
+
+    public function test_staff_prints_are_recorded_but_public_downloads_are_not(): void
+    {
+        $this->examSetup();
+        $application = $this->makeApplication(['payment_status' => 'paid']);
+
+        $this->get(URL::temporarySignedRoute('public.admission.admit-card', now()->addHours(2), $application))->assertOk();
+        $this->assertNull($application->admitCard()->first()->printed_at);
+
+        $this->actingAs($this->admin())->get(route('admissions.applications.admit-card', $application))->assertOk();
+        $this->assertNotNull($application->admitCard()->first()->printed_at);
+    }
+
+    public function test_selected_admit_cards_print_as_one_pdf_and_skip_unpaid_applicants(): void
+    {
+        $this->examSetup();
+        $admin = $this->admin();
+        $first = $this->makeApplication(['payment_status' => 'paid']);
+        $second = $this->makeApplication(['payment_status' => 'paid']);
+        $unpaid = $this->makeApplication();
+
+        $this->actingAs($admin)->get(route('admissions.admit-cards.pdf', ['ids' => [$first->id, $second->id, $unpaid->id]]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->assertNotNull($first->admitCard()->first()?->printed_at);
+        $this->assertNotNull($second->admitCard()->first()?->printed_at);
+        $this->assertNull($unpaid->admitCard()->first());
+        $this->assertNotSame($first->admitCard()->first()->roll_number, $second->admitCard()->first()->roll_number);
+
+        $this->actingAs($admin)->get(route('admissions.admit-cards.pdf', ['ids' => [$unpaid->id]]))->assertNotFound();
+        $this->actingAs($admin)->get(route('admissions.admit-cards.pdf'))->assertSessionHasErrors('ids');
+    }
+
+    public function test_merit_list_keeps_rank_across_result_tabs_and_filters_by_review(): void
+    {
+        $this->examSetup();
+        $admin = $this->admin();
+        $top = $this->makeApplication(['payment_status' => 'paid', 'total_marks' => 90, 'pass_mark_snapshot' => 40, 'result_status' => 'passed', 'review_status' => 'approved']);
+        $middle = $this->makeApplication(['payment_status' => 'paid', 'total_marks' => 60, 'pass_mark_snapshot' => 40, 'result_status' => 'passed']);
+        $low = $this->makeApplication(['payment_status' => 'paid', 'total_marks' => 20, 'pass_mark_snapshot' => 40, 'result_status' => 'failed']);
+
+        $this->actingAs($admin)->get(route('admissions.results'))
+            ->assertOk()
+            ->assertViewHas('stats', fn ($stats) => $stats['all'] === 3 && $stats['passed'] === 2 && $stats['failed'] === 1 && $stats['not_reviewed'] === 2);
+
+        $failedOnly = $this->actingAs($admin)->get(route('admissions.results', ['result_status' => 'failed']))->assertOk();
+        $failedOnly->assertViewHas('applications', fn ($rows) => $rows->count() === 1 && $rows->first()->id === $low->id && $rows->first()->merit_rank === 3);
+
+        $this->actingAs($admin)->get(route('admissions.results', ['review' => 'pending']))
+            ->assertOk()
+            ->assertViewHas('applications', fn ($rows) => $rows->pluck('id')->sort()->values()->all() === collect([$middle->id, $low->id])->sort()->values()->all());
+    }
+
+    public function test_exam_and_marks_pages_render_with_their_numbers(): void
+    {
+        [$session, $class] = $this->examSetup();
+        $admin = $this->admin();
+        $exam = AdmissionExam::firstOrFail();
+        $this->makeApplication();
+        $paid = $this->makeApplication(['payment_status' => 'paid']);
+        $this->makeApplication(['payment_status' => 'paid', 'result_status' => 'passed', 'total_marks' => 70, 'review_status' => 'approved']);
+
+        $this->actingAs($admin)->get(route('admissions.exams'))
+            ->assertOk()
+            ->assertSee(route('admissions.exams.details', $exam), false)
+            ->assertSee('Class One');
+
+        $this->actingAs($admin)->get(route('admissions.exams.details', $exam))
+            ->assertOk()
+            ->assertViewHas('marksPending', 1)
+            ->assertSee('Admission funnel');
+
+        $this->actingAs($admin)->get(route('admissions.exams.edit', $exam))
+            ->assertOk()
+            ->assertSee('name="pass_marks[' . $class->id . ']"', false);
+
+        // Marks entry opens the first class straight away.
+        $this->actingAs($admin)->get(route('admissions.marks', $exam))
+            ->assertOk()
+            ->assertViewHas('selectedClassId', $class->id)
+            ->assertSee('name="marks[' . $paid->id . ']"', false);
+    }
+
     public function test_unpaid_applicant_cannot_be_approved(): void
     {
         $this->examSetup();
@@ -411,20 +738,20 @@ class AdmissionManagementTest extends TestCase
         $failed = $this->makeApplication(['payment_status' => 'paid', 'result_status' => 'failed', 'total_marks' => 20]);
         $passed = $this->makeApplication(['payment_status' => 'paid', 'result_status' => 'passed', 'total_marks' => 70]);
 
-        $this->actingAs($admin)->get(route('admissions.applications.show', $unpaid))
+        $unpaidPage = $this->actingAs($admin)->get(route('admissions.applications.show', $unpaid))
             ->assertOk()
-            ->assertSee('Approve (payment not received)')
             ->assertSee('Collect the form fee before approving.');
+        $this->assertMatchesRegularExpression('/<input[^>]*id="decisionApproved"[^>]*\\sdisabled/', $unpaidPage->getContent());
 
         $this->actingAs($admin)->get(route('admissions.applications.show', $failed))
             ->assertOk()
-            ->assertSee('This applicant did not pass. Write the reason in Admin notes to approve.')
-            ->assertDontSee('Approve (payment not received)');
+            ->assertSee('This applicant did not pass. Write the reason in the note to approve.')
+            ->assertDontSee('Collect the form fee before approving.');
 
         $this->actingAs($admin)->get(route('admissions.applications.show', $passed))
             ->assertOk()
             ->assertDontSee('This applicant did not pass.')
-            ->assertDontSee('Approve (payment not received)');
+            ->assertDontSee('Collect the form fee before approving.');
 
         $this->actingAs($admin)->get(route('admissions.results'))
             ->assertOk()

@@ -2,17 +2,13 @@
 
 @section('contents')
     <div class="container-fluid">
+        <x-page-header title="Scholarships" :subtitle="__('Students who hold a scholarship, with its amount and period.')">
+            <a href="{{ route('scholarships.create') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-plus mr-1"></i> Assign Scholarships
+            </a>
+        </x-page-header>
+
         <div class="card">
-            <div class="card-header bg-gradient-primary text-white py-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <h4 class="card-title mb-0 font-weight-bold text-white">
-                        <i class="fas fa-award mr-2"></i>Scholarships
-                    </h4>
-                    <a href="{{ route('scholarships.create') }}" class="btn btn-light btn-sm">
-                        <i class="fas fa-plus mr-1"></i> Assign Scholarships
-                    </a>
-                </div>
-            </div>
             <div class="card-body">
 
                 @if (session('success'))
@@ -150,12 +146,10 @@
                                         </span>
                                     </td>
                                     <td class="text-center">
-                                        <form action="{{ route('scholarships.destroy', $scholarship) }}" method="POST"
-                                            class="d-inline" data-confirm="{{ __('Delete this scholarship?') }}" data-confirm-action="{{ __('Delete scholarship') }}" data-confirm-cancel="{{ __('Keep scholarship') }}">
-                                            @csrf @method('DELETE')
-                                            <button class="btn btn-xs btn-danger" title="Delete"><i
-                                                    class="fas fa-trash"></i></button>
-                                        </form>
+                                        <x-row-actions :label="__('Actions for :name', ['name' => $scholarship->student->full_name_en ?? __('scholarship')])">
+                                            <x-row-actions.item :action="route('scholarships.destroy', $scholarship)" method="DELETE" icon="fa-trash" danger
+                                                :confirm="__('Delete this scholarship?')" :confirm-action="__('Delete scholarship')" :confirm-cancel="__('Keep scholarship')">{{ __('Delete') }}</x-row-actions.item>
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @empty

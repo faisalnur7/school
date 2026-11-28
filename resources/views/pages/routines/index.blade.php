@@ -2,15 +2,11 @@
 
 @section('contents')
 <div class="container-fluid routines-page">
+    <x-page-header title="Class Routines" :subtitle="__('Manage weekly class schedules.')" />
+
     <div class="card shadow-sm border-0">
         <div class="card-header bg-gradient-primary text-white py-3">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div>
-                    <h4 class="card-title mb-0 font-weight-bold text-white">
-                        <i class="fas fa-clock mr-2"></i>Class Routines
-                    </h4>
-                    <small class="text-white-50">Manage weekly class schedules.</small>
-                </div>
                 <div class="routine-header-actions d-flex align-items-center flex-wrap gap-2">
                     <div class="routine-view-switcher" role="group" aria-label="Routine view type">
                         <a href="{{ request()->fullUrlWithQuery(['view' => 'list']) }}" class="btn {{ $viewType === 'list' ? 'btn-light' : 'btn-outline-light' }}" title="List view">
@@ -26,14 +22,9 @@
                             <i class="fas fa-hand-pointer mr-1"></i>Playground
                         </a>
                         <a href="{{ request()->fullUrlWithQuery(['view' => 'teacherwise-playground']) }}" class="btn {{ $viewType === 'teacherwise-playground' ? 'btn-light' : 'btn-outline-light' }}" title="Teacherwise playground">
-                            <i class="fas fa-users-gear mr-1"></i>Teacherwise playground
+                            <i class="fas fa-users-cog mr-1"></i>Teacherwise playground
                         </a>
                     </div>
-                    @if(auth()->user()?->hasPermission('create_routines'))
-                        <a href="{{ route('routines.create') }}" class="routine-add-btn btn btn-light btn-sm">
-                            <i class="fas fa-plus mr-1"></i>Add Routine
-                        </a>
-                    @endif
                 </div>
             </div>
         </div>
@@ -41,6 +32,7 @@
         <div class="card-body">
             @include('hr._alerts')
 
+            @if($viewType !== 'teacherwise-playground')
             <form method="GET" class="routines-filter-form mb-3">
                 <div class="routines-filter-row">
                     <div class="routines-filter-field routines-filter-search">
@@ -90,6 +82,7 @@
                     <input type="hidden" name="view" value="{{ $viewType }}">
                 </div>
             </form>
+            @endif
 
             @if($viewType === 'playground')
                 @if(!request()->filled('academic_session_id') || !request()->filled('school_class_id') || !request()->filled('section_id'))
@@ -101,7 +94,7 @@
                 @else
                     <div class="routine-playground-toolbar">
                         <div>
-                            <div class="routine-playground-kicker"><i class="fas fa-wand-magic-sparkles mr-1"></i> Routine playground</div>
+                            <div class="routine-playground-kicker"><i class="fas fa-magic mr-1"></i> Routine playground</div>
                             <h5 class="mb-1">Build the weekly routine visually</h5>
                             <p class="text-muted mb-0">Drag a subject into a period, choose a teacher, then save all changes together.</p>
                         </div>
@@ -116,9 +109,9 @@
                                 <i class="fas fa-file-pdf" aria-hidden="true"></i>
                             </a>
                             <span class="routine-unsaved-indicator" id="routine-unsaved-indicator" hidden><i class="fas fa-circle mr-1"></i> Unsaved changes</span>
-                            <button type="button" class="btn btn-outline-secondary btn-sm" id="routine-reset-btn"><i class="fas fa-rotate-left mr-1"></i>Reset</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" id="routine-reset-btn"><i class="fas fa-undo mr-1"></i>Reset</button>
                             @if(auth()->user()?->hasPermission('edit_routines'))
-                                <button type="button" class="btn btn-primary btn-sm" id="routine-save-btn"><i class="fas fa-cloud-arrow-up mr-1"></i>Save changes</button>
+                                <button type="button" class="btn btn-primary btn-sm" id="routine-save-btn"><i class="fas fa-cloud-upload-alt mr-1"></i>Save changes</button>
                             @endif
                         </div>
                     </div>
@@ -197,7 +190,7 @@
                                                                 </div>
                                                                 <span class="routine-board-card-teacher"><i class="fas fa-user-tie mr-1"></i>{{ $cellRoutine->teacher?->name ?? 'Teacher not selected' }}</span>
                                                                 @if($cellRoutine->classroom)
-                                                                    <span class="routine-board-card-room"><i class="fas fa-location-dot mr-1"></i>{{ $cellRoutine->classroom->name_en }}</span>
+                                                                    <span class="routine-board-card-room"><i class="fas fa-map-marker-alt mr-1"></i>{{ $cellRoutine->classroom->name_en }}</span>
                                                                 @endif
                                                             </div>
                                                         @else
@@ -210,7 +203,7 @@
                                     </tbody>
                                 </table>
                             </div>
-                            <div class="routine-board-legend"><span><i class="fas fa-circle text-success mr-1"></i> Drop target</span><span><i class="fas fa-arrows-up-down-left-right mr-1"></i> Drag to move</span><span><i class="fas fa-shield-halved mr-1"></i> Conflicts are checked on save</span></div>
+                            <div class="routine-board-legend"><span><i class="fas fa-circle text-success mr-1"></i> Drop target</span><span><i class="fas fa-arrows-alt mr-1"></i> Drag to move</span><span><i class="fas fa-shield-alt mr-1"></i> Conflicts are checked on save</span></div>
                         </div>
                     </div>
 
@@ -244,41 +237,54 @@
                 @php
                     $shortDays = ['Saturday' => 'Sat', 'Sunday' => 'Sun', 'Monday' => 'Mon', 'Tuesday' => 'Tue', 'Wednesday' => 'Wed', 'Thursday' => 'Thu'];
                 @endphp
-                <div class="routine-playground-toolbar">
-                    <div>
-                        <div class="routine-playground-kicker"><i class="fas fa-users-gear mr-1"></i> Teacherwise playground</div>
-                        <h5 class="mb-1">Arrange the active-session routine by teacher</h5>
-                        <p class="text-muted mb-0">Drag an existing lesson between teachers and periods, then save all changes.</p>
-                    </div>
+                <div class="tw-toolbar">
+                    <form method="GET" class="tw-toolbar-filters">
+                        <input type="hidden" name="view" value="teacherwise-playground">
+                        <label class="tw-toolbar-label" for="teacherwise-session-select">Session</label>
+                        <div class="tw-session-field">
+                            <select name="academic_session_id" id="teacherwise-session-select" class="form-control form-control-sm" aria-label="Academic session">
+                                @foreach ($academicSessions as $academicSession)
+                                    <option value="{{ $academicSession->id }}" @selected((string) $selectedAcademicSessionId === (string) $academicSession->id)>{{ $academicSession->name_en }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <span class="tw-toolbar-hint" title="Every class and section in this session is shown. Drag a lesson to another teacher or period, or drag a subject in from the palette, then save.">
+                            <i class="fas fa-info-circle" aria-hidden="true"></i><span>All classes &amp; sections · drag to rearrange</span>
+                        </span>
+                    </form>
                     <div class="routine-playground-actions">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" id="teacherwise-reset-btn"><i class="fas fa-rotate-left mr-1"></i>Reset</button>
                         @if(auth()->user()?->hasPermission('edit_routines'))
-                            <button type="button" class="btn btn-primary btn-sm" id="teacherwise-save-btn"><i class="fas fa-cloud-arrow-up mr-1"></i>Save changes</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm tw-icon-btn" id="teacherwise-teachers-btn" data-toggle="modal" data-target="#teacherwise-teachers-modal" title="Choose which teachers to show" aria-label="Choose which teachers to show"><i class="fas fa-cog" aria-hidden="true"></i></button>
+                        @endif
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="teacherwise-reset-btn"><i class="fas fa-undo" aria-hidden="true"></i>Reset</button>
+                        @if(auth()->user()?->hasPermission('edit_routines'))
+                            <button type="button" class="btn btn-primary btn-sm" id="teacherwise-save-btn"><i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>Save changes</button>
                         @endif
                     </div>
                 </div>
-                <div class="teacherwise-playground-scope"><i class="fas fa-circle-info mr-1"></i>Showing all classes and sections for the selected academic session. The class and section filters above do not limit this playground.</div>
                 <div class="teacherwise-subject-palette" id="teacherwise-subject-palette">
-                    <div class="teacherwise-palette-tabs" role="tablist" aria-label="Classes">
-                        @foreach($teacherwisePalette as $classId => $assignments)
-                            @php $paletteClass = $assignments->first()?->schoolClass; @endphp
-                            @if($paletteClass)
-                                <button type="button" class="teacherwise-class-tab" data-class-id="{{ $classId }}" aria-selected="false">{{ $paletteClass->name_en }}</button>
-                            @endif
-                        @endforeach
+                    <div class="tw-palette-row tw-palette-row-scope">
+                        <span class="teacherwise-palette-label">Class</span>
+                        <div class="teacherwise-palette-tabs" role="tablist" aria-label="Classes">
+                            @foreach($teacherwisePalette as $classId => $assignments)
+                                @php $paletteClass = $assignments->first()?->schoolClass; @endphp
+                                @if($paletteClass)
+                                    <div class="tw-class-item" data-class-id="{{ $classId }}">
+                                        <button type="button" class="teacherwise-class-tab" data-class-id="{{ $classId }}" aria-selected="false">{{ $paletteClass->name_en }}</button>
+                                        <div class="teacherwise-section-options" data-class-id="{{ $classId }}" role="group" aria-label="{{ $paletteClass->name_en }} sections" hidden>
+                                            @forelse($teacherwiseSections->where('school_class_id', $classId) as $section)
+                                                <button type="button" class="teacherwise-section-tab" data-class-id="{{ $classId }}" data-section-id="{{ $section->id }}">{{ $section->name_en }}</button>
+                                            @empty
+                                                <span class="tw-no-sections">No sections</span>
+                                            @endforelse
+                                        </div>
+                                    </div>
+                                @endif
+                            @endforeach
+                        </div>
                     </div>
-                    <div class="teacherwise-palette-sections">
-                        <span class="teacherwise-palette-label">Sections</span>
-                        @foreach($teacherwisePalette as $classId => $assignments)
-                            <div class="teacherwise-section-options" data-class-id="{{ $classId }}" hidden>
-                                @foreach($teacherwiseSections->where('school_class_id', $classId) as $section)
-                                    <button type="button" class="teacherwise-section-tab" data-class-id="{{ $classId }}" data-section-id="{{ $section->id }}">{{ $section->name_en }}</button>
-                                @endforeach
-                            </div>
-                        @endforeach
-                    </div>
-                    <div class="teacherwise-subject-palette-list">
-                        <div class="teacherwise-palette-label">Subjects</div>
+                    <div class="tw-palette-row teacherwise-subject-palette-list">
+                        <span class="teacherwise-palette-label">Subjects</span>
                         @foreach($teacherwisePalette as $classId => $assignments)
                             <div class="teacherwise-subject-options" data-class-id="{{ $classId }}" hidden>
                                 @foreach($assignments->unique('subject_id')->sortBy(fn ($assignment) => $assignment->subject?->name) as $assignment)
@@ -289,7 +295,7 @@
                                 @endforeach
                             </div>
                         @endforeach
-                        <div class="teacherwise-palette-empty" id="teacherwise-palette-empty">Select a class and section to load subjects.</div>
+                        <div class="teacherwise-palette-empty" id="teacherwise-palette-empty">Pick a class, then a section, to load subjects.</div>
                     </div>
                 </div>
                 <div class="routine-board-scroll teacherwise-playground-scroll" id="teacherwise-playground" data-save-url="{{ route('routines.teacherwise-playground.save') }}" data-session-id="{{ $selectedAcademicSessionId }}">
@@ -304,7 +310,7 @@
                         </thead>
                         <tbody>
                             @forelse($teacherwisePlaygroundRows as $row)
-                                <tr class="teacherwise-playground-row" draggable="true" data-teacher-id="{{ $row['teacher_id'] }}" aria-label="Reorder {{ $row['teacher'] }}">
+                                <tr class="teacherwise-playground-row" draggable="true" data-teacher-id="{{ $row['teacher_id'] }}" aria-label="Reorder {{ $row['teacher'] }}"@if(!empty($row['hidden'])) hidden @endif>
                                     <th class="routine-board-day-cell">
                                         {{ $row['teacher'] }}
                                         <span class="teacherwise-teacher-class-count">({{ $row['class_count'] ?? 0 }} {{ ($row['class_count'] ?? 0) === 1 ? 'class' : 'classes' }})</span>
@@ -332,6 +338,42 @@
                         </tbody>
                     </table>
                 </div>
+                @if(auth()->user()?->hasPermission('edit_routines'))
+                <div class="modal fade" id="teacherwise-teachers-modal" tabindex="-1" role="dialog" aria-labelledby="teacherwise-teachers-modal-title" aria-hidden="true" data-save-url="{{ route('routines.teacherwise-playground.teachers') }}">
+                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+                        <div class="modal-content routine-card-modal-content">
+                            <div class="modal-header">
+                                <div><span class="routine-playground-kicker">Teacherwise playground</span><h5 class="modal-title" id="teacherwise-teachers-modal-title">Teachers to show</h5></div>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="text-muted small mb-2">Unchecked teachers are hidden from this page in every session. Their lessons are kept.</p>
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <small class="text-muted" id="teacherwise-teachers-count"></small>
+                                    <div>
+                                        <button type="button" class="btn btn-link btn-sm p-0 mr-2" id="teacherwise-teachers-all">Select all</button>
+                                        <button type="button" class="btn btn-link btn-sm p-0" id="teacherwise-teachers-none">Clear</button>
+                                    </div>
+                                </div>
+                                <div class="teacherwise-teacher-list">
+                                    @forelse($teacherwiseTeacherOptions as $teacher)
+                                        <div class="custom-control custom-checkbox mb-1">
+                                            <input type="checkbox" class="custom-control-input teacherwise-teacher-toggle" id="teacherwise-teacher-{{ $teacher->id }}" value="{{ $teacher->id }}" {{ in_array((int) $teacher->id, $hiddenTeacherIds, true) ? '' : 'checked' }}>
+                                            <label class="custom-control-label" for="teacherwise-teacher-{{ $teacher->id }}">{{ $teacher->name }}</label>
+                                        </div>
+                                    @empty
+                                        <p class="text-muted mb-0">No active teachers found.</p>
+                                    @endforelse
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-dismiss="modal">Cancel</button>
+                                <button type="button" class="btn btn-primary btn-sm" id="teacherwise-teachers-save">Save</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @endif
                 <div class="modal fade" id="teacherwise-subject-modal" tabindex="-1" role="dialog" aria-labelledby="teacherwise-subject-modal-title" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered" role="document">
                         <div class="modal-content routine-card-modal-content">
@@ -341,7 +383,13 @@
                             </div>
                             <div class="modal-body">
                                 <div class="routine-modal-subject" id="teacherwise-modal-subject"></div>
-                                <div class="text-muted small mb-2" id="teacherwise-modal-context"></div>
+                                <div class="d-flex align-items-center justify-content-between flex-wrap mb-2" style="gap:.5rem">
+                                    <div class="text-muted small" id="teacherwise-modal-context"></div>
+                                    <div class="custom-control custom-switch">
+                                        <input type="checkbox" class="custom-control-input" id="teacherwise-modal-select-all">
+                                        <label class="custom-control-label small" for="teacherwise-modal-select-all">Select all</label>
+                                    </div>
+                                </div>
                                 <div class="routine-modal-days" id="teacherwise-modal-days" role="group" aria-label="Teaching days">
                                     @foreach($days as $day)
                                         <button type="button" class="routine-day-toggle teacherwise-modal-day" data-day="{{ $day }}" aria-pressed="false">{{ substr($day, 0, 3) }}</button>
@@ -504,25 +552,19 @@
                                 <td>{{ $routine->day }}</td>
                                 <td>{{ $routine->timeSchedule?->name ?? '—' }}<br><small class="text-muted">{{ substr($routine->start_time, 0, 5) }} - {{ substr($routine->end_time, 0, 5) }}</small></td>
                                 <td class="text-center">
-                                    @if(auth()->user()?->hasPermission('view_routines'))
-                                        <a href="{{ route('routines.show', $routine->id) }}" class="btn btn-xs routines-action-btn routines-action-view" title="View" aria-label="View">
-                                            <i class="fas fa-eye"></i>
-                                        </a>
-                                    @endif
-                                    @if(auth()->user()?->hasPermission('edit_routines'))
-                                        <a href="{{ route('routines.edit', $routine->id) }}" class="btn btn-xs routines-action-btn routines-action-edit" title="Edit" aria-label="Edit">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                    @endif
-                                    @if(auth()->user()?->hasPermission('delete_routines'))
-                                        <form action="{{ route('routines.delete', $routine->id) }}" method="POST" class="d-inline routine-delete-form">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-xs routines-action-btn routines-action-delete" title="Delete" aria-label="Delete">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
-                                    @endif
+                                    <x-row-actions :label="__('Actions for :name', ['name' => ($routine->subject?->name ?? __('routine')) . ', ' . $routine->day])">
+                                        @if(auth()->user()?->hasPermission('view_routines'))
+                                            <x-row-actions.item :href="route('routines.show', $routine->id)" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
+                                        @endif
+                                        @if(auth()->user()?->hasPermission('edit_routines'))
+                                            <x-row-actions.item :href="route('routines.edit', $routine->id)" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                        @endif
+                                        @if(auth()->user()?->hasPermission('delete_routines'))
+                                            <x-row-actions.item :action="route('routines.delete', $routine->id)" method="DELETE" icon="fa-trash" danger
+                                                :confirm="__('Remove routine?')" :confirm-text="__('This routine will be permanently deleted.')"
+                                                :confirm-action="__('Remove routine')" :confirm-cancel="__('Keep routine')">{{ __('Delete') }}</x-row-actions.item>
+                                        @endif
+                                    </x-row-actions>
                                 </td>
                             </tr>
                         @empty
@@ -654,39 +696,6 @@
         justify-content: center;
         padding: 0;
         border-radius: 0.7rem;
-    }
-
-    .routines-page .routines-action-btn {
-        width: 2.15rem;
-        height: 2.15rem;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0;
-        border: 0;
-        border-radius: 0.55rem;
-        color: #fff !important;
-        box-shadow: none;
-    }
-
-    .routines-page .routines-action-view {
-        background: #16a6b9 !important;
-    }
-
-    .routines-page .routines-action-edit {
-        background: #334155 !important;
-        border: 1px solid #475569 !important;
-        color: #fff !important;
-    }
-
-    .routines-page .routines-action-delete {
-        background: #ef3340 !important;
-    }
-
-    .routines-page .routines-action-btn:hover,
-    .routines-page .routines-action-btn:focus {
-        filter: brightness(1.08);
-        transform: translateY(-1px);
     }
 
     .routines-timetable {
@@ -1070,7 +1079,6 @@
             padding: .55rem .5rem;
         }
         .routines-page .routine-view-switcher .btn i { margin-right: 0 !important; }
-        .routines-page .routine-add-btn { width: 100%; }
         .routines-page .card-body { padding: .75rem !important; }
         .routines-filter-form { padding: .65rem; }
         .routines-filter-row { gap: .5rem; }
@@ -1189,31 +1197,82 @@
     .teacherwise-playground-card small { display: block; margin-top: .15rem; color: #475569; font-size: .6rem; line-height: 1.05; }
     .teacherwise-playground-card small { color: #2563eb; font-size: .58rem; font-weight: 800; }
 
+    /* Teacherwise playground: one toolbar row, then a two-row palette. */
+    .tw-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        margin-bottom: .6rem;
+    }
+    .tw-toolbar-filters { display: flex; align-items: center; gap: .5rem; min-width: 0; margin: 0; }
+    .tw-toolbar-label { margin: 0; color: #64748b; font-size: .68rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+    .tw-session-field { width: 8.5rem; flex: 0 0 auto; }
+    .tw-toolbar-hint { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; color: #64748b; font-size: .74rem; cursor: help; }
+    .tw-toolbar-hint span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tw-toolbar-hint i { color: #94a3b8; }
+    .routines-page .tw-toolbar .routine-playground-actions { flex-wrap: nowrap; gap: .4rem; }
+    .routines-page .tw-toolbar .routine-playground-actions .btn { min-height: 2rem; padding: .3rem .7rem; border-radius: .55rem; font-size: .74rem; }
+    .routines-page .tw-toolbar .routine-playground-actions .tw-icon-btn { width: 2rem; padding: 0; }
+
     .teacherwise-subject-palette {
-        margin-bottom: 1rem;
-        padding: .8rem;
-        border: 1px solid #dbe3ef;
-        border-radius: 1rem;
+        display: grid;
+        gap: .4rem;
+        margin-bottom: .75rem;
+        padding: .45rem .6rem;
+        border: 1px solid #e2e8f0;
+        border-radius: .75rem;
         background: #f8fafc;
     }
-
-    .teacherwise-playground-scope { margin: -.35rem 0 .8rem; color: #64748b; font-size: .76rem; }
-
+    .tw-palette-row { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+    .teacherwise-palette-label { flex: 0 0 4.1rem; color: #94a3b8; font-size: .64rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .tw-class-item { display: inline-flex; flex: 0 0 auto; align-items: center; border-radius: 999px; transition: background .15s ease; }
+    .tw-class-item.is-open { gap: .15rem; padding: 2px; background: #dbeafe; }
+    .tw-class-item.is-open .teacherwise-section-options { display: flex; align-items: center; gap: .15rem; margin-left: .15rem; padding-left: .35rem; border-left: 1px solid #93c5fd; }
+    .tw-no-sections { padding: 0 .45rem; color: #64748b; font-size: .68rem; white-space: nowrap; }
     .teacherwise-palette-tabs,
     .teacherwise-section-options,
-    .teacherwise-subject-options { display: flex; flex-wrap: wrap; gap: .45rem; }
-    .teacherwise-palette-tabs { margin-bottom: .75rem; }
+    .teacherwise-subject-options { display: flex; gap: .3rem; }
+    .teacherwise-palette-tabs { align-items: center; min-width: 0; overflow-x: auto; scrollbar-width: thin; padding: 1px 0; }
+    .teacherwise-subject-options { flex-wrap: wrap; }
     .teacherwise-class-tab,
-    .teacherwise-section-tab { padding: .45rem .75rem; border: 1px solid #cbd5e1; border-radius: .55rem; background: #fff; color: #475569; font-size: .75rem; font-weight: 700; cursor: pointer; }
+    .teacherwise-section-tab {
+        flex: 0 0 auto;
+        padding: .22rem .6rem;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        background: transparent;
+        color: #475569;
+        font-size: .72rem;
+        font-weight: 700;
+        line-height: 1.3;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .teacherwise-class-tab:hover,
+    .teacherwise-section-tab:hover { background: #e2e8f0; color: #0f172a; }
+    .teacherwise-section-tab { min-width: 1.6rem; padding: .18rem .5rem; border-color: #bfdbfe; background: #fff; color: #1e40af; }
     .teacherwise-class-tab[aria-selected='true'],
     .teacherwise-section-tab.is-selected { border-color: #2563eb; background: #2563eb; color: #fff; }
-    .teacherwise-palette-label { margin-right: .6rem; color: #64748b; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-    .teacherwise-palette-sections { display: flex; align-items: center; gap: .5rem; min-height: 2rem; margin-bottom: .7rem; }
-    .teacherwise-subject-palette-list { display: flex; align-items: flex-start; gap: .5rem; }
-    .teacherwise-subject-source { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .65rem; border: 1px solid #bfdbfe; border-radius: .55rem; background: #fff; color: #1e3a8a; cursor: grab; font-size: .76rem; }
-    .teacherwise-subject-source i { color: #60a5fa; }
+    .teacherwise-class-tab:focus-visible,
+    .teacherwise-section-tab:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+    .teacherwise-subject-palette-list { align-items: flex-start; }
+    .teacherwise-subject-palette-list .teacherwise-palette-label { padding-top: .3rem; }
+    .teacherwise-subject-source { display: inline-flex; align-items: center; gap: .35rem; padding: .22rem .55rem; border: 1px solid #bfdbfe; border-radius: .45rem; background: #fff; color: #1e3a8a; cursor: grab; font-size: .72rem; line-height: 1.3; }
+    .teacherwise-subject-source i { color: #93c5fd; font-size: .65rem; }
+    .teacherwise-subject-source:hover { border-color: #60a5fa; box-shadow: 0 1px 3px rgba(37, 99, 235, .15); }
     .teacherwise-subject-source:active { cursor: grabbing; }
-    .teacherwise-palette-empty { color: #94a3b8; font-size: .76rem; }
+    .teacherwise-palette-empty { padding-top: .25rem; color: #94a3b8; font-size: .72rem; }
+    .teacherwise-teacher-list { max-height: 55vh; overflow-y: auto; }
+
+    @media (max-width: 767.98px) {
+        .tw-toolbar { flex-wrap: wrap; }
+        .tw-toolbar-filters { flex: 1 1 100%; }
+        .tw-toolbar-hint span { display: none; }
+        .routines-page .tw-toolbar .routine-playground-actions { flex: 1 1 100%; justify-content: flex-end; }
+    }
+
     .teacherwise-modal-day.is-unavailable,
     .teacherwise-modal-day:disabled { border-color: #e2e8f0; background: #f1f5f9; color: #94a3b8; cursor: not-allowed; opacity: .7; }
     .routine-card-actions { display: inline-flex; gap: .15rem; }
@@ -1270,8 +1329,14 @@
     html.dark .teacherwise-card-remove:focus { background: #450a0a; color: #fecaca; }
     html[data-theme='dark'] .teacherwise-subject-palette,
     html.dark .teacherwise-subject-palette { border-color: #334155; background: #111827; }
-    html[data-theme='dark'] .teacherwise-playground-scope,
-    html.dark .teacherwise-playground-scope { color: #94a3b8; }
+    html[data-theme='dark'] .tw-toolbar-hint,
+    html.dark .tw-toolbar-hint,
+    html[data-theme='dark'] .tw-toolbar-label,
+    html.dark .tw-toolbar-label { color: #94a3b8; }
+    html[data-theme='dark'] .tw-class-item.is-open,
+    html.dark .tw-class-item.is-open { background: #1e3a8a; }
+    html[data-theme='dark'] .tw-class-item.is-open .teacherwise-section-options,
+    html.dark .tw-class-item.is-open .teacherwise-section-options { border-left-color: #3b82f6; }
     html[data-theme='dark'] .teacherwise-class-tab,
     html[data-theme='dark'] .teacherwise-section-tab,
     html[data-theme='dark'] .teacherwise-subject-source,
@@ -1339,6 +1404,12 @@
             justify-content: flex-end;
         }
     }
+    html[data-theme='dark'] .teacherwise-palette-tabs .teacherwise-class-tab:not([aria-selected='true']),
+    html.dark .teacherwise-palette-tabs .teacherwise-class-tab:not([aria-selected='true']) { border-color: transparent; background: transparent; color: #cbd5e1; }
+    html[data-theme='dark'] .teacherwise-palette-tabs .teacherwise-class-tab:not([aria-selected='true']):hover,
+    html.dark .teacherwise-palette-tabs .teacherwise-class-tab:not([aria-selected='true']):hover,
+    html[data-theme='dark'] .teacherwise-section-options .teacherwise-section-tab:not(.is-selected):hover,
+    html.dark .teacherwise-section-options .teacherwise-section-tab:not(.is-selected):hover { background: #334155; color: #f8fafc; }
 </style>
 <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.all.min.js') }}"></script>
 @endsection
@@ -1346,24 +1417,6 @@
 @section('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.routine-delete-form').forEach((form) => {
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            Swal.fire({
-                title: 'Remove routine?',
-                text: 'This routine will be permanently deleted.',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Yes, remove it',
-                cancelButtonText: 'Cancel',
-                reverseButtons: true,
-                focusCancel: true,
-            }).then((result) => {
-                if (result.isConfirmed) form.submit();
-            });
-        });
-    });
-
     const classSelect = document.querySelector('select[name="school_class_id"]');
     const sectionSelect = document.getElementById('routine-section-filter');
     if (!classSelect || !sectionSelect) return;
@@ -1452,6 +1505,13 @@ document.addEventListener('DOMContentLoaded', function () {
     const modalSubject = document.getElementById('teacherwise-modal-subject');
     const modalContext = document.getElementById('teacherwise-modal-context');
     const modalDays = [...document.querySelectorAll('.teacherwise-modal-day')];
+    const modalSelectAll = document.getElementById('teacherwise-modal-select-all');
+    const syncModalSelectAll = () => {
+        if (!modalSelectAll) return;
+        const available = modalDays.filter((button) => !button.disabled);
+        modalSelectAll.disabled = available.length === 0;
+        modalSelectAll.checked = available.length > 0 && available.every((button) => button.classList.contains('is-selected'));
+    };
     const paletteEmpty = document.getElementById('teacherwise-palette-empty');
     let pendingSubject = null;
     let dirty = false;
@@ -1532,6 +1592,7 @@ document.addEventListener('DOMContentLoaded', function () {
             button.classList.toggle('is-selected', active);
             button.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
+        syncModalSelectAll();
     };
 
     const setOccupiedDays = (occupiedDays) => {
@@ -1547,6 +1608,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 button.removeAttribute('title');
             }
         });
+        syncModalSelectAll();
     };
 
     const cardTemplate = (data, day) => {
@@ -1611,7 +1673,11 @@ document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('.teacherwise-section-options, .teacherwise-subject-options').forEach((panel) => { panel.hidden = panel.dataset.classId !== classId; });
             document.querySelectorAll('.teacherwise-section-tab').forEach((item) => item.classList.remove('is-selected'));
             document.querySelectorAll('.teacherwise-subject-options').forEach((panel) => { panel.hidden = true; });
+            document.querySelectorAll('.tw-class-item').forEach((item) => item.classList.toggle('is-open', item.dataset.classId === classId));
             paletteEmpty.hidden = false;
+            // A class with a single section needs no second click.
+            const sectionTabs = tab.parentElement.querySelectorAll('.teacherwise-section-tab');
+            if (sectionTabs.length === 1) sectionTabs[0].click();
         });
     });
 
@@ -1694,7 +1760,16 @@ document.addEventListener('DOMContentLoaded', function () {
     modalDays.forEach((button) => button.addEventListener('click', () => {
         button.classList.toggle('is-selected');
         button.setAttribute('aria-pressed', button.classList.contains('is-selected') ? 'true' : 'false');
+        syncModalSelectAll();
     }));
+
+    modalSelectAll?.addEventListener('change', () => {
+        modalDays.forEach((button) => {
+            if (button.disabled) return;
+            button.classList.toggle('is-selected', modalSelectAll.checked);
+            button.setAttribute('aria-pressed', modalSelectAll.checked ? 'true' : 'false');
+        });
+    });
 
     document.getElementById('teacherwise-modal-add')?.addEventListener('click', () => {
         if (!pendingSubject) return;
@@ -1759,6 +1834,47 @@ document.addEventListener('DOMContentLoaded', function () {
     resetButton?.addEventListener('click', () => {
         if (!dirty || window.confirm('Discard all unsaved teacherwise changes?')) window.location.reload();
     });
+
+    // The session picker is a select2 control, so listen with jQuery.
+    $('#teacherwise-session-select').on('change', function () { this.form.submit(); });
+
+    const teachersModal = document.getElementById('teacherwise-teachers-modal');
+    if (teachersModal) {
+        const toggles = [...teachersModal.querySelectorAll('.teacherwise-teacher-toggle')];
+        const countLabel = document.getElementById('teacherwise-teachers-count');
+        const teachersSaveButton = document.getElementById('teacherwise-teachers-save');
+        const updateCount = () => {
+            countLabel.textContent = `${toggles.filter((toggle) => toggle.checked).length} of ${toggles.length} shown`;
+        };
+        toggles.forEach((toggle) => toggle.addEventListener('change', updateCount));
+        document.getElementById('teacherwise-teachers-all')?.addEventListener('click', () => { toggles.forEach((toggle) => { toggle.checked = true; }); updateCount(); });
+        document.getElementById('teacherwise-teachers-none')?.addEventListener('click', () => { toggles.forEach((toggle) => { toggle.checked = false; }); updateCount(); });
+        updateCount();
+
+        teachersSaveButton?.addEventListener('click', async () => {
+            if (dirty && !window.confirm('Saving the teacher list reloads the page and discards unsaved routine changes. Continue?')) return;
+            const originalHtml = teachersSaveButton.innerHTML;
+            teachersSaveButton.disabled = true;
+            teachersSaveButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Saving...';
+            try {
+                const response = await fetch(teachersModal.dataset.saveUrl, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf},
+                    body: JSON.stringify({visible_teacher_ids: toggles.filter((toggle) => toggle.checked).map((toggle) => Number(toggle.value))}),
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.message || 'The teacher list could not be saved.');
+                dirty = false;
+                if (window.toastr) toastr.success(result.message || 'Teacher list updated.');
+                window.setTimeout(() => window.location.reload(), 450);
+            } catch (error) {
+                if (window.toastr) toastr.error(error.message);
+                else window.alert(error.message);
+                teachersSaveButton.disabled = false;
+                teachersSaveButton.innerHTML = originalHtml;
+            }
+        });
+    }
 
     window.addEventListener('beforeunload', (event) => {
         if (!dirty) return;
@@ -1861,7 +1977,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 </span>
             </div>
             <span class="routine-board-card-teacher"><i class="fas fa-user-tie mr-1"></i></span>
-            <span class="routine-board-card-room"><i class="fas fa-location-dot mr-1"></i></span>`;
+            <span class="routine-board-card-room"><i class="fas fa-map-marker-alt mr-1"></i></span>`;
         card.querySelector('strong').textContent = data.subjectName || 'Subject';
         card.querySelector('.routine-board-card-teacher').append(document.createTextNode(data.teacherName || 'Teacher not selected'));
         const room = card.querySelector('.routine-board-card-room');
@@ -1995,12 +2111,12 @@ document.addEventListener('DOMContentLoaded', function () {
         const room = card.querySelector('.routine-board-card-room');
         if (data.classroomName) {
             if (room) {
-                room.innerHTML = '<i class="fas fa-location-dot mr-1"></i>';
+                room.innerHTML = '<i class="fas fa-map-marker-alt mr-1"></i>';
                 room.append(document.createTextNode(data.classroomName));
             } else {
                 const roomNode = document.createElement('span');
                 roomNode.className = 'routine-board-card-room';
-                roomNode.innerHTML = '<i class="fas fa-location-dot mr-1"></i>';
+                roomNode.innerHTML = '<i class="fas fa-map-marker-alt mr-1"></i>';
                 roomNode.append(document.createTextNode(data.classroomName));
                 card.appendChild(roomNode);
             }

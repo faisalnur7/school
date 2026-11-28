@@ -2,10 +2,10 @@
 
 @section('contents')
 <div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4 class="fw-bold">🛒 Purchase Details — <code>{{ $assetPurchase->reference_no }}</code></h4>
-        <a href="{{ route('asset-purchases.index') }}" class="btn btn-secondary">← Back</a>
-    </div>
+    <x-page-header :title="'Purchase Details — ' . $assetPurchase->reference_no" :subtitle="__('Items bought in this purchase and the amount paid.')">
+        <a href="{{ route('asset-purchases.index') }}" class="btn btn-outline-secondary btn-sm">← Back</a>
+    </x-page-header>
+
 
     <div class="row">
         <div class="col-md-8">

@@ -1,6 +1,8 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Budget Heads" :subtitle="__('Spending categories that budgets are allocated to.')" />
+
     <div class="row">
         <div class="col-md-4">
             <div class="card">
@@ -46,12 +48,11 @@
                                 <td class="fw-bold">{{ $h->name }}</td>
                                 <td>{{ $h->parent?->name ?? '—' }}</td>
                                 <td style="font-size:12px">{{ $h->description ?? '—' }}</td>
-                                <td style="display:flex;gap:5px; justify-content: center; align-items: center;">
-                                    <button class="btn btn-sm btn-dark" data-toggle="modal" data-target="#editHead{{ $h->id }}" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}"><i class="fas fa-edit" aria-hidden="true"></i></button>
-                                    <form action="{{ route('budget-heads.destroy', $h->id) }}"  class="m-0" method="POST" data-confirm="{{ __('Delete this record?') }}" data-confirm-action="{{ __('Delete') }}" data-confirm-cancel="{{ __('Keep it') }}">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                                    </form>
+                                <td class="text-center">
+                                    <x-row-actions :label="__('Actions for :name', ['name' => $h->name])">
+                                        <x-row-actions.item icon="fa-pen" data-toggle="modal" data-target="#editHead{{ $h->id }}">{{ __('Edit') }}</x-row-actions.item>
+                                        <x-row-actions.item action="{{ route('budget-heads.destroy', $h->id) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this record?') }}" confirm-action="{{ __('Delete') }}" confirm-cancel="{{ __('Keep it') }}">{{ __('Delete') }}</x-row-actions.item>
+                                    </x-row-actions>
                                 </td>
                             </tr>
                             <div class="modal fade" id="editHead{{ $h->id }}">

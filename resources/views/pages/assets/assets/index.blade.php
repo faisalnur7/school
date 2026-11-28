@@ -2,6 +2,8 @@
 
 @section('contents')
 <div class="container-fluid py-4">
+    <x-page-header title="Assets" :subtitle="__('School assets with their category, value and condition.')" />
+
     <div class="row g-4">
         <div class="col-md-4">
             <div class="card border-0 shadow-sm">
@@ -88,11 +90,10 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-center">
-                            <a href="{{ route('assets.edit', $asset) }}" class="btn btn-sm btn-warning me-1" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}"><i class="fas fa-edit" aria-hidden="true"></i></a>
-                            <form action="{{ route('assets.destroy', $asset) }}" method="POST" class="d-inline">
-                                @csrf @method('DELETE')
-                                <button class="btn btn-sm btn-outline-danger" data-confirm="{{ __('Delete this asset?') }}" data-confirm-action="{{ __('Delete asset') }}" data-confirm-cancel="{{ __('Keep asset') }}" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                            </form>
+                            <x-row-actions :label="__('Actions for :name', ['name' => $asset->name])">
+                                <x-row-actions.item href="{{ route('assets.edit', $asset) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                <x-row-actions.item action="{{ route('assets.destroy', $asset) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this asset?') }}" confirm-action="{{ __('Delete asset') }}" confirm-cancel="{{ __('Keep asset') }}">{{ __('Delete') }}</x-row-actions.item>
+                            </x-row-actions>
                         </td>
                     </tr>
                     @empty

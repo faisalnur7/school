@@ -16,7 +16,14 @@ class ShareholderController extends Controller
             ->latest()
             ->paginate(15);
 
-        return view('pages.shareholders.index', compact('shareholders'));
+        $totals = Transaction::query()->whereNotNull('shareholder_id')->toBase()
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'capital' THEN amount ELSE 0 END), 0) as capital")
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'withdrawal' THEN amount ELSE 0 END), 0) as withdrawal")
+            ->first();
+        $totalCapital = (float) $totals->capital;
+        $totalWithdrawal = (float) $totals->withdrawal;
+
+        return view('pages.shareholders.index', compact('shareholders', 'totalCapital', 'totalWithdrawal'));
     }
 
     public function create()

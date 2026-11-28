@@ -2,6 +2,8 @@
 
 @section('contents')
     <div class="container-fluid py-4">
+        <x-page-header title="Student Transport" :subtitle="__('Students who use school transport, with their route and fee.')" />
+
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h4 class="font-bold text-lg">🚌 Transport Fee Management</h4>
             <a href="{{ route('transports.create') }}" class="btn btn-primary">

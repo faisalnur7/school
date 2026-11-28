@@ -6,6 +6,8 @@
 
 @section('contents')
     <div class="container-fluid">
+        <x-page-header :title="'Balance Sheet — ' . $year" :subtitle="__('Assets, liabilities and equity at the end of the year.')" />
+
         @include('partials.report-header')
 
         <div class="report-toolbar">
@@ -32,9 +34,6 @@
         </div>
 
         <div class="card">
-            <div class="card-header shadow p-0 flex justify-between items-center">
-                <h3 class="card-title flex text-white pl-3 text-medium">Balance Sheet &mdash; {{ $year }}</h3>
-            </div>
             <div class="card-body">
                 <div class="row mb-3">
                     <div class="col-md-6 mb-2 mb-md-0">

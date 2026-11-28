@@ -1,14 +1,9 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Leave Balances" :subtitle="__('Leave days each employee has used and has left this year.')" />
+
     <div class="card">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-balance-scale mr-2"></i>Leave Balances
-                </h4>
-            </div>
-        </div>
         <div class="card-body">
             @include('hr._alerts')
             <div class="table-responsive">
@@ -32,7 +27,9 @@
                             </td>
                             @endforeach
                             <td>
-                                <button class="btn btn-xs btn-outline-primary" data-toggle="modal" data-target="#setModal{{ $emp->id }}" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}"><i class="fas fa-edit" aria-hidden="true"></i></button>
+                                <x-row-actions :label="__('Actions for :name', ['name' => $emp->name])">
+                                    <x-row-actions.item icon="fa-pen" data-toggle="modal" data-target="#setModal{{ $emp->id }}">{{ __('Set balance') }}</x-row-actions.item>
+                                </x-row-actions>
                                 <div class="modal fade" id="setModal{{ $emp->id }}" tabindex="-1">
                                     <div class="modal-dialog"><div class="modal-content">
                                         <div class="modal-header"><h5 class="modal-title">Set Leave Balance — {{ $emp->name }}</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>

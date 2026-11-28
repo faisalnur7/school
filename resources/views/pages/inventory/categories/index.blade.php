@@ -22,17 +22,15 @@
 
 @section('contents')
 <div class="col-12">
+    <x-page-header title="Inventory Categories" :subtitle="__('Categories used to group the products the school sells.')">
+        @if(auth()->user()?->hasPermission('manage_inventory_categories'))
+            <a href="{{ route('inventory.categories.create') }}" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus"></i> Add Category
+            </a>
+        @endif
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-white flex justify-between items-center">
-            <h3 class="card-title font-bold text-slate-900">Inventory Categories</h3>
-            <div class="card-tools ml-auto">
-                @if(auth()->user()?->hasPermission('manage_inventory_categories'))
-                    <a href="{{ route('inventory.categories.create') }}" class="btn btn-primary btn-sm">
-                        <i class="fas fa-plus"></i> Add Category
-                    </a>
-                @endif
-            </div>
-        </div>
         <div class="card-body">
             @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
             @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
@@ -77,15 +75,11 @@
                                         <span class="badge badge-secondary">Inactive</span>
                                     @endif
                                 </td>
-                                <td>
-                                    <a href="{{ route('inventory.categories.edit', $category->id) }}" class="btn btn-sm btn-info" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}">
-                                        <i class="fas fa-edit" aria-hidden="true"></i>
-                                    </a>
-                                    <form action="{{ route('inventory.categories.destroy', $category->id) }}" method="POST" class="d-inline" data-confirm="{{ __('Delete this category?') }}" data-confirm-action="{{ __('Delete category') }}" data-confirm-cancel="{{ __('Keep category') }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                                    </form>
+                                <td class="text-center">
+                                    <x-row-actions :label="__('Actions for :name', ['name' => $category->name])">
+                                        <x-row-actions.item href="{{ route('inventory.categories.edit', $category->id) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                        <x-row-actions.item action="{{ route('inventory.categories.destroy', $category->id) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this category?') }}" confirm-action="{{ __('Delete category') }}" confirm-cancel="{{ __('Keep category') }}">{{ __('Delete') }}</x-row-actions.item>
+                                    </x-row-actions>
                                 </td>
                             </tr>
                         @empty

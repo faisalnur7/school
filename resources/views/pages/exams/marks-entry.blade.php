@@ -2,6 +2,12 @@
 
 @section('contents')
     <div class="container-fluid marks-entry-page">
+        <x-page-header :title="'Marks Entry — ' . $exam->name" :subtitle="__('Enter marks for each student and subject, then save.')">
+            <a href="{{ route('exams.index') }}" class="btn btn-sm btn-secondary marks-entry-back">
+                <i class="fas fa-arrow-left mr-1"></i>Back
+            </a>
+        </x-page-header>
+
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show">
                 <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
@@ -10,21 +16,6 @@
         @endif
 
         <div class="card card-outline card-primary mb-3 marks-entry-hero">
-            <div class="card-header d-flex justify-content-start align-items-center marks-entry-hero-header">
-                <a href="{{ route('exams.index') }}" class="btn btn-sm btn-secondary marks-entry-back">
-                    <i class="fas fa-arrow-left mr-1"></i>Back
-                </a>
-                <div class="marks-entry-details">
-                    <h4 class="mb-0 font-weight-bold text-dark marks-entry-title">
-                        <i class="fas fa-keyboard text-success mr-2"></i>Marks Entry
-                    </h4>
-                    <small class="text-muted marks-entry-meta">
-                        {{ $exam->name }} &mdash;
-                        <span class="badge badge-{{ $exam->type === 'term' ? 'danger' : 'info' }}">{{ $exam->type_label }}</span>
-                        &mdash; {{ $exam->academicSession->name_en ?? ($exam->academicSession->name_bn ?? '') }}
-                    </small>
-                </div>
-            </div>
 
             <div class="card-body">
                 <div class="form-group mb-0">

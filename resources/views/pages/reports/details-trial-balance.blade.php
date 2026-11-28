@@ -37,6 +37,8 @@
         $endTotCr = collect($rows)->sum(fn($r) => isset($r['balance_only']) ? 0 : $r['beg_credit'] + $r['per_credit']);
     @endphp
     <div class="container-fluid">
+    <x-page-header :title="'Detailed Trial Balance — ' . $from->format('d M Y') . ' to ' . $to->format('d M Y')" :subtitle="__('Debit and credit totals for every ledger account, grouped by account group.')" />
+
     @include('partials.report-header')
 
         <div class="report-toolbar">
@@ -68,11 +70,6 @@
         </div>
 
         <div class="card">
-            <div class="card-header shadow p-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <h3 class="card-title text-white pl-3 mb-0 text-lg" style="font-size:15px">
-                    Detailed Trial Balance &mdash; {{ $from->format('d M Y') }} to {{ $to->format('d M Y') }}
-                </h3>
-            </div>
             <div class="card-body">
                 <div class="table-responsive">
                     <table class="table table-bordered mb-0 trial-balance-table" style="font-size:12px;min-width:800px">

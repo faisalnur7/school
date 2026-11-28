@@ -99,21 +99,13 @@
             : [];
     @endphp
     <div class="container-fluid terminal-result-page">
+        <x-page-header :title="'Terminal Result — ' . $exam->name" :subtitle="__('Combined term results for each student, ranked within the class.')" />
+
         <div class="card card-outline card-primary mb-3 terminal-result-hero">
             <div class="card-header d-flex justify-content-start align-items-center">
                 <a href="{{ route('exams.show', $exam) }}" class="btn btn-sm btn-secondary terminal-result-back">
                     <i class="fas fa-arrow-left mr-1"></i>Back
                 </a>
-                <div>
-                    <h4 class="mb-0 font-weight-bold text-dark terminal-result-title">
-                        <i class="fas fa-trophy text-warning mr-2"></i>Terminal Result
-                    </h4>
-                    <small class="text-muted terminal-result-meta">
-                        {{ $exam->name }} &mdash;
-                        <span class="badge badge-danger">{{ $exam->type_label }}</span>
-                        &mdash; {{ $exam->academicSession->name_en ?? ($exam->academicSession->name_bn ?? '') }}
-                    </small>
-                </div>
                 @if ($classId && $cohortReady)
                     <div class="ml-auto d-flex align-items-center">
                         <button type="button" class="btn btn-sm btn-dark mr-2" data-toggle="modal" data-target="#terminalSubjectSettingsModal" title="Subject Settings" aria-label="Subject Settings">

@@ -1,133 +1,77 @@
-<div class="card">
-    <div class="card-header text-white rounded-top d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center shadow p-3">
-        <h3 class="card-title mb-0 text-white text-lg">Expenses</h3>
-        <a href="{{ route('expenses.create') }}" class="btn btn-primary btn-sm ml-sm-auto text-bold w-100 w-sm-auto">
-            + Add Expense
-        </a>
+{{-- Compact list page: see docs/design/compact-admin-ui.md --}}
+@php $hasFilters = request()->filled('category') || request()->filled('from') || request()->filled('to'); @endphp
+
+<header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+    <div>
+        <div class="ds-crumb"><a href="{{ route('financials.hub') }}">{{ __('Income & Expense') }}</a> / {{ __('Expenses') }}</div>
+        <h1 class="ds-page-header__title">{{ __('Expenses') }}</h1>
     </div>
+    <div class="ds-stat-chips">
+        <span class="ds-stat-chip">{{ __('Entries') }} <strong>{{ number_format($expenses->total()) }}</strong></span>
+        <span class="ds-stat-chip ds-stat-chip--danger">{{ $hasFilters ? __('Total (filtered)') : __('Total') }} <strong>৳ {{ number_format($total, 2) }}</strong></span>
+        <a href="{{ route('expenses.create') }}" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add expense') }}</a>
+    </div>
+</header>
 
-    <div class="card-body px-0 pb-4 pt-0">
+<div class="ds-card">
+    <form method="GET" action="{{ route('expenses.index') }}" class="ds-toolbar" role="search">
+        <select name="category" class="ds-input" aria-label="{{ __('Category') }}">
+            <option value="">{{ __('All categories') }}</option>
+            @foreach ($categories as $category)
+                <option value="{{ $category->id }}" @selected(request('category') == $category->id)>{{ $category->name }}</option>
+            @endforeach
+        </select>
+        <input type="text" name="from" datepicker datepicker-format="dd/mm/yyyy" class="ds-input ds-toolbar__date"
+               value="{{ request('from') }}" placeholder="{{ __('From dd/mm/yyyy') }}" aria-label="{{ __('From date') }}" autocomplete="off">
+        <input type="text" name="to" datepicker datepicker-format="dd/mm/yyyy" class="ds-input ds-toolbar__date"
+               value="{{ request('to') }}" placeholder="{{ __('To dd/mm/yyyy') }}" aria-label="{{ __('To date') }}" autocomplete="off">
+        <button type="submit" class="ds-btn ds-btn--primary">{{ __('Filter') }}</button>
+        @if($hasFilters)<a href="{{ route('expenses.index') }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>@endif
+    </form>
 
-        {{-- Filters --}}
-        <form method="GET" action="{{ route('expenses.index') }}" class="px-3 pt-3 pb-2">
-            <div class="row g-2 align-items-end">
-                <div class="col-md-3">
-                    <label for="expenses-table-category" class="form-label mb-1" style="font-size:12px">Category</label>
-                    <select id="expenses-table-category" name="category" class="form-control form-control-sm">
-                        <option value="">All Categories</option>
-                        @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" {{ request('category') == $category->id ? 'selected' : '' }}>
-                                {{ $category->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label for="expenses-table-from" class="form-label mb-1" style="font-size:12px">From Date</label>
-                    <input id="expenses-table-from" type="text" name="from" datepicker datepicker-format="dd/mm/yyyy"
-                           class="form-control form-control-sm"
-                           value="{{ request('from') }}" placeholder="dd/mm/yyyy" autocomplete="off">
-                </div>
-                <div class="col-md-3">
-                    <label for="expenses-table-to" class="form-label mb-1" style="font-size:12px">To Date</label>
-                    <input id="expenses-table-to" type="text" name="to" datepicker datepicker-format="dd/mm/yyyy"
-                           class="form-control form-control-sm"
-                           value="{{ request('to') }}" placeholder="dd/mm/yyyy" autocomplete="off">
-                </div>
-                <div class="col-md-3 d-flex flex-column flex-sm-row gap-2">
-                    <button type="submit" class="btn btn-sm btn-dark w-100 w-sm-auto" title="Filter" aria-label="Filter">
-                        <i class="fas fa-search"></i>
-                    </button>
-                    <a href="{{ route('expenses.index') }}" class="btn btn-sm btn-secondary w-100 w-sm-auto" title="Reset" aria-label="Reset">
-                        <i class="fas fa-undo-alt"></i>
-                    </a>
-                </div>
-            </div>
-        </form>
-
-        {{-- Total --}}
-        <div class="px-3 pb-2">
-            <span class="badge" style="background:#fff1f2;color:#e11d48;border:1px solid #fecdd3;font-size:12px;padding:6px 12px">
-                Total: BDT {{ number_format($total, 2) }}
-            </span>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
+    <div class="ds-table-wrap">
+        <table class="ds-table ds-table--compact">
+            <thead>
+                <tr>
+                    <th>{{ __('Date') }}</th>
+                    <th data-stack-title>{{ __('Expense') }}</th>
+                    <th>{{ __('Category') }}</th>
+                    <th>{{ __('Paid from') }}</th>
+                    <th class="ds-num">{{ __('Amount (৳)') }}</th>
+                    <th class="ds-actions">{{ __('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($expenses as $expense)
                     <tr>
-                        <th>#</th>
-                        <th>Category</th>
-                        <th>Title</th>
-                        <th>Description</th>
-                        <th>Date</th>
-                        <th>Account</th>
-                        <th>Amount</th>
-                        <th>Attachment</th>
-                        <th width="120">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($expenses as $expense)
-                        <tr>
-                            <td>{{ $loop->iteration }}</td>
-                            <td>
-                                <span class="badge" style="background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;font-size:11px">
-                                    {{ $expense->category->name ?? '—' }}
-                                </span>
-                            </td>
-                            <td>{{ $expense->title }}</td>
-                            <td style="color:#64748b;font-size:12px">{{ $expense->description ?? '—' }}</td>
-                            <td class="mono" style="font-size:13px">{{ $expense->expense_date->format('d/m/Y') }}</td>
-                            <td>
-                                <span class="badge" style="background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;font-size:11px">
-                                    {{ $expense->account_display_name }}
-                                </span>
-                            </td>
-                            <td class="mono fw-bold" style="color:#e11d48">
-                                {{ number_format($expense->amount, 2) }}
-                            </td>
-                            <td>
+                        <td class="ds-nowrap">{{ $expense->expense_date->format('d M Y') }}</td>
+                        <td style="min-width: 220px; max-width: 460px;">
+                            <span style="font-weight: var(--fw-semibold);">{{ $expense->title }}</span>
+                            @if($expense->attachment)<i class="fas fa-paperclip ds-muted" title="{{ __('Has attachment') }}" style="margin-left: 4px;"></i>@endif
+                            @if($expense->description)<span class="ds-sub">{{ \Illuminate\Support\Str::limit($expense->description, 110) }}</span>@endif
+                        </td>
+                        <td><span class="ds-tag">{{ $expense->category->name ?? '—' }}</span></td>
+                        <td class="ds-nowrap">{{ $expense->account_display_name }}</td>
+                        <td class="ds-num ds-out" style="font-weight: var(--fw-semibold);">{{ number_format($expense->amount, 2) }}</td>
+                        <td class="ds-actions">
+                            <a href="{{ route('expenses.voucher', $expense->id) }}" target="_blank" class="ds-btn ds-btn--secondary ds-btn--sm"><i class="fas fa-print" aria-hidden="true"></i>{{ __('Voucher') }}</a>
+                            <x-row-actions :label="__('More actions for :name', ['name' => $expense->title])">
                                 @if ($expense->attachment)
-                                    <a href="{{ $expense->attachment_url }}" target="_blank"
-                                       class="btn btn-sm btn-outline-secondary" title="View Attachment">
-                                        <i class="fas fa-paperclip"></i>
-                                    </a>
-                                @else
-                                    <span class="text-muted">—</span>
+                                    <x-row-actions.item href="{{ $expense->attachment_url }}" icon="fa-paperclip" target="_blank">{{ __('View attachment') }}</x-row-actions.item>
                                 @endif
-                            </td>
-                            <td class="d-flex flex-column flex-sm-row justify-content-center align-items-stretch align-items-sm-center gap-1">
-                                <a href="{{ route('expenses.voucher', $expense->id) }}" class="btn btn-sm btn-secondary w-100 w-sm-auto" title="Print Voucher" target="_blank">
-                                    <i class="fas fa-print"></i>
-                                </a>
-                                <a href="{{ route('expenses.edit', $expense->id) }}" class="btn btn-sm btn-dark w-100 w-sm-auto" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}">
-                                    <i class="fas fa-edit" aria-hidden="true"></i>
-                                </a>
-                                <form action="{{ route('expenses.destroy', $expense->id) }}" method="POST"
-                                      class="d-inline m-0"
-                                      data-confirm="{{ __('Delete this expense record?') }}" data-confirm-action="{{ __('Delete expense record') }}" data-confirm-cancel="{{ __('Keep expense record') }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}">
-                                        <i class="fas fa-trash" aria-hidden="true"></i>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-
-                    @if ($expenses->isEmpty())
-                        <tr>
-                            <td colspan="9" class="text-center text-muted py-4">No expense records found</td>
-                        </tr>
-                    @endif
-                </tbody>
-            </table>
-        </div>
-
-        <div class="px-3 pt-3">
-            {{ $expenses->links() }}
-        </div>
+                                <x-row-actions.item href="{{ route('expenses.edit', $expense->id) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                <x-row-actions.item action="{{ route('expenses.destroy', $expense->id) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this expense record?') }}" confirm-action="{{ __('Delete expense record') }}" confirm-cancel="{{ __('Keep expense record') }}">{{ __('Delete') }}</x-row-actions.item>
+                            </x-row-actions>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="ds-table__empty">{{ $hasFilters ? __('No expense records match these filters.') : __('No expenses recorded yet.') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
+
+    @if($expenses->hasPages())
+        <div class="ds-pager-row">{{ $expenses->links() }}</div>
+    @endif
 </div>

@@ -13,6 +13,11 @@ class ExpenseCategory extends Model
         return $this->hasMany(Transaction::class, 'expense_category_id');
     }
 
+    public function expenses()
+    {
+        return $this->hasMany(Expense::class, 'expense_category_id');
+    }
+
     public function totalExpense()
     {
         return $this->transactions()->sum('amount');

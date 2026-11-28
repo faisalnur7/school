@@ -2,22 +2,16 @@
 
 @section('contents')
 <div class="container-fluid px-3 py-3">
+    <x-page-header title="Booking Details" :subtitle="__('Who booked the facility, when, and for what purpose.')">
+        <a href="{{ route('facilities.bookings.edit', $booking) }}" class="btn btn-warning btn-sm mr-1">
+            <i class="fas fa-edit mr-1"></i>Edit
+        </a>
+        <a href="{{ route('facilities.bookings.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left mr-1"></i>Back
+        </a>
+    </x-page-header>
+
     <div class="card shadow-sm border-0">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-building mr-2"></i>Booking Details
-                </h4>
-                <div>
-                    <a href="{{ route('facilities.bookings.edit', $booking) }}" class="btn btn-warning btn-sm mr-1">
-                        <i class="fas fa-edit mr-1"></i>Edit
-                    </a>
-                    <a href="{{ route('facilities.bookings.index') }}" class="btn btn-light btn-sm">
-                        <i class="fas fa-arrow-left mr-1"></i>Back
-                    </a>
-                </div>
-            </div>
-        </div>
         <div class="card-body">
             <div class="table-responsive">
             <table class="table table-bordered table-sm">

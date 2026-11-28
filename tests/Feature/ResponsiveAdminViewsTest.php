@@ -604,7 +604,7 @@ class ResponsiveAdminViewsTest extends TestCase
         $source = file_get_contents(resource_path('views/pages/routines/index.blade.php'));
 
         $this->assertStringContainsString('routine-header-actions', $source);
-        $this->assertStringContainsString('routine-add-btn', $source);
+        $this->assertStringNotContainsString('routine-add-btn', $source);
         $this->assertStringContainsString('overflow-x: visible;', $source);
         $this->assertStringContainsString('flex: 0 0 auto;', $source);
         $this->assertStringContainsString('.routines-filter-row {', $source);

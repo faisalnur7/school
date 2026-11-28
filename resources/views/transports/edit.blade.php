@@ -2,6 +2,12 @@
 
 @section('contents')
     <div class="container-fluid py-4">
+        <x-page-header title="Update Student Transport" :subtitle="__('Change the route or fee for this student.')">
+            <a href="{{ route('transports.index') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left mr-1"></i> Back
+            </a>
+        </x-page-header>
+
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h4 class="fw-bold">🚌 Edit Transport Fee</h4>
             <a href="{{ route('transports.index') }}" class="btn btn-secondary">
@@ -10,16 +16,6 @@
         </div>
 
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-gradient-primary text-white py-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <h4 class="card-title mb-0 font-weight-bold text-white">
-                        <i class="fas fa-user-edit mr-2"></i>Update Student Transport
-                    </h4>
-                    <a href="{{ route('transports.index') }}" class="btn btn-light btn-sm">
-                        <i class="fas fa-arrow-left mr-1"></i> Back
-                    </a>
-                </div>
-            </div>
 
             <div class="card-body">
                 <form method="POST" action="{{ route('transports.update', $transport->id) }}">
