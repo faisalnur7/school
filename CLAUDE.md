@@ -3,6 +3,7 @@
 ## UI design
 
 - Before building or redesigning an admin page, read `docs/design/compact-admin-ui.md` and follow it. The Admissions Applications page is the working example.
+- For the table on a list page, also read `docs/design/compact-tables.md`. The Income & Expense pages (incomes, expenses, categories, shareholders) are its working examples.
 
 ## Building CSS/JS
 
