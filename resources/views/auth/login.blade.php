@@ -1,67 +1,45 @@
-<x-guest-layout>
-    <div class="min-h-screen flex items-center justify-center bg-gray-100 px-4">
-        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8">
-            <div class="flex flex-col gap-4 mb-6 text-center">
-                <h1 class="text-3xl font-bold text-gray-800">School Management System Login</h1>
-                <p class="text-gray-500">Enter your email and password to access your account</p>
-            </div>
+<x-auth-split :top-label="__('Staff access')">
+    <span class="auth-eyebrow">{{ __('Welcome back') }}</span>
+    <h1 class="auth-title">{{ __('Sign in to the school office') }}</h1>
+    <p class="auth-subtitle">
+        {{ __('For school staff and administrators. Open your workspace to manage students, fees, exams and results.') }}
+    </p>
 
-            <!-- Session Status -->
-            <x-auth-session-status class="mb-4" :status="session('status')" />
+    @if (session('status'))
+        <div class="auth-alert auth-alert--success" role="status">{{ session('status') }}</div>
+    @endif
 
-            <form method="POST" action="{{ route('login') }}" class="flex flex-col gap-5">
-                @csrf
+    <form method="POST" action="{{ route('login') }}" class="auth-form" novalidate>
+        @csrf
 
-                <!-- Email -->
-                <div>
-                    <x-input-label for="email" :value="__('Email')" class="!text-md text-gray-700" />
-                    <x-text-input 
-                        id="email" 
-                        class="block mt-1 w-full border-gray-300 rounded-xl shadow-sm focus:ring-indigo-500 focus:border-indigo-500" 
-                        type="email" 
-                        name="email" 
-                        :value="old('email')" 
-                        required autofocus autocomplete="username" 
-                    />
-                    <x-input-error :messages="$errors->get('email')" class="mt-2 text-red-500 text-sm" />
-                </div>
+        <x-auth-email :value="old('email')" autofocus />
 
-                <!-- Password -->
-                <div>
-                    <x-input-label for="password" :value="__('Password')" class="!text-md text-gray-700" />
-                    <x-text-input 
-                        id="password" 
-                        class="block mt-1 w-full border-gray-300 rounded-xl shadow-sm focus:ring-indigo-500 focus:border-indigo-500" 
-                        type="password" 
-                        name="password" 
-                        required autocomplete="current-password" 
-                    />
-                    <x-input-error :messages="$errors->get('password')" class="mt-2 text-red-500 text-sm" />
-                </div>
+        <x-auth-password>
+            @if (Route::has('password.request'))
+                <x-slot:aside>
+                    <a href="{{ route('password.request') }}" class="auth-link">{{ __('Forgot password?') }}</a>
+                </x-slot:aside>
+            @endif
+        </x-auth-password>
 
-                <!-- Remember Me -->
-                <div class="flex items-center">
-                    <label for="remember_me" class="inline-flex items-center">
-                        <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                        <span class="ml-2 text-gray-600">{{ __('Remember me') }}</span>
-                    </label>
-                </div>
+        <label for="remember_me" class="auth-remember">
+            <input id="remember_me" type="checkbox" name="remember" @checked(old('remember'))>
+            <span>{{ __('Keep me signed in on this device') }}</span>
+        </label>
 
-                <!-- Forgot Password & Register -->
-                <div class="flex flex-col items-start gap-2">
-                    @if (Route::has('password.request'))
-                        <a class="text-indigo-600 hover:text-indigo-800 text-sm underline" href="{{ route('password.request') }}">
-                            {{ __('Forgot your password?') }}
-                        </a>
-                    @endif
-                </div>
+        <button type="submit" class="auth-submit">
+            {{ __('Sign in') }}
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
+        </button>
+    </form>
 
-                <!-- Login Button -->
-                <x-primary-button class="w-full py-3 rounded-full flex justify-center items-center bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-semibold transition">
-                    {{ __('Sign in') }}
-                </x-primary-button>
+    <hr class="auth-divider">
 
-            </form>
-        </div>
-    </div>
-</x-guest-layout>
+    <p class="auth-note">{{ __('Staff accounts only. If you can’t sign in, ask your school administrator to check your account.') }}</p>
+
+    @if (Route::has('public.admission.form'))
+        <a href="{{ route('public.admission.form') }}" class="auth-back">
+            <span aria-hidden="true">&larr;</span> {{ __('Parent or applicant? Apply for admission') }}
+        </a>
+    @endif
+</x-auth-split>
