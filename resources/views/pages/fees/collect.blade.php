@@ -2,6 +2,8 @@
 
 @section('contents')
 <div class="container-fluid">
+<x-page-header title="Collect Fees" :subtitle="__('Search for a student to see their dues and take a payment.')" />
+
 
 {{-- ================= SEARCH ================= --}}
 @include('pages.fees.partials._student_filter_for_payment')

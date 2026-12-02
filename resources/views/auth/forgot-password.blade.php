@@ -1,42 +1,30 @@
-<x-guest-layout>
-    <div class="min-h-screen flex items-center justify-center bg-gray-100 px-4">
-        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8">
-            <div class="flex flex-col gap-4 mb-6 text-center">
-                <h1 class="text-3xl font-bold text-gray-800">{{ __('Forgot Password') }}</h1>
-                <p class="text-gray-500">
-                    {{ __('Enter your email address and we will send you a password reset link.') }}
-                </p>
-            </div>
+<x-auth-split :top-label="__('Password help')">
+    <span class="auth-eyebrow">{{ __('Forgot password') }}</span>
+    <h1 class="auth-title">{{ __('Reset your password') }}</h1>
+    <p class="auth-subtitle">
+        {{ __('Enter the email address on your staff account. We’ll send you a link to choose a new password.') }}
+    </p>
 
-            <x-auth-session-status class="mb-4" :status="session('status')" />
+    @if (session('status'))
+        <div class="auth-alert auth-alert--success" role="status">{{ session('status') }}</div>
+    @endif
 
-            <form method="POST" action="{{ route('password.email') }}" class="flex flex-col gap-5">
-                @csrf
+    <form method="POST" action="{{ route('password.email') }}" class="auth-form" novalidate>
+        @csrf
 
-                <div>
-                    <x-input-label for="email" :value="__('Email')" class="!text-md text-gray-700" />
-                    <x-text-input
-                        id="email"
-                        class="block mt-1 w-full border-gray-300 rounded-xl shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
-                        type="email"
-                        name="email"
-                        :value="old('email')"
-                        required
-                        autofocus
-                    />
-                    <x-input-error :messages="$errors->get('email')" class="mt-2 text-red-500 text-sm" />
-                </div>
+        <x-auth-email :value="old('email')" autofocus />
 
-                <x-primary-button class="w-full py-3 rounded-full flex justify-center items-center bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-semibold transition">
-                    {{ __('Email Password Reset Link') }}
-                </x-primary-button>
+        <button type="submit" class="auth-submit">
+            {{ __('Email me a reset link') }}
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
+        </button>
+    </form>
 
-                <div class="text-center">
-                    <a class="text-indigo-600 hover:text-indigo-800 text-sm underline" href="{{ route('login') }}">
-                        {{ __('Back to Sign in') }}
-                    </a>
-                </div>
-            </form>
-        </div>
-    </div>
-</x-guest-layout>
+    <hr class="auth-divider">
+
+    <p class="auth-note">{{ __('The link works for 60 minutes. If the email doesn’t arrive, check your spam folder or ask your school administrator to reset the password for you.') }}</p>
+
+    <a href="{{ route('login') }}" class="auth-back">
+        <span aria-hidden="true">&larr;</span> {{ __('Back to sign in') }}
+    </a>
+</x-auth-split>

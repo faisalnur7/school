@@ -8,7 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>body{font-family:'DM Sans','Noto Sans Bengali',sans-serif}.mesh{background:radial-gradient(circle at 10% 10%,#ccfbf1 0,transparent 32%),radial-gradient(circle at 90% 0,#dbeafe 0,transparent 30%),#f8fafc}.public-site-main,.public-site-container{width:100%;max-width:90rem!important}</style>
+    <style>body{font-family:'DM Sans','Noto Sans Bengali',sans-serif}.mesh{background:radial-gradient(circle at 10% 10%,#ccfbf1 0,transparent 32%),radial-gradient(circle at 90% 0,#dbeafe 0,transparent 30%),#f8fafc}.public-site-main,.public-site-container{width:100%;max-width:90rem!important}@media (max-width:640px){.public-site-header .public-site-container{flex-wrap:wrap;gap:.5rem;padding:.6rem .9rem}.public-site-header .public-site-container>a span{font-size:.95rem;line-height:1.25}.public-site-header .public-site-container>a img{width:2.25rem;height:2.25rem}.public-site-header nav{width:100%}.public-site-header nav a{flex:1;text-align:center;padding:.4rem .5rem;white-space:nowrap;font-size:.85rem}}</style>
     @yield('styles')
 </head>
 <body class="mesh min-h-screen text-slate-800">

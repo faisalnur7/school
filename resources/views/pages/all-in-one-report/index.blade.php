@@ -402,6 +402,8 @@
         @php
             $reportTitle = 'All In One Report';
         @endphp
+        <x-page-header title="All In One Report" :subtitle="__('Fees, payments, discounts and dues for students in a single view.')" class="d-print-none" />
+
         @include('partials.report-header')
 
         <div class="report-shell">

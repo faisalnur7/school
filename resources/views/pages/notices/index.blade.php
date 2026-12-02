@@ -9,11 +9,11 @@
     }
 </style>
 <div class="col-12 notices-page">
+    <x-page-header title="Notices" :subtitle="__('Notices published to students, parents and staff.')">
+        <a href="{{ route('notice.create') }}" class="btn btn-primary btn-sm">Add Notice</a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="card-title">Notices</h3>
-            <a href="{{ route('notice.create') }}" class="btn btn-primary btn-sm">Add Notice</a>
-        </div>
         <div class="card-body p-0">
             <div class="table-responsive">
             <table class="table table-striped mb-0">
@@ -40,13 +40,11 @@
                                 </span>
                             </td>
                             <td>{{ optional($notice->published_at)->format('d M Y H:i') ?? '-' }}</td>
-                            <td>
-                                <a href="{{ route('notice.edit', $notice) }}" class="btn btn-dark btn-sm">Edit</a>
-                                <form action="{{ route('notice.destroy', $notice) }}" method="POST" class="d-inline" data-confirm="{{ __('Delete this notice?') }}" data-confirm-action="{{ __('Delete notice') }}" data-confirm-cancel="{{ __('Keep notice') }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="btn btn-danger btn-sm">Delete</button>
-                                </form>
+                            <td class="text-center">
+                                <x-row-actions :label="__('Actions for :name', ['name' => $notice->title])">
+                                    <x-row-actions.item href="{{ route('notice.edit', $notice) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                    <x-row-actions.item action="{{ route('notice.destroy', $notice) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this notice?') }}" confirm-action="{{ __('Delete notice') }}" confirm-cancel="{{ __('Keep notice') }}">{{ __('Delete') }}</x-row-actions.item>
+                                </x-row-actions>
                             </td>
                         </tr>
                     @empty

@@ -17,45 +17,60 @@ class ShareholderTransactionController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Transaction::with(['shareholder', 'incomeCategory', 'expenseCategory', 'recorder'])
-            ->whereIn('type', ['income', 'expense', 'capital', 'withdrawal']);
+        $types = ['capital', 'withdrawal', 'income', 'expense'];
+        $type = in_array($request->input('type'), $types, true) ? $request->input('type') : 'all';
 
-        if ($request->filled('type')) {
-            $query->where('type', $request->type);
-        }
+        // Shareholder, category and date filters; the type is the tab, applied to the list only.
+        $filtered = Transaction::query()->whereIn('type', $types);
 
         if ($request->filled('shareholder_id')) {
-            $query->where('shareholder_id', $request->shareholder_id);
+            $filtered->where('shareholder_id', $request->shareholder_id);
         }
 
         if ($request->filled('category_id')) {
-            $query->where(function ($q) use ($request) {
+            $filtered->where(function ($q) use ($request) {
                 $q->where('income_category_id', $request->category_id)
                   ->orWhere('expense_category_id', $request->category_id);
             });
         }
 
         if ($request->filled('from')) {
-            $query->whereDate('transaction_date', '>=', \Carbon\Carbon::createFromFormat('d/m/Y', $request->from));
+            $filtered->whereDate('transaction_date', '>=', \Carbon\Carbon::createFromFormat('d/m/Y', $request->from));
         }
 
         if ($request->filled('to')) {
-            $query->whereDate('transaction_date', '<=', \Carbon\Carbon::createFromFormat('d/m/Y', $request->to));
+            $filtered->whereDate('transaction_date', '<=', \Carbon\Carbon::createFromFormat('d/m/Y', $request->to));
         }
 
-        $transactions = $query->latest('transaction_date')->paginate(15)->withQueryString();
-        
-        $shareholders     = Shareholder::orderBy('name')->get();
-        $incomeCategories = IncomeCategory::orderBy('name')->get();
-        $expenseCategories = ExpenseCategory::orderBy('name')->get();
+        $byType = (clone $filtered)->toBase()
+            ->selectRaw('type, COUNT(*) as entries, COALESCE(SUM(amount), 0) as total')
+            ->groupBy('type')
+            ->get()
+            ->keyBy('type');
 
-        $totalIncome = (clone $query)->where('type', 'income')->sum('amount');
-        $totalExpense = (clone $query)->where('type', 'expense')->sum('amount');
-        $totalCapital = (clone $query)->where('type', 'capital')->sum('amount');
-        $totalWithdrawal = (clone $query)->where('type', 'withdrawal')->sum('amount');
+        $tabCounts = ['all' => (int) $byType->sum('entries')];
+        $typeTotals = [];
+        foreach ($types as $key) {
+            $tabCounts[$key] = (int) ($byType[$key]->entries ?? 0);
+            $typeTotals[$key] = (float) ($byType[$key]->total ?? 0);
+        }
+
+        $transactions = $filtered->with(['shareholder', 'incomeCategory', 'expenseCategory', 'recorder'])
+            ->when($type !== 'all', fn ($q) => $q->where('type', $type))
+            ->latest('transaction_date')
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $shareholders = Shareholder::orderBy('name')->get();
+
+        $totalIncome = $typeTotals['income'];
+        $totalExpense = $typeTotals['expense'];
+        $totalCapital = $typeTotals['capital'];
+        $totalWithdrawal = $typeTotals['withdrawal'];
 
         return view('pages.shareholder-transactions.index', compact(
-            'transactions', 'shareholders', 'incomeCategories', 'expenseCategories',
+            'transactions', 'shareholders', 'type', 'tabCounts', 'typeTotals',
             'totalIncome', 'totalExpense', 'totalCapital', 'totalWithdrawal'
         ));
     }

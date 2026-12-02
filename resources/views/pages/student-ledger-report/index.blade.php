@@ -16,6 +16,8 @@
 @section('contents')
 <div class="container-fluid student-ledger-page">
     @php($reportTitle = 'Student Ledger')
+    <x-page-header title="Student Ledger" :subtitle="__('Month by month charges and payments for each student.')" class="d-print-none" />
+
     @include('partials.report-header')
 
     <div class="card ledger-card mb-3">

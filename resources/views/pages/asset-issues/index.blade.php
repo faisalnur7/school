@@ -1,11 +1,11 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Asset Issue Register" :subtitle="__('Assets issued to students and staff, and whether they have come back.')">
+        <a href="{{ route('asset-issues.create') }}" class="btn btn-primary btn-sm">+ Issue Asset</a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header shadow p-3 d-flex justify-content-between align-items-center">
-            <h3 class="card-title mb-0 text-white text-lg">Asset Issue Register</h3>
-            <a href="{{ route('asset-issues.create') }}" class="btn btn-primary btn-sm ml-auto">+ Issue Asset</a>
-        </div>
         <div class="card-body px-0 pb-0 pt-0">
             @if(session('success'))<div class="alert alert-success m-3">{{ session('success') }}</div>@endif
 
@@ -60,14 +60,13 @@
                                 @php $sc = match($issue->status) { 'issued'=>'warning','returned'=>'success','lost'=>'danger',default=>'secondary' }; @endphp
                                 <span class="badge badge-{{ $sc }}">{{ ucfirst($issue->status) }}</span>
                             </td>
-                            <td style="display:flex;gap:4px;flex-wrap:wrap">
-                                @if($issue->status === 'issued')
-                                <button class="btn btn-sm btn-success" data-toggle="modal" data-target="#returnModal{{ $issue->id }}">Return</button>
-                                @endif
-                                <form action="{{ route('asset-issues.destroy', $issue->id) }}"  class="m-0" method="POST" data-confirm="{{ __('Delete this record?') }}" data-confirm-action="{{ __('Delete') }}" data-confirm-cancel="{{ __('Keep it') }}">
-                                    @csrf @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                                </form>
+                            <td class="text-center">
+                                <x-row-actions>
+                                    @if($issue->status === 'issued')
+                                        <x-row-actions.item icon="fa-undo-alt" data-toggle="modal" data-target="#returnModal{{ $issue->id }}">{{ __('Return') }}</x-row-actions.item>
+                                    @endif
+                                    <x-row-actions.item action="{{ route('asset-issues.destroy', $issue->id) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this record?') }}" confirm-action="{{ __('Delete') }}" confirm-cancel="{{ __('Keep it') }}">{{ __('Delete') }}</x-row-actions.item>
+                                </x-row-actions>
                             </td>
                         </tr>
                         {{-- Return Modal --}}

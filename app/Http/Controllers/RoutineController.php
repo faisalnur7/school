@@ -11,6 +11,7 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Subject;
 use App\Models\SubjectClassAssignment;
+use App\Models\RoutineHiddenTeacher;
 use App\Models\RoutineTeacherOrder;
 use App\Models\WeekendSetting;
 use Illuminate\Http\Request;
@@ -110,6 +111,8 @@ class RoutineController extends Controller
         $teacherwisePlaygroundRows = [];
         $teacherwisePalette = collect();
         $teacherwiseSections = collect();
+        $teacherwiseTeacherOptions = collect();
+        $hiddenTeacherIds = [];
 
         if ($viewType === 'teacherwise') {
             $teacherwiseRows = $this->buildTeacherwiseRows($routines);
@@ -119,13 +122,19 @@ class RoutineController extends Controller
             $savedTeacherOrder = $selectedAcademicSessionId
                 ? RoutineTeacherOrder::where('academic_session_id', $selectedAcademicSessionId)->pluck('sort_order', 'teacher_id')
                 : collect();
-            foreach ($this->teachersForSession($selectedAcademicSessionId)->orderBy('name')->get(['id', 'name']) as $teacher) {
+            $hiddenTeacherIds = RoutineHiddenTeacher::pluck('teacher_id')->map(fn ($id) => (int) $id)->all();
+            $teacherwiseTeacherOptions = $this->routineTeachers()->orderBy('name')->get(['id', 'name']);
+            foreach ($teacherwiseTeacherOptions as $teacher) {
                 $teacherwisePlaygroundRows[(string) $teacher->id] ??= [
                     'teacher' => $teacher->name,
                     'teacher_id' => $teacher->id,
                     'periods' => [],
                 ];
             }
+            foreach ($teacherwisePlaygroundRows as &$teacherRow) {
+                $teacherRow['hidden'] = $teacherRow['teacher_id'] && in_array((int) $teacherRow['teacher_id'], $hiddenTeacherIds, true);
+            }
+            unset($teacherRow);
             uasort($teacherwisePlaygroundRows, function ($left, $right) use ($savedTeacherOrder) {
                 $leftOrder = $savedTeacherOrder->get((int) $left['teacher_id'], PHP_INT_MAX);
                 $rightOrder = $savedTeacherOrder->get((int) $right['teacher_id'], PHP_INT_MAX);
@@ -155,7 +164,7 @@ class RoutineController extends Controller
                 ->sortBy('name')
                 ->values();
 
-            $playgroundTeachers = $this->teachersForSession($selectedAcademicSessionId)
+            $playgroundTeachers = $this->routineTeachers()
                 ->orderBy('name')
                 ->get(['id', 'name']);
 
@@ -184,10 +193,36 @@ class RoutineController extends Controller
             'playgroundClassrooms',
             'playgroundRoutineMap',
             'teacherwiseRows',
+            'teacherwiseTeacherOptions',
+            'hiddenTeacherIds',
             'teacherwisePlaygroundRows',
             'teacherwisePalette',
             'teacherwiseSections'
         ));
+    }
+
+    public function saveTeacherVisibility(Request $request)
+    {
+        $data = $request->validate([
+            'visible_teacher_ids' => ['present', 'array'],
+            'visible_teacher_ids.*' => ['integer', 'distinct'],
+        ]);
+
+        $visibleIds = collect($data['visible_teacher_ids'])->map(fn ($id) => (int) $id);
+        $hiddenIds = $this->routineTeachers()->pluck('id')->map(fn ($id) => (int) $id)->diff($visibleIds)->values();
+
+        DB::transaction(function () use ($hiddenIds) {
+            RoutineHiddenTeacher::query()->delete();
+            if ($hiddenIds->isNotEmpty()) {
+                RoutineHiddenTeacher::insert($hiddenIds->map(fn ($id) => [
+                    'teacher_id' => $id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ])->all());
+            }
+        });
+
+        return response()->json(['message' => 'Teacher list updated.']);
     }
 
     public function saveTeacherwisePlayground(Request $request)
@@ -226,10 +261,10 @@ class RoutineController extends Controller
             ->keyBy('id');
         $allSessionRoutineIds = ClassRoutine::where('academic_session_id', $sessionId)->pluck('id')->all();
         $declaredRoutineIds = $submittedIds->merge($deletedRoutineIds)->unique();
-        $eligibleTeacherIds = $this->teachersForSession($sessionId)->pluck('id')->map(fn ($id) => (int) $id);
+        $eligibleTeacherIds = $this->routineTeachers()->pluck('id')->map(fn ($id) => (int) $id);
 
         abort_unless($routines->count() === $submittedIds->unique()->count(), 422, 'The teacherwise draft contains an invalid routine. Please reload the page.');
-        abort_if($items->pluck('teacher_id')->filter()->map(fn ($id) => (int) $id)->diff($eligibleTeacherIds)->isNotEmpty(), 422, 'The selected teacher is not assigned to this academic session.');
+        abort_if($items->pluck('teacher_id')->filter()->map(fn ($id) => (int) $id)->diff($eligibleTeacherIds)->isNotEmpty(), 422, 'The selected teacher is not an active teacher.');
         abort_if($submittedIds->intersect($deletedRoutineIds)->isNotEmpty(), 422, 'The teacherwise draft contains a duplicate routine deletion. Please reload the page.');
         abort_unless($deletedRoutineIds->diff($allSessionRoutineIds)->isEmpty(), 422, 'The teacherwise draft contains an invalid routine deletion. Please reload the page.');
         $this->assertTeacherwiseSnapshotIsComplete($declaredRoutineIds->all(), $allSessionRoutineIds);
@@ -541,10 +576,10 @@ class RoutineController extends Controller
         $submittedIds = collect($data['items'])->pluck('id')->filter()->map(fn ($id) => (int) $id)->all();
         $deletedRoutineIds = collect($data['deleted_routine_ids'])->map(fn ($id) => (int) $id)->values();
         $declaredRoutineIds = collect($submittedIds)->merge($deletedRoutineIds)->unique();
-        $eligibleTeacherIds = $this->teachersForSession($context['academic_session_id'])->pluck('id')->map(fn ($id) => (int) $id);
+        $eligibleTeacherIds = $this->routineTeachers()->pluck('id')->map(fn ($id) => (int) $id);
 
         abort_if(array_diff($submittedIds, $currentIds), 422, 'The routine draft contains an invalid record. Please reload the playground.');
-        abort_if(collect($data['items'])->pluck('teacher_id')->filter()->map(fn ($id) => (int) $id)->diff($eligibleTeacherIds)->isNotEmpty(), 422, 'The selected teacher is not assigned to this academic session.');
+        abort_if(collect($data['items'])->pluck('teacher_id')->filter()->map(fn ($id) => (int) $id)->diff($eligibleTeacherIds)->isNotEmpty(), 422, 'The selected teacher is not an active teacher.');
         abort_if($deletedRoutineIds->intersect($submittedIds)->isNotEmpty(), 422, 'The routine draft contains a duplicate routine deletion. Please reload the playground.');
         abort_if($deletedRoutineIds->diff($currentIds)->isNotEmpty(), 422, 'The routine draft contains an invalid routine deletion. Please reload the playground.');
         abort_if(array_diff($currentIds, $declaredRoutineIds->all()), 422, 'The playground draft is incomplete. Reload the page before saving.');
@@ -758,7 +793,7 @@ class RoutineController extends Controller
         $classes = SchoolClass::where('status', 1)->orderBy('id')->get();
         $sections = Section::with('schoolClass')->orderBy('name_en')->get();
         $subjects = [];
-        $teachers = $this->teachersForSession(request()->integer('academic_session_id') ?: AcademicSession::where('status', 1)->latest('id')->value('id'))
+        $teachers = $this->routineTeachers()
             ->with('designation')
             ->orderBy('name')
             ->get();
@@ -806,7 +841,7 @@ class RoutineController extends Controller
         $classes = SchoolClass::where('status', 1)->orderBy('id')->get();
         $sections = Section::with('schoolClass')->orderBy('name_en')->get();
         $subjects = [];
-        $teachers = $this->teachersForSession($routine->academic_session_id)
+        $teachers = $this->routineTeachers()
             ->with('designation')
             ->orderBy('name')
             ->get();
@@ -892,18 +927,19 @@ class RoutineController extends Controller
         $data['start_time'] = $schedule->start_time;
         $data['end_time'] = $schedule->end_time;
 
-        if ($data['teacher_id'] && ! $this->teachersForSession((int) $data['academic_session_id'])->whereKey($data['teacher_id'])->exists()) {
-            abort(422, 'The selected teacher is not assigned to this academic session.');
+        if ($data['teacher_id'] && ! $this->routineTeachers()->whereKey($data['teacher_id'])->exists()) {
+            abort(422, 'The selected teacher is not an active teacher.');
         }
 
         return $data;
     }
 
-    private function teachersForSession(?int $sessionId)
+    /**
+     * Routines can use any active teacher, whatever the academic session.
+     */
+    private function routineTeachers()
     {
-        return Employee::active()
-            ->where('employee_type', 'teacher')
-            ->when($sessionId, fn ($query) => $query->whereHas('academicSessions', fn ($sessionQuery) => $sessionQuery->whereKey($sessionId)));
+        return Employee::active()->where('employee_type', 'teacher');
     }
 
     private function ensureNoScheduleConflict(array $data, int|array|null $ignoreRoutineId = null): void

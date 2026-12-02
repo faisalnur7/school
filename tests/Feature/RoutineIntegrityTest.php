@@ -41,11 +41,13 @@ class RoutineIntegrityTest extends TestCase
     {
         $view = file_get_contents(resource_path('views/pages/routines/index.blade.php'));
 
-        $this->assertSame(3, substr_count($view, "title: 'Remove routine?'"));
-        $this->assertSame(3, substr_count($view, "confirmButtonText: 'Yes, remove it'"));
+        // Playground cards (2) confirm with SweetAlert; the list's Delete uses the shared confirm dialog.
+        $this->assertSame(2, substr_count($view, "title: 'Remove routine?'"));
+        $this->assertSame(2, substr_count($view, "confirmButtonText: 'Yes, remove it'"));
         $this->assertStringContainsString("asset('assets/plugins/sweetalert2/sweetalert2.all.min.js')", $view);
         $this->assertStringNotContainsString("window.confirm('Remove this routine from the draft?')", $view);
-        $this->assertStringContainsString('class="d-inline routine-delete-form"', $view);
+        $this->assertStringContainsString(':action="route(\'routines.delete\', $routine->id)" method="DELETE"', $view);
+        $this->assertStringContainsString(":confirm=\"__('Remove routine?')\"", $view);
         $this->assertStringNotContainsString("onsubmit=\"return confirm('Delete this routine?')\"", $view);
     }
 }

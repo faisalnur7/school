@@ -1,61 +1,29 @@
-<x-guest-layout>
-    <div class="min-h-screen flex items-center justify-center bg-gray-100 px-4">
-        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8">
-            <div class="flex flex-col gap-4 mb-6 text-center">
-                <h1 class="text-3xl font-bold text-gray-800">{{ __('Reset Password') }}</h1>
-                <p class="text-gray-500">{{ __('Enter your new password to secure your account') }}</p>
-            </div>
+<x-auth-split :top-label="__('Password help')">
+    <span class="auth-eyebrow">{{ __('New password') }}</span>
+    <h1 class="auth-title">{{ __('Choose a new password') }}</h1>
+    <p class="auth-subtitle">
+        {{ __('Pick a password you don’t use anywhere else. You’ll sign in with it from now on.') }}
+    </p>
 
-            <form method="POST" action="{{ route('password.store') }}" class="flex flex-col gap-5">
-                @csrf
+    <form method="POST" action="{{ route('password.store') }}" class="auth-form" novalidate>
+        @csrf
+        <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
-                <input type="hidden" name="token" value="{{ $request->route('token') }}">
+        <x-auth-email :value="old('email', $request->email)" />
 
-                <div>
-                    <x-input-label for="email" :value="__('Email')" class="!text-md text-gray-700" />
-                    <x-text-input
-                        id="email"
-                        class="block mt-1 w-full border-gray-300 rounded-xl shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
-                        type="email"
-                        name="email"
-                        :value="old('email', $request->email)"
-                        required
-                        autofocus
-                        autocomplete="username"
-                    />
-                    <x-input-error :messages="$errors->get('email')" class="mt-2 text-red-500 text-sm" />
-                </div>
+        <x-auth-password :label="__('New password')" autocomplete="new-password" autofocus />
 
-                <div>
-                    <x-input-label for="password" :value="__('Password')" class="!text-md text-gray-700" />
-                    <x-text-input
-                        id="password"
-                        class="block mt-1 w-full border-gray-300 rounded-xl shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
-                        type="password"
-                        name="password"
-                        required
-                        autocomplete="new-password"
-                    />
-                    <x-input-error :messages="$errors->get('password')" class="mt-2 text-red-500 text-sm" />
-                </div>
+        <x-auth-password name="password_confirmation" :label="__('Confirm new password')" autocomplete="new-password" />
 
-                <div>
-                    <x-input-label for="password_confirmation" :value="__('Confirm Password')" class="!text-md text-gray-700" />
-                    <x-text-input
-                        id="password_confirmation"
-                        class="block mt-1 w-full border-gray-300 rounded-xl shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
-                        type="password"
-                        name="password_confirmation"
-                        required
-                        autocomplete="new-password"
-                    />
-                    <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2 text-red-500 text-sm" />
-                </div>
+        <button type="submit" class="auth-submit">
+            {{ __('Save new password') }}
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
+        </button>
+    </form>
 
-                <x-primary-button class="w-full py-3 rounded-full flex justify-center items-center bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-semibold transition">
-                    {{ __('Reset Password') }}
-                </x-primary-button>
-            </form>
-        </div>
-    </div>
-</x-guest-layout>
+    <hr class="auth-divider">
+
+    <a href="{{ route('login') }}" class="auth-back">
+        <span aria-hidden="true">&larr;</span> {{ __('Back to sign in') }}
+    </a>
+</x-auth-split>

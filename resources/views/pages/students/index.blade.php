@@ -372,73 +372,8 @@
             color: #111827;
         }
 
-        .students-directory .students-pdf-action {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 2.6rem;
-            min-height: 2.6rem;
-            padding: 0.45rem 0.65rem;
-            border-radius: 12px;
-            border: 1px solid #fecaca;
-            background: #fff;
-            color: #dc2626;
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
-            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
-        }
-
-        .students-directory .students-pdf-action:hover {
-            transform: translateY(-1px);
-            border-color: #fca5a5;
-            background: #fff5f5;
-            color: #b91c1c;
-            box-shadow: 0 12px 22px rgba(15, 23, 42, 0.08);
-        }
-
         .students-directory .students-pdf-action i {
-            margin: 0;
-            font-size: 0.95rem;
-            line-height: 1;
-        }
-
-        .students-directory .students-table-wrap {
-            overflow-x: auto;
-        }
-
-        .students-directory .students-table {
-            width: 100%;
-            min-width: 1100px;
-            margin: 0;
-            border-collapse: separate;
-            border-spacing: 0;
-        }
-
-        .students-directory .students-table thead th {
-            border: 0;
-            border-bottom: 1px solid #f1f5f9;
-            padding: 0.9rem 1rem;
-            background: #fff;
-            color: #374151;
-            font-size: 0.82rem;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .students-directory .students-table tbody td {
-            border: 0;
-            border-bottom: 1px solid #f3f4f6;
-            padding: 1rem;
-            vertical-align: top;
-            font-size: 0.9rem;
-            color: #111827;
-        }
-
-        .students-directory .students-table tbody tr:last-child td {
-            border-bottom: 0;
-        }
-
-        .students-directory .students-table tbody tr:hover {
-            background: #fcfcfd;
+            color: var(--c-danger);
         }
 
         .students-directory .students-group-row td {
@@ -646,79 +581,6 @@
             transform: translateX(20px);
         }
 
-        .students-directory .student-actions {
-            display: flex;
-            align-items: center;
-            gap: 0.45rem;
-            justify-content: flex-end;
-            min-width: 150px;
-        }
-
-        .students-directory .student-icon-btn {
-            width: 42px;
-            height: 42px;
-            border-radius: 12px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid #dbe4f0;
-            background: #fff;
-            color: #1f2937;
-            box-shadow: none;
-            transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-            flex: 0 0 auto;
-        }
-
-        .students-directory .student-icon-btn:hover {
-            transform: translateY(-1px);
-            background: #f8fafc;
-            border-color: #cbd5e1;
-            color: #111827;
-            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.05);
-        }
-
-        .students-directory .student-icon-btn--view {
-            color: #2563eb;
-            border-color: #bfdbfe;
-        }
-
-        .students-directory .student-icon-btn--view:hover {
-            color: #1d4ed8;
-            border-color: #93c5fd;
-            background: #eff6ff;
-        }
-
-        .students-directory .student-icon-btn--edit {
-            color: #374151;
-            border-color: #dbe4f0;
-        }
-
-        .students-directory .student-icon-btn--edit:hover {
-            color: #111827;
-            border-color: #cbd5e1;
-            background: #f8fafc;
-        }
-
-        .students-directory .student-icon-btn--danger {
-            color: #ef4444;
-            border-color: #fecaca;
-            background: #fff;
-        }
-
-        .students-directory .student-icon-btn--danger:hover {
-            background: #fef2f2;
-            border-color: #fca5a5;
-            color: #dc2626;
-        }
-
-        .students-directory .student-actions form,
-        .students-directory .student-icon-btn--danger { margin-left: .25rem; }
-
-        .students-directory .student-icon-btn i {
-            font-size: 0.98rem;
-            line-height: 1;
-        }
-
         .students-directory .students-empty {
             padding: 3.25rem 1rem;
             text-align: center;
@@ -810,30 +672,6 @@
 
             .students-directory .students-card-copy {
                 width: 100%;
-            }
-
-            .students-directory .students-card-actions {
-                display: flex !important;
-                flex-direction: row !important;
-                align-items: center !important;
-                justify-content: flex-start !important;
-                width: 100%;
-                flex-wrap: nowrap !important;
-                gap: 0.5rem;
-            }
-
-            .students-directory .students-card-actions .students-pdf-action {
-                flex: 0 0 44px;
-                min-width: 44px;
-                min-height: 44px;
-                padding: 0;
-            }
-
-            .students-directory .students-card-actions .students-add-student-btn {
-                flex: 1 1 auto;
-                min-width: 0;
-                min-height: 44px;
-                white-space: nowrap;
             }
 
             .students-directory .students-page-header,
@@ -1025,21 +863,6 @@
             border-color: #93c5fd;
         }
 
-        html[data-theme='dark'] .students-directory .students-table thead th {
-            background: #1e293b;
-            border-bottom-color: rgba(148, 163, 184, 0.16);
-            color: #e2e8f0;
-        }
-
-        html[data-theme='dark'] .students-directory .students-table tbody td {
-            border-bottom-color: rgba(148, 163, 184, 0.14);
-            color: #e2e8f0;
-        }
-
-        html[data-theme='dark'] .students-directory .students-table tbody tr:hover {
-            background: rgba(30, 41, 59, 0.78);
-        }
-
         html[data-theme='dark'] .students-directory .students-group-row td {
             background: rgba(15, 23, 42, 0.96);
             border-bottom-color: rgba(148, 163, 184, 0.16);
@@ -1120,52 +943,6 @@
             color: #f8fafc;
         }
 
-        html[data-theme='dark'] .students-directory .students-pdf-action {
-            border-color: rgba(248, 113, 113, 0.34);
-            background: rgba(15, 23, 42, 0.96);
-            color: #fca5a5;
-        }
-
-        html[data-theme='dark'] .students-directory .students-pdf-action:hover {
-            background: rgba(127, 29, 29, 0.38);
-            border-color: rgba(248, 113, 113, 0.46);
-            color: #fecaca;
-        }
-
-        html[data-theme='dark'] .students-directory .student-icon-btn {
-            background: rgba(15, 23, 42, 0.96);
-            border-color: rgba(148, 163, 184, 0.2);
-            color: #cbd5e1;
-        }
-
-        html[data-theme='dark'] .students-directory .student-icon-btn--view {
-            color: #93c5fd;
-            border-color: rgba(96, 165, 250, 0.35);
-        }
-
-        html[data-theme='dark'] .students-directory .student-icon-btn--edit {
-            color: #e2e8f0;
-            border-color: rgba(148, 163, 184, 0.2);
-        }
-
-        html[data-theme='dark'] .students-directory .student-icon-btn:hover {
-            background: #1e293b;
-            border-color: rgba(148, 163, 184, 0.3);
-            color: #f8fafc;
-        }
-
-        html[data-theme='dark'] .students-directory .student-icon-btn--danger {
-            color: #fca5a5;
-            border-color: rgba(248, 113, 113, 0.3);
-            background: rgba(15, 23, 42, 0.96);
-        }
-
-        html[data-theme='dark'] .students-directory .student-icon-btn--danger:hover {
-            background: rgba(127, 29, 29, 0.45);
-            border-color: rgba(248, 113, 113, 0.4);
-            color: #fecaca;
-        }
-
         html[data-theme='dark'] .students-directory .students-empty {
             color: #94a3b8;
         }
@@ -1185,12 +962,421 @@
             border-color: #2563eb;
             color: #fff;
         }
+
+        /* ================================================================
+           Student list table: dense, scannable rows. Colours come from the
+           --be-* tokens in backend_style.css, so dark mode follows them.
+           ================================================================ */
+        .students-directory {
+            --sl-accent: #2563eb;
+            --sl-accent-soft: rgba(37, 99, 235, 0.08);
+            --sl-class-bg: #f1f5f9;
+            --sl-section-bg: #f8fafc;
+        }
+
+        html[data-theme='dark'] .students-directory,
+        html.dark .students-directory {
+            --sl-accent: #60a5fa;
+            --sl-accent-soft: rgba(96, 165, 250, 0.12);
+            --sl-class-bg: #172033;
+            --sl-section-bg: #131c2e;
+        }
+
+        .content-wrapper .students-directory .students-card-body > .students-table-wrap {
+            margin: 0;
+            border: 0;
+            border-top: 1px solid var(--be-border-soft);
+            border-radius: 0;
+        }
+
+        .content-wrapper .students-directory table.students-table {
+            min-width: 980px;
+            font-size: 0.82rem;
+        }
+
+        .content-wrapper .students-directory table.students-table > thead > tr > th {
+            padding: 0.6rem 0.85rem;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .content-wrapper .students-directory table.students-table > tbody > tr > td {
+            padding: 0.7rem 0.85rem;
+            vertical-align: middle;
+        }
+
+        .content-wrapper .students-directory table.students-table > :not(caption) > tr > :first-child {
+            padding-left: 1.25rem;
+        }
+
+        .content-wrapper .students-directory table.students-table > :not(caption) > tr > :last-child {
+            padding-right: 1.25rem;
+        }
+
+        /* Group bands */
+        .content-wrapper .students-directory table.students-table > tbody > tr.students-group-row > td {
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+            background: var(--sl-class-bg);
+            border-bottom: 1px solid var(--be-border-soft);
+            color: var(--be-text-strong);
+        }
+
+        .content-wrapper .students-directory table.students-table > tbody > tr.students-group-row--class > td {
+            box-shadow: inset 3px 0 0 var(--sl-accent);
+            border-top: 1px solid var(--be-border);
+        }
+
+        .content-wrapper .students-directory table.students-table > tbody > tr.students-group-row--class:first-child > td {
+            border-top: 0;
+        }
+
+        .content-wrapper .students-directory table.students-table > tbody > tr.students-group-row--section > td {
+            background: var(--sl-section-bg);
+            padding-left: 2.25rem;
+        }
+
+        .content-wrapper .students-directory table.students-table > tbody > tr.students-group-row:hover {
+            background: transparent;
+        }
+
+        .students-directory .students-group-line {
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
+        }
+
+        .students-directory .students-group-kicker {
+            color: var(--be-text-muted);
+            font-size: 0.66rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .students-directory .students-group-name {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--be-text-strong);
+        }
+
+        .students-directory .students-group-row--section .students-group-name {
+            font-size: 0.84rem;
+        }
+
+        .content-wrapper .students-directory .students-group-meta {
+            margin-left: 0.15rem;
+            color: var(--be-text-muted);
+            font-size: 0.74rem;
+            font-weight: 500;
+        }
+
+        .content-wrapper .students-directory .students-group-meta::before {
+            content: "·";
+            margin-right: 0.5rem;
+        }
+
+        /* Rows */
+        .content-wrapper .students-directory table.students-table .students-serial {
+            width: 48px;
+            color: var(--be-text-faint, var(--be-text-muted));
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .content-wrapper .students-directory table.students-table tr.is-checked-out > td:not(.students-col-actions):not(.student-status-cell) {
+            opacity: 0.62;
+        }
+
+        .content-wrapper .students-directory .student-row-main {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-width: 260px;
+        }
+
+        .content-wrapper .students-directory .student-avatar-link {
+            flex-shrink: 0;
+            line-height: 0;
+        }
+
+        .content-wrapper .students-directory table.students-table .student-avatar {
+            width: 40px;
+            height: 48px;
+            border-radius: 10px;
+            background: var(--sl-accent-soft);
+            color: var(--sl-accent);
+            font-size: 0.95rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 0 1px var(--be-border-soft);
+        }
+
+        .content-wrapper .students-directory table.students-table img.student-avatar {
+            object-fit: cover;
+            object-position: top;
+            padding: 0;
+            background: var(--be-surface-sunken);
+        }
+
+        .students-directory .student-identity {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            column-gap: 0.4rem;
+            row-gap: 0.1rem;
+            min-width: 0;
+        }
+
+        .content-wrapper .students-directory a.student-name {
+            color: var(--be-text-strong) !important;
+            font-size: 0.88rem;
+            font-weight: 700;
+            line-height: 1.25;
+            text-decoration: none;
+        }
+
+        .content-wrapper .students-directory a.student-name:hover {
+            color: var(--sl-accent) !important;
+        }
+
+        .students-directory .student-name-bn {
+            flex-basis: 100%;
+            color: var(--be-text-secondary);
+            font-size: 0.78rem;
+            line-height: 1.3;
+        }
+
+        .students-directory .student-facts {
+            flex-basis: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.15rem 0;
+            margin-top: 0.15rem;
+            color: var(--be-text-muted);
+            font-size: 0.74rem;
+        }
+
+        .students-directory .student-facts > span + span::before {
+            content: "·";
+            margin: 0 0.4rem;
+            color: var(--be-text-faint, var(--be-text-muted));
+        }
+
+        .students-directory .student-cid {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--be-text-secondary);
+        }
+
+        .students-directory .student-cid::before {
+            content: "ID ";
+            font-family: inherit;
+            color: var(--be-text-muted);
+            font-weight: 500;
+        }
+
+        .students-directory .student-blood {
+            color: #dc2626;
+            font-weight: 600;
+        }
+
+        html[data-theme='dark'] .students-directory .student-blood,
+        html.dark .students-directory .student-blood {
+            color: #f87171;
+        }
+
+        .students-directory .student-muted {
+            display: block;
+            color: var(--be-text-muted);
+            font-size: 0.75rem;
+            line-height: 1.4;
+        }
+
+        .students-directory .student-roll {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.3rem;
+            margin-bottom: 0.15rem;
+            color: var(--be-text-strong);
+            font-size: 0.95rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .students-directory .student-roll small {
+            color: var(--be-text-muted);
+            font-size: 0.66rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .content-wrapper .students-directory a.student-phone,
+        .content-wrapper .students-directory a.student-email {
+            display: flex;
+            align-items: baseline;
+            gap: 0.45rem;
+            color: var(--be-text) !important;
+            font-size: 0.8rem;
+            line-height: 1.55;
+            font-variant-numeric: tabular-nums;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .content-wrapper .students-directory a.student-phone:hover,
+        .content-wrapper .students-directory a.student-email:hover {
+            color: var(--sl-accent) !important;
+        }
+
+        .students-directory .student-phone-label {
+            min-width: 3.6rem;
+            color: var(--be-text-muted);
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .content-wrapper .students-directory a.student-email {
+            display: block;
+            max-width: 220px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--be-text-secondary) !important;
+            font-size: 0.75rem;
+        }
+
+        .students-directory .students-col-guardian .student-chip {
+            margin-bottom: 0.2rem;
+        }
+
+        .students-directory .student-guardian-name {
+            display: block;
+            color: var(--be-text);
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .students-directory .student-added {
+            font-size: 0.7rem;
+        }
+
+        /* Chips: soft tints that work on both themes */
+        .content-wrapper .students-directory table.students-table .student-chip {
+            padding: 0.14rem 0.5rem;
+            border: 0;
+            font-size: 0.68rem;
+            font-weight: 700;
+        }
+
+        .content-wrapper .students-directory table.students-table .student-chip--info { background: rgba(79, 70, 229, 0.1); color: #4338ca; }
+        .content-wrapper .students-directory table.students-table .student-chip--success { background: rgba(5, 150, 105, 0.1); color: #047857; }
+        .content-wrapper .students-directory table.students-table .student-chip--warning { background: rgba(234, 88, 12, 0.1); color: #c2410c; }
+
+        html[data-theme='dark'] .content-wrapper .students-directory table.students-table .student-chip--info { background: rgba(129, 140, 248, 0.16); color: #c7d2fe; }
+        html[data-theme='dark'] .content-wrapper .students-directory table.students-table .student-chip--success { background: rgba(52, 211, 153, 0.14); color: #a7f3d0; }
+        html[data-theme='dark'] .content-wrapper .students-directory table.students-table .student-chip--warning { background: rgba(251, 146, 60, 0.15); color: #fed7aa; }
+
+        /* Status */
+        .content-wrapper .students-directory table.students-table .student-status-cell {
+            width: 96px;
+        }
+
+        .students-directory .student-status-form {
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .students-directory .student-status-text {
+            color: var(--be-text-muted);
+            font-size: 0.66rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+        }
+
+        .content-wrapper .students-directory table.students-table .student-switch-track {
+            width: 36px;
+            height: 20px;
+            background: var(--be-border);
+        }
+
+        .content-wrapper .students-directory table.students-table .student-switch-track::after {
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+        }
+
+        .content-wrapper .students-directory table.students-table .student-switch input:checked + .student-switch-track {
+            background: #16a34a;
+        }
+
+        .content-wrapper .students-directory table.students-table .student-switch input:checked + .student-switch-track::after {
+            transform: translateX(16px);
+        }
+
+        .content-wrapper .students-directory table.students-table .student-switch input:focus-visible + .student-switch-track {
+            box-shadow: 0 0 0 3px var(--sl-accent-soft), 0 0 0 1px var(--sl-accent);
+        }
+
+        /* Actions: quiet ghost buttons that colour on hover */
+        .content-wrapper .students-directory table.students-table .students-col-actions {
+            width: 1%;
+            white-space: nowrap;
+        }
+
+        .content-wrapper .students-directory table.students-table > tbody > tr.students-row:hover {
+            background: var(--be-row-hover);
+        }
+
+        /* Footer */
+        .content-wrapper .students-directory .students-footer {
+            padding: 0.85rem 1.25rem 0;
+            border-top: 1px solid var(--be-border-soft);
+            color: var(--be-text-muted);
+            font-size: 0.8rem;
+        }
+
+        .content-wrapper .students-directory .students-card-body {
+            padding-bottom: 0.85rem !important;
+        }
+
+        /* Beat the sitewide dark link colour (admin.css) for list links. */
+        html[data-theme='dark'] .content-wrapper .students-directory a.student-name:not(#_),
+        html[data-theme='dark'] .content-wrapper .students-directory a.student-phone:not(#_) {
+            color: var(--be-text-strong) !important;
+        }
+
+        html[data-theme='dark'] .content-wrapper .students-directory a.student-email:not(#_) {
+            color: var(--be-text-secondary) !important;
+        }
+
+        html[data-theme='dark'] .content-wrapper .students-directory a.student-name:not(#_):hover,
+        html[data-theme='dark'] .content-wrapper .students-directory a.student-phone:not(#_):hover,
+        html[data-theme='dark'] .content-wrapper .students-directory a.student-email:not(#_):hover {
+            color: var(--sl-accent) !important;
+        }
     </style>
 @endsection
 
 @section('contents')
     <div class="students-directory">
         <div class="students-page-shell">
+            <x-page-header :title="__('Student Directory')" :count="$students->total()" :subtitle="__('Browse current student records and manage each profile from one place.')">
+                <button type="button" class="ds-btn ds-btn--secondary ds-btn--icon students-pdf-action" data-toggle="modal" data-target="#studentsPdfModal"
+                    title="{{ __('Download PDF list') }}" aria-label="{{ __('Download PDF list') }}">
+                    <i class="fas fa-file-pdf" aria-hidden="true"></i>
+                </button>
+                <a href="{{ route('students.admission') }}" class="ds-btn ds-btn--primary">
+                    <i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add Student') }}
+                </a>
+            </x-page-header>
+
             @include('pages.students.filter')
             @include('pages.students.table')
         </div>

@@ -95,6 +95,7 @@
     @auth
         <x-confirm-dialog />
         <x-mobile-table-stack />
+        <x-row-actions-assets />
     @endauth
 
     <!-- Bootstrap Datepicker JS -->

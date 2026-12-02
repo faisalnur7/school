@@ -6,8 +6,8 @@
     shared .ds-table--stack styles in admin.css:
       - every cell gets data-label="<its column header>"
       - index columns ("#", "SL", "No") and photo columns are hidden
-      - the "Name" column (or else the first other column) becomes the card title,
-        shown first
+      - the column whose <th> has data-stack-title, else the "Name" column, else the
+        first other column, becomes the card title, shown first
       - an "Action(s)" column becomes the card's button row
 
     Left alone (they keep scrolling sideways):
@@ -47,6 +47,10 @@
     function stack(table) {
         var labels = headers(table);
         var titleCol = -1, c;
+        var heads = table.tHead.rows[0].cells;
+        for (c = 0; c < heads.length && titleCol < 0; c++) {
+            if (heads[c].hasAttribute('data-stack-title')) { titleCol = c; }
+        }
         for (c = 0; c < labels.length && titleCol < 0; c++) {
             if (NAME.test(labels[c]) && !OTHER_LANGUAGE.test(labels[c])) { titleCol = c; }
         }
@@ -87,7 +91,7 @@
     }
 
     function run() {
-        var tables = document.querySelectorAll('.content-wrapper table.table');
+        var tables = document.querySelectorAll('.content-wrapper table.table, .content-wrapper table.ds-table');
         Array.prototype.forEach.call(tables, function (table) {
             if (table.hasAttribute('data-auto-stack')) { unstack(table); }
             if (PHONE.matches && eligible(table) && overflows(table)) { stack(table); }

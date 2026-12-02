@@ -1,17 +1,12 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Generate Payroll" :subtitle="__('Create salary records for a month and review payrolls already generated.')" />
+
     @include('hr._alerts')
 
     {{-- Generate Form --}}
     <div class="card mb-3">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-cog mr-2"></i>Generate Payroll
-                </h4>
-            </div>
-        </div>
         <div class="card-body">
             <form action="{{ route('hr.payroll.preview') }}" method="POST" class="row align-items-end">
                 @csrf

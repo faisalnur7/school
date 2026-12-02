@@ -2,15 +2,13 @@
 
 @section('contents')
 <div class="col-12">
+    <x-page-header :title="'Purchase #' . $purchase->id" :subtitle="__('Items, quantities and payments for this purchase.')">
+        <a href="{{ route('inventory.purchases.index') }}" class="btn btn-secondary btn-sm">
+            <i class="fas fa-list"></i> Back to List
+        </a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header flex justify-between items-center">
-            <h3 class="card-title font-bold text-white">Purchase #{{ $purchase->id }}</h3>
-            <div class="card-tools ml-auto">
-                <a href="{{ route('inventory.purchases.index') }}" class="btn btn-secondary btn-sm">
-                    <i class="fas fa-list"></i> Back to List
-                </a>
-            </div>
-        </div>
         <div class="card-body">
             @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 

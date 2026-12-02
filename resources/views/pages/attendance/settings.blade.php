@@ -2,6 +2,8 @@
 
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Attendance Settings" :subtitle="__('Choose who can take attendance and how it is recorded.')" />
+
     @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show">
         <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
@@ -14,10 +16,6 @@
         <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
     </div>
     @endif
-
-    <h4 class="mb-3 font-weight-bold">
-        <i class="fas fa-cog text-primary mr-2"></i>Attendance Settings
-    </h4>
 
     <div class="card card-outline card-info mb-4">
         <div class="card-header"><h6 class="mb-0 font-weight-bold text-white">Attendance Access</h6></div>
@@ -154,14 +152,10 @@
                             <td>{{ $holiday->title ?? '-' }}</td>
                             <td>{{ $holiday->description ?? '-' }}</td>
                             <td>
-                                <form method="POST" action="{{ route('attendance.settings.holidays.destroy', $holiday) }}"
-                                    data-confirm="{{ __('Delete this holiday?') }}" data-confirm-action="{{ __('Delete holiday') }}" data-confirm-cancel="{{ __('Keep holiday') }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-xs btn-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}">
-                                        <i class="fas fa-trash" aria-hidden="true"></i>
-                                    </button>
-                                </form>
+                                <x-row-actions :label="__('Actions for :name', ['name' => $holiday->title ?? $holiday->date->format('d M Y')])">
+                                            <x-row-actions.item :action="route('attendance.settings.holidays.destroy', $holiday)" method="DELETE" icon="fa-trash" danger
+                                                :confirm="__('Delete this holiday?')" :confirm-action="__('Delete holiday')" :confirm-cancel="__('Keep holiday')">{{ __('Delete') }}</x-row-actions.item>
+                                        </x-row-actions>
                             </td>
                         </tr>
                         @endforeach

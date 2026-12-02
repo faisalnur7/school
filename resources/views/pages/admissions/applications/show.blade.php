@@ -1,121 +1,196 @@
 @extends('layouts.master')
 
 @section('contents')
+{{-- Detail page in the compact style: see docs/design/compact-admin-ui.md --}}
 @php
     $data = $application->applicant_data ?? [];
     $name = $data['full_name_en'] ?? $application->full_name_en ?? '-';
     $image = $application->image ?? ($data['image'] ?? null);
     $imagePath = $image && file_exists(public_path($image)) ? asset($image) : null;
-    $resultClass = $application->result_status === 'passed' ? 'status-passed' : ($application->result_status === 'failed' ? 'status-failed' : 'status-pending');
-    $reviewClass = $application->review_status === 'approved' ? 'status-approved' : ($application->review_status === 'rejected' ? 'status-rejected' : 'status-pending');
+    $field = fn ($key) => ($data[$key] ?? $application->{$key} ?? null) ?: '—';
+    $trimMark = fn ($value) => rtrim(rtrim(number_format((float) $value, 2), '0'), '.');
+
+    $isPaid = $application->payment_status === 'paid';
+    $hasPassed = $application->result_status === 'passed';
+    $isAbsent = $application->admitCard?->attendance_status === 'absent';
+    $hasResult = in_array($application->result_status, ['passed', 'failed'], true);
+    $isConverted = $application->conversion_status === 'converted' && $application->convertedStudent;
+    $selectedDecision = old('decision', $application->review_status);
+    $payment = $application->payment;
+    $paidAmount = $payment ? (float) ($payment->total_amount ?: $payment->amount) : null;
+    $canViewStudents = auth()->user()?->hasAnyPermission(['view_students', 'view_card_add_student']);
+
+    // Progress tracker: each stage is done, the current one, or still to come.
+    $stages = [
+        ['label' => __('Applied'), 'done' => true, 'value' => $application->created_at?->format('d M Y') ?? '—'],
+        ['label' => __('Fee'), 'done' => $isPaid, 'value' => $isPaid ? '৳ ' . number_format($paidAmount ?? 0, 0) . ($payment?->payment_method ? ' · ' . $payment->payment_method : '') : __('Not paid')],
+        ['label' => __('Result'), 'done' => $hasResult, 'blocked' => $hasResult && ! $hasPassed,
+            'value' => $isAbsent ? __('Absent') : ($hasResult ? ($hasPassed ? __('Passed') : __('Failed')) . ($application->total_marks !== null ? ' · ' . $trimMark($application->total_marks) : '') : __('Not entered'))],
+        ['label' => __('Review'), 'done' => $application->review_status === 'approved', 'blocked' => $application->review_status === 'rejected',
+            'value' => ['approved' => __('Approved'), 'rejected' => __('Rejected')][$application->review_status] ?? __('Waiting for decision')],
+        ['label' => __('Enrolment'), 'done' => (bool) $isConverted, 'value' => $isConverted ? __('ID :id', ['id' => $application->convertedStudent->student_cid]) : __('Not started')],
+    ];
+    $currentIndex = collect($stages)->search(fn ($stage) => ! $stage['done']);
+
+    // History: newest first.
+    $events = collect([['when' => $application->created_at, 'text' => __('Application submitted'), 'tone' => '']]);
+    if ($payment?->paid_at) {
+        $events->push(['when' => $payment->paid_at, 'text' => __('Form fee received ৳ :amount', ['amount' => number_format($paidAmount ?? 0, 2)]) . ($payment->payment_reference ? ' · ' . $payment->payment_reference : ''), 'tone' => 'success']);
+    }
+    if ($application->admitCard?->printed_at) {
+        $events->push(['when' => $application->admitCard->printed_at, 'text' => __('Admit card printed'), 'tone' => '']);
+    }
+    foreach ($application->reviews as $review) {
+        $events->push(['when' => $review->reviewed_at, 'text' => __('Review: :decision', ['decision' => __(ucfirst($review->decision))]) . ($review->notes ? ' — ' . $review->notes : ''), 'tone' => ['approved' => 'success', 'rejected' => 'danger'][$review->decision] ?? '']);
+    }
+    $events = $events->filter(fn ($event) => $event['when'])->sortByDesc('when')->values();
 @endphp
 
-<style>
-    .admission-application-page { color: #172033; }
-    .admission-application-page .application-hero { background: linear-gradient(120deg, #10233d 0%, #155e75 62%, #0f766e 100%); border-radius: 16px; color: #fff; overflow: hidden; position: relative; }
-    .admission-application-page .application-hero::after { background: rgba(255,255,255,.08); border-radius: 50%; content: ''; height: 240px; position: absolute; right: -55px; top: -155px; width: 240px; }
-    .admission-application-page .application-hero > * { position: relative; z-index: 1; }
-    .admission-application-page .hero-photo { border: 4px solid rgba(255,255,255,.75); border-radius: 14px; box-shadow: 0 8px 22px rgba(0,0,0,.18); height: 92px; object-fit: cover; width: 74px; }
-    .admission-application-page .hero-avatar { align-items: center; background: rgba(255,255,255,.16); border-radius: 14px; display: inline-flex; font-size: 2rem; font-weight: 800; height: 92px; justify-content: center; width: 74px; }
-    .admission-application-page .application-number { color: #b8f3e8; font-size: .8rem; font-weight: 800; letter-spacing: .08em; }
-    .admission-application-page .status-card, .admission-application-page .details-card { border: 1px solid #e5eaf1; border-radius: 14px; box-shadow: 0 6px 20px rgba(23,32,51,.06); }
-    .admission-application-page .status-label, .admission-application-page .detail-label { color: #8490a3; display: block; font-size: .68rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
-    .admission-application-page .status-value { color: #172033; font-size: 1.1rem; font-weight: 800; margin-top: 6px; }
-    .admission-application-page .status-badge { border-radius: 999px; display: inline-block; font-size: .7rem; font-weight: 700; padding: 5px 9px; }
-    .admission-application-page .status-approved, .admission-application-page .status-paid { background: #dcfce7; color: #166534; }
-    .admission-application-page .status-passed { background: #eef2ff; color: #4338ca; }
-    .admission-application-page .status-failed, .admission-application-page .status-rejected { background: #fee2e2; color: #991b1b; }
-    .admission-application-page .status-pending { background: #f1f5f9; color: #64748b; }
-    .admission-application-page .details-card .card-header { background: #fff; border-bottom: 1px solid #edf1f5; }
-    .admission-application-page .details-card h5 { color: #0f766e; font-weight: 800; }
-    .admission-application-page .detail-item { border-bottom: 1px solid #edf1f5; min-height: 58px; padding: 11px 0; }
-    .admission-application-page .detail-item:last-child { border-bottom: 0; }
-    .admission-application-page .detail-value { color: #26364a; display: block; font-size: .92rem; font-weight: 600; margin-top: 3px; word-break: break-word; }
-    .admission-application-page .review-card { background: #f8fafc; border: 1px solid #dfe7f0; border-radius: 14px; }
-    .admission-application-page .review-card .form-control { border-color: #d9e1eb; border-radius: 9px; min-height: 42px; }
-    .admission-application-page .history-item { border-left: 3px solid #0f766e; padding-left: 12px; }
-    .admission-application-page .history-item + .history-item { margin-top: 14px; }
-</style>
-
-<div class="container-fluid py-3 admission-application-page">
+<div class="container-fluid py-3">
     @include('pages.admissions.partials.alerts')
-    <div class="application-hero d-flex flex-wrap align-items-center justify-content-between mb-3 p-4">
-        <div class="d-flex align-items-center">
-            @if($imagePath)<img src="{{ $imagePath }}" alt="{{ $name }}" class="hero-photo mr-3">@else<span class="hero-avatar mr-3">{{ strtoupper(substr($name, 0, 1)) }}</span>@endif
-            <div><span class="application-number">APPLICATION {{ $application->application_number }}</span><h2 class="mb-1 mt-1 text-white">{{ $name }}</h2><p class="mb-0" style="opacity:.78;">{{ $application->exam?->name ?? 'Admission exam' }} · {{ $application->schoolClass?->name_en ?? 'Class not assigned' }}</p></div>
+
+    <div class="ds-crumb" style="margin-bottom: 6px;"><a href="{{ route('admissions.hub') }}">{{ __('Admissions') }}</a> / <a href="{{ route('admissions.applications') }}">{{ __('Applications') }}</a> / {{ $application->application_number }}</div>
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div style="display:flex;align-items:center;gap:var(--sp-3)">
+            <span class="ds-avatar" style="width:48px;height:56px;flex-basis:48px;font-size:20px;border-radius:8px">@if($imagePath)<img src="{{ $imagePath }}" alt="">@else{{ strtoupper(substr($name, 0, 1)) }}@endif</span>
+            <div>
+                <h1 class="ds-page-header__title">{{ $name }}</h1>
+                <p class="ds-page-header__subtitle" style="margin-top:2px">{{ collect([$application->application_number, $application->schoolClass?->name_en, $application->exam?->name])->filter()->implode(' · ') }}</p>
+            </div>
         </div>
-        <div class="mt-3 mt-md-0"><a href="{{ route('admissions.applications.download', $application) }}" class="btn btn-light mr-1"><i class="fas fa-file-pdf mr-1"></i> Application PDF</a><a href="{{ route('admissions.applications') }}" class="btn btn-outline-light"><i class="fas fa-arrow-left mr-1"></i> Back</a></div>
-    </div>
-
-    <div class="row mb-3">
-        <div class="col-sm-6 col-xl-3 mb-3 mb-xl-0"><div class="card status-card h-100"><div class="card-body"><span class="status-label">Payment</span><div class="status-value"><span class="status-badge {{ $application->payment_status === 'paid' ? 'status-paid' : 'status-pending' }}">{{ ucfirst(str_replace('_', ' ', $application->payment_status)) }}</span></div><small class="text-muted">{{ $application->payment?->amount !== null ? '৳ ' . number_format((float) $application->payment->amount, 2) : 'No payment entry' }}</small></div></div></div>
-        <div class="col-sm-6 col-xl-3 mb-3 mb-xl-0"><div class="card status-card h-100"><div class="card-body"><span class="status-label">Exam result</span><div class="status-value"><span class="status-badge {{ $resultClass }}">{{ ucfirst(str_replace('_', ' ', $application->result_status)) }}</span></div><small class="text-muted">{{ $application->total_marks !== null ? number_format((float) $application->total_marks, 0) . ' / ' . number_format((float) $application->pass_mark_snapshot, 0) : 'Marks not entered' }}</small></div></div></div>
-        <div class="col-sm-6 col-xl-3 mb-3 mb-sm-0"><div class="card status-card h-100"><div class="card-body"><span class="status-label">Review decision</span><div class="status-value"><span class="status-badge {{ $reviewClass }}">{{ ucfirst($application->review_status) }}</span></div><small class="text-muted">{{ $application->reviews->count() }} review entr{{ $application->reviews->count() === 1 ? 'y' : 'ies' }}</small></div></div></div>
-        <div class="col-sm-6 col-xl-3"><div class="card status-card h-100"><div class="card-body"><span class="status-label">Admission status</span><div class="status-value"><span class="status-badge {{ $application->conversion_status === 'converted' ? 'status-approved' : 'status-pending' }}">{{ ucfirst(str_replace('_', ' ', $application->conversion_status)) }}</span></div><small class="text-muted">{{ $application->convertedStudent?->student_cid ? 'Student ID: ' . $application->convertedStudent->student_cid : 'Not converted yet' }}</small></div></div></div>
-    </div>
-
-    @if($application->conversion_status === 'converted' && $application->convertedStudent)
-        <div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center mb-3"><span><strong>Admission converted successfully.</strong> New Student ID: <strong>{{ $application->convertedStudent->student_cid }}</strong></span><a href="{{ route('students.show', $application->convertedStudent->id) }}" class="btn btn-sm btn-success mt-2 mt-md-0">View Student</a></div>
-    @endif
-
-    <div class="row">
-        <div class="col-lg-8">
-            <div class="card details-card mb-3"><div class="card-header"><h5 class="mb-0">Applicant information</h5></div><div class="card-body"><div class="row">
-                @foreach([['Full name', $name], ['Name in Bangla', $data['full_name_bn'] ?? $application->full_name_bn ?? '-'], ['Date of birth', $data['date_of_birth'] ?? $application->date_of_birth ?? '-'], ['Gender', $application->gender == 1 ? 'Male' : 'Female'], ['Religion', \App\Models\Student::RELIGIONS[(int) ($application->religion ?? 0)] ?? '-'], ['Blood group', \App\Models\Student::BLOOD_GROUPS[(int) ($application->blood_group ?? 0)] ?? '-'], ['Birth certificate', $data['birth_certificate_number'] ?? $application->birth_certificate_number ?? '-'], ['Previous school', $data['previous_school'] ?? $application->previous_school ?? '-']] as [$label, $value])<div class="col-md-6"><div class="detail-item"><span class="detail-label">{{ $label }}</span><span class="detail-value">{{ $value }}</span></div></div>@endforeach
-            </div></div></div>
-
-            <div class="card details-card mb-3"><div class="card-header"><h5 class="mb-0">Parents and contact</h5></div><div class="card-body"><div class="row">
-                @foreach([['Father', $data['father_name'] ?? $application->father_name ?? '-'], ['Father phone', $data['father_phone'] ?? $application->father_phone ?? '-'], ['Father email', $data['father_email'] ?? $application->father_email ?? '-'], ['Mother', $data['mother_name'] ?? $application->mother_name ?? '-'], ['Mother phone', $data['mother_phone'] ?? $application->mother_phone ?? '-'], ['Mother email', $data['mother_email'] ?? $application->mother_email ?? '-']] as [$label, $value])<div class="col-md-6"><div class="detail-item"><span class="detail-label">{{ $label }}</span><span class="detail-value">{{ $value }}</span></div></div>@endforeach
-            </div></div></div>
-
-            <div class="card details-card mb-3"><div class="card-header"><h5 class="mb-0">Address</h5></div><div class="card-body"><div class="row"><div class="col-md-6"><div class="detail-item"><span class="detail-label">Present address</span><span class="detail-value">{{ $data['present_address'] ?? $application->present_address ?? '-' }}</span></div></div><div class="col-md-6"><div class="detail-item"><span class="detail-label">Permanent address</span><span class="detail-value">{{ $data['permanent_address'] ?? $application->permanent_address ?? '-' }}</span></div></div></div></div></div>
+        <div class="ds-page-header__actions">
+            <a href="{{ route('admissions.applications.download', $application) }}" class="ds-btn ds-btn--secondary ds-btn--sm"><i class="fas fa-file-pdf" aria-hidden="true"></i>{{ __('Application PDF') }}</a>
+            @if($isPaid)
+                <a href="{{ route('admissions.applications.admit-card', $application) }}" class="ds-btn ds-btn--secondary ds-btn--sm"><i class="fas fa-id-card" aria-hidden="true"></i>{{ __('Admit card') }}</a>
+            @else
+                <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-toggle="modal" data-target="#paymentModal{{ $application->id }}"><i class="fas fa-money-bill-wave" aria-hidden="true"></i>{{ __('Collect fee (৳:fee)', ['fee' => number_format((float) $application->exam?->form_fee, 0)]) }}</button>
+            @endif
+            @if($isConverted && $canViewStudents)
+                <a href="{{ route('students.show', $application->convertedStudent->id) }}" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fas fa-user-graduate" aria-hidden="true"></i>{{ __('Student profile') }}</a>
+            @endif
         </div>
+    </header>
 
-        <div class="col-lg-4">
+    <div class="ds-card ds-steps">
+        @foreach($stages as $index => $stage)
             @php
-                $isPaid = $application->payment_status === 'paid';
-                $hasPassed = $application->result_status === 'passed';
-                $selectedDecision = old('decision', $application->review_status);
+                $state = ($stage['blocked'] ?? false) ? 'blocked' : ($stage['done'] ? 'done' : ($index === $currentIndex ? 'current' : 'todo'));
             @endphp
-            <div class="card review-card mb-3">
-                <div class="card-body">
-                    <h5 class="mb-1">Review application</h5>
-                    <p class="small text-muted">Update the decision and keep an internal note for the admission team.</p>
-                    <form method="POST" action="{{ route('admissions.applications.review', $application) }}">
+            <div class="ds-step ds-step--{{ $state }}">
+                <span class="ds-step__dot" aria-hidden="true">@if($state === 'done')<i class="fas fa-check"></i>@elseif($state === 'blocked')<i class="fas fa-times"></i>@else{{ $index + 1 }}@endif</span>
+                <span><span class="ds-step__label">{{ $stage['label'] }}</span><span class="ds-step__value">{{ $stage['value'] }}</span></span>
+            </div>
+        @endforeach
+    </div>
+
+    <div class="ds-split">
+        <div class="ds-card ds-split__main">
+            <div class="ds-section">
+                <h2 class="ds-section__title">{{ __('Applicant') }}</h2>
+                <dl class="ds-dl">
+                    <div><dt>{{ __('Name (English)') }}</dt><dd>{{ $name }}</dd></div>
+                    <div><dt>{{ __('Name (Bangla)') }}</dt><dd>{{ $field('full_name_bn') }}</dd></div>
+                    <div><dt>{{ __('Date of birth') }}</dt><dd>{{ $field('date_of_birth') }}</dd></div>
+                    <div><dt>{{ __('Gender') }}</dt><dd>{{ \App\Models\Student::GENDERS[(int) ($data['gender'] ?? $application->gender)] ?? '—' }}</dd></div>
+                    <div><dt>{{ __('Religion') }}</dt><dd>{{ \App\Models\Student::RELIGIONS[(int) ($data['religion'] ?? $application->religion)] ?? '—' }}</dd></div>
+                    <div><dt>{{ __('Blood group') }}</dt><dd>{{ \App\Models\Student::BLOOD_GROUPS[(int) ($data['blood_group'] ?? $application->blood_group)] ?? '—' }}</dd></div>
+                    <div><dt>{{ __('Birth certificate no.') }}</dt><dd>{{ $field('birth_certificate_number') }}</dd></div>
+                    <div><dt>{{ __('Previous school') }}</dt><dd>{{ $field('previous_school') }}</dd></div>
+                </dl>
+            </div>
+            <div class="ds-section">
+                <h2 class="ds-section__title">{{ __('Parents & contact') }}</h2>
+                <dl class="ds-dl">
+                    <div><dt>{{ __('Father') }}</dt><dd>{{ $field('father_name') }}</dd></div>
+                    <div><dt>{{ __("Father's mobile") }}</dt><dd>{{ $field('father_phone') }}</dd></div>
+                    <div><dt>{{ __("Father's email") }}</dt><dd>{{ $field('father_email') }}</dd></div>
+                    <div><dt>{{ __('Mother') }}</dt><dd>{{ $field('mother_name') }}</dd></div>
+                    <div><dt>{{ __("Mother's mobile") }}</dt><dd>{{ $field('mother_phone') }}</dd></div>
+                    <div><dt>{{ __("Mother's email") }}</dt><dd>{{ $field('mother_email') }}</dd></div>
+                    @if(($data['guardian_name'] ?? $application->guardian_name))
+                        <div><dt>{{ __('Guardian') }}</dt><dd>{{ $field('guardian_name') }}</dd></div>
+                        <div><dt>{{ __("Guardian's mobile") }}</dt><dd>{{ $field('guardian_phone') }}</dd></div>
+                    @endif
+                </dl>
+            </div>
+            <div class="ds-section">
+                <h2 class="ds-section__title">{{ __('Address') }}</h2>
+                <dl class="ds-dl" style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));">
+                    <div><dt>{{ __('Present') }}</dt><dd>{{ $field('present_address') }}</dd></div>
+                    <div><dt>{{ __('Permanent') }}</dt><dd>{{ $field('permanent_address') }}</dd></div>
+                </dl>
+            </div>
+        </div>
+
+        <div class="ds-split__side">
+            @if($application->review_status === 'approved' && ! $isConverted)
+                <div class="ds-card" style="border-color: var(--c-primary);">
+                    <div class="ds-card__header"><h2 class="ds-card__title">{{ __('Ready to enrol') }}</h2></div>
+                    <form method="POST" action="{{ route('admissions.applications.convert', $application) }}" class="ds-section">
                         @csrf
-                        <div class="form-group">
-                            <label for="decision">Decision</label>
-                            <select id="decision" name="decision" class="form-control">
-                                <option value="pending" @selected($selectedDecision === 'pending')>Pending</option>
-                                <option value="approved" @selected($selectedDecision === 'approved') @disabled(! $isPaid)>Approve{{ $isPaid ? '' : ' (payment not received)' }}</option>
-                                <option value="rejected" @selected($selectedDecision === 'rejected')>Reject</option>
+                        <div class="ds-field mb-2">
+                            <label class="ds-field__label" for="admissionSection">{{ __('Section') }} <b>*</b></label>
+                            <select id="admissionSection" name="section_id" class="ds-input" required>
+                                <option value="">{{ __('Select section') }}</option>
+                                @foreach($sections as $section)
+                                    <option value="{{ $section->id }}">{{ $section->name_en }}</option>
+                                @endforeach
                             </select>
-                            @unless ($isPaid)
-                                <small class="form-text text-danger"><i class="fas fa-lock mr-1"></i>Payment not received. Collect the form fee before approving.</small>
-                                <button type="button" class="btn btn-success btn-sm mt-2" data-toggle="modal" data-target="#paymentModal{{ $application->id }}">
-                                    <i class="fas fa-money-bill-wave mr-1" aria-hidden="true"></i>Collect form fee (৳{{ number_format((float) $application->exam?->form_fee, 0) }})
-                                </button>
-                            @endunless
+                            @if($sections->isEmpty())<span class="ds-sub" style="color:var(--c-danger)">{{ __('No section is set up for this class yet.') }}</span>@endif
                         </div>
-                        @if ($isPaid && ! $hasPassed)
-                            <div class="alert alert-warning small py-2 mb-3">
-                                <i class="fas fa-exclamation-triangle mr-1"></i>This applicant did not pass. Write the reason in Admin notes to approve.
-                            </div>
-                        @endif
-                        <div class="form-group">
-                            <label for="notes">Admin notes</label>
-                            <textarea id="notes" name="notes" class="form-control @error('notes') is-invalid @enderror" rows="3">{{ old('notes', $application->admin_notes) }}</textarea>
-                        </div>
-                        <button class="btn btn-primary btn-block"><i class="fas fa-save mr-1"></i> Save decision</button>
+                        <button class="ds-btn ds-btn--primary" style="width:100%" @disabled($sections->isEmpty())><i class="fas fa-user-plus" aria-hidden="true"></i>{{ __('Enrol as student') }}</button>
+                        <span class="ds-sub mt-2">{{ __('Creates the student record, Student ID, roll number and fees.') }}</span>
                     </form>
                 </div>
+            @endif
+
+            <div class="ds-card">
+                <div class="ds-card__header">
+                    <h2 class="ds-card__title">{{ __('Review') }}</h2>
+                    <span class="ds-tag {{ ['approved' => 'ds-tag--success', 'rejected' => 'ds-tag--danger'][$application->review_status] ?? '' }}" style="margin:0">{{ $application->review_status === 'pending' ? __('Pending') : __(ucfirst($application->review_status)) }}</span>
+                </div>
+                <form method="POST" action="{{ route('admissions.applications.review', $application) }}" class="ds-section">
+                    @csrf
+                    <fieldset class="ds-field mb-2">
+                        <legend class="ds-field__label" style="font-size:var(--fs-xs)">{{ __('Decision') }}</legend>
+                        <div class="ds-seg">
+                            <input type="radio" id="decisionApproved" name="decision" value="approved" @checked($selectedDecision === 'approved') @disabled(! $isPaid)>
+                            <label for="decisionApproved">{{ __('Approve') }}</label>
+                            <input type="radio" id="decisionRejected" name="decision" value="rejected" @checked($selectedDecision === 'rejected')>
+                            <label for="decisionRejected">{{ __('Reject') }}</label>
+                            <input type="radio" id="decisionPending" name="decision" value="pending" @checked($selectedDecision === 'pending' || ! in_array($selectedDecision, ['approved', 'rejected'], true))>
+                            <label for="decisionPending">{{ __('Pending') }}</label>
+                        </div>
+                        @unless($isPaid)
+                            <span class="ds-sub" style="color:var(--c-danger)"><i class="fas fa-lock" aria-hidden="true"></i> {{ __('Collect the form fee before approving.') }}</span>
+                        @endunless
+                    </fieldset>
+                    @if($isPaid && ! $hasPassed)
+                        <div class="alert alert-warning small py-2 mb-2">{{ __('This applicant did not pass. Write the reason in the note to approve.') }}</div>
+                    @endif
+                    <div class="ds-field mb-2">
+                        <label class="ds-field__label" for="notes">{{ __('Admin note') }}</label>
+                        <textarea id="notes" name="notes" rows="3" class="ds-input @error('notes') is-invalid @enderror" style="width:100%;min-height:72px;padding:var(--sp-2) var(--sp-3)">{{ old('notes', $application->admin_notes) }}</textarea>
+                        @error('notes')<span class="ds-sub" style="color:var(--c-danger)">{{ $message }}</span>@enderror
+                    </div>
+                    <button class="ds-btn ds-btn--primary" style="width:100%"><i class="fas fa-save" aria-hidden="true"></i>{{ __('Save decision') }}</button>
+                </form>
             </div>
-            @if($application->review_status === 'approved' && $application->conversion_status !== 'converted')<div class="card border-success mb-3"><div class="card-body"><h5 class="text-success">Ready for admission</h5><p class="small text-muted">Select the section where this student will be admitted.</p><form method="POST" action="{{ route('admissions.applications.convert', $application) }}">@csrf<div class="form-group"><label for="admissionSection">Admission section</label><select id="admissionSection" name="section_id" class="form-control" required><option value="">Select section</option>@foreach($sections as $section)<option value="{{ $section->id }}">{{ $section->name_en }}</option>@endforeach</select>@if($sections->isEmpty())<small class="text-danger">No section is configured for this class.</small>@endif</div><button class="btn btn-success btn-block" @disabled($sections->isEmpty())><i class="fas fa-user-plus mr-1"></i> Proceed to Admission</button></form></div></div>@endif
-            @if($application->reviews->isNotEmpty())<div class="card details-card"><div class="card-header"><h5 class="mb-0">Review history</h5></div><div class="card-body">@foreach($application->reviews->sortByDesc('reviewed_at') as $review)<div class="history-item"><strong>{{ ucfirst($review->decision) }}</strong><small class="d-block text-muted">{{ $review->reviewed_at?->format('d M Y, h:i A') ?? '-' }}</small>@if($review->notes)<span class="small text-muted">{{ $review->notes }}</span>@endif</div>@endforeach</div></div>@endif
+
+            <div class="ds-card">
+                <div class="ds-card__header"><h2 class="ds-card__title">{{ __('History') }}</h2></div>
+                <div class="ds-timeline">
+                    @foreach($events as $event)
+                        <div class="ds-timeline__item {{ $event['tone'] ? 'ds-timeline__item--' . $event['tone'] : '' }}">
+                            <div>{{ $event['text'] }}<span class="ds-sub">{{ $event['when']->format('d M Y, h:i A') }}</span></div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
         </div>
     </div>
 </div>
-@unless ($isPaid)
+@unless($isPaid)
     @include('pages.admissions.applications._payment-modal', ['application' => $application])
 @endunless
 @endsection

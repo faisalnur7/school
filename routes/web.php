@@ -121,6 +121,12 @@ use App\Http\Controllers\Website\PublicWebsiteController;
 // Public admission entry points intentionally live outside the authenticated admin group.
 Route::get('/admission', [AdmissionController::class, 'publicForm'])->name('public.admission.form');
 Route::post('/admission/applications', [AdmissionController::class, 'publicStore'])->name('public.admission.store');
+// Address lookups for the public admission form (the staff versions need a login).
+Route::middleware('throttle:120,1')->prefix('admission/locations')->group(function () {
+    Route::get('/districts', [CommonController::class, 'load_districts'])->name('public.admission.districts');
+    Route::get('/police-stations', [CommonController::class, 'load_police_stations'])->name('public.admission.police-stations');
+    Route::get('/post-offices', [CommonController::class, 'load_post_offices'])->name('public.admission.post-offices');
+});
 Route::get('/admission/preview/{token}', [AdmissionController::class, 'publicPreview'])->name('public.admission.preview');
 Route::post('/admission/preview/{token}/confirm', [AdmissionController::class, 'publicConfirm'])->name('public.admission.confirm');
 Route::get('/admission/confirmation', [AdmissionController::class, 'publicConfirmation'])->name('public.admission.confirmation');
@@ -289,6 +295,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::middleware('permission:review_admission_applications')->post('/admissions/applications/{application}/review', [AdmissionController::class, 'review'])->name('admissions.applications.review');
     Route::middleware('permission:review_admission_applications')->post('/admissions/applications/bulk-review', [AdmissionController::class, 'bulkReview'])->name('admissions.applications.bulk-review');
     Route::middleware('permission:view_admission_applications')->get('/admissions/applications/{application}/download', [AdmissionController::class, 'applicationPdf'])->name('admissions.applications.download');
+    Route::middleware('permission:view_admission_applications,manage_admission_admit_cards')->get('/admissions/admit-cards/pdf', [AdmissionController::class, 'admitCardsPdf'])->name('admissions.admit-cards.pdf');
     Route::middleware('permission:view_admission_applications,manage_admission_admit_cards')->get('/admissions/applications/{application}/admit-card', [AdmissionController::class, 'admitCardPdf'])->name('admissions.applications.admit-card');
     Route::middleware('permission:proceed_admission')->post('/admissions/applications/{application}/convert', [AdmissionController::class, 'convert'])->name('admissions.applications.convert');
     Route::middleware('permission:manage_admission_admit_cards')->post('/admissions/applications/{application}/admit-card', [AdmissionController::class, 'generateAdmitCard'])->name('admissions.admit-cards.generate');
@@ -451,6 +458,7 @@ Route::group(['middleware' => ['auth']], function () {
         Route::get('/pdf', [RoutineController::class, 'pdf'])->name('routines.pdf');
         Route::post('/playground/save', [RoutineController::class, 'savePlayground'])->middleware('permission:edit_routines')->name('routines.playground.save');
         Route::post('/teacherwise-playground/save', [RoutineController::class, 'saveTeacherwisePlayground'])->middleware('permission:edit_routines')->name('routines.teacherwise-playground.save');
+        Route::post('/teacherwise-playground/teachers', [RoutineController::class, 'saveTeacherVisibility'])->middleware('permission:edit_routines')->name('routines.teacherwise-playground.teachers');
         Route::get('/{id}', [RoutineController::class, 'show'])->whereNumber('id')->name('routines.show');
     });
 

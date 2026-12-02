@@ -1,6 +1,8 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Account Groups" :subtitle="__('Group ledger accounts so reports roll up under the right headings.')" />
+
     <div class="row">
         {{-- Create Form --}}
         <div class="col-md-4">
@@ -44,12 +46,11 @@
                                 <td>{{ $loop->iteration }}</td>
                                 <td>{{ $g->name }}</td>
                                 <td>{{ $g->parent?->name ?? '—' }}</td>
-                                <td style="display:flex;gap:5px; justify-content: center; align-items: center;">
-                                    <button class="btn btn-sm btn-dark p-2" data-toggle="modal" data-target="#editGroup{{ $g->id }}" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}"><i class="fas fa-edit" aria-hidden="true"></i></button>
-                                    <form action="{{ route('account-groups.destroy', $g->id) }}" class="m-0" method="POST" data-confirm="{{ __('Delete this record?') }}" data-confirm-action="{{ __('Delete') }}" data-confirm-cancel="{{ __('Keep it') }}">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-sm btn-danger py-2" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                                    </form>
+                                <td class="text-center">
+                                    <x-row-actions :label="__('Actions for :name', ['name' => $g->name])">
+                                        <x-row-actions.item icon="fa-pen" data-toggle="modal" data-target="#editGroup{{ $g->id }}">{{ __('Edit') }}</x-row-actions.item>
+                                        <x-row-actions.item action="{{ route('account-groups.destroy', $g->id) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this record?') }}" confirm-action="{{ __('Delete') }}" confirm-cancel="{{ __('Keep it') }}">{{ __('Delete') }}</x-row-actions.item>
+                                    </x-row-actions>
                                 </td>
                             </tr>
                             {{-- Edit Modal --}}

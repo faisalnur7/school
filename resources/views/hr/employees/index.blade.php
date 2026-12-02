@@ -1,17 +1,13 @@
 @extends('layouts.master')
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Employees" :subtitle="__('Staff records with department, designation and employment status.')">
+        <a href="{{ route('hr.employees.create') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-plus mr-1"></i> Add Employee
+        </a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-users mr-2"></i>Employees
-                </h4>
-                <a href="{{ route('hr.employees.create') }}" class="btn btn-light btn-sm">
-                    <i class="fas fa-plus mr-1"></i> Add Employee
-                </a>
-            </div>
-        </div>
         <div class="card-body">
             @include('hr._alerts')
             <form method="GET" class="mb-3">
@@ -64,12 +60,12 @@
                             <td data-label="{{ __('Department') }}" class="ds-hide-sm">{{ $emp->department?->name ?? '—' }}</td>
                             <td data-label="{{ __('Status') }}"><span class="badge badge-{{ $emp->status === 'active' ? 'success' : 'secondary' }}">{{ ucfirst($emp->status) }}</span></td>
                             <td class="text-center employee-actions ds-stack-actions">
-                                <a href="{{ route('hr.employees.show', $emp) }}" class="employee-action-btn employee-action-view" title="View" aria-label="View"><i class="fas fa-eye" aria-hidden="true"></i></a>
-                                <a href="{{ route('hr.employees.edit', $emp) }}" class="employee-action-btn employee-action-edit" title="Edit" aria-label="Edit"><i class="fas fa-edit" aria-hidden="true"></i></a>
-                                <form action="{{ route('hr.employees.destroy', $emp) }}" method="POST" class="employee-action-form" data-confirm="{{ __('Delete or deactivate :name?', ['name' => $emp->name]) }}" data-confirm-action="{{ __('Delete employee') }}" data-confirm-cancel="{{ __('Keep employee') }}">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="employee-action-btn employee-action-delete" title="Delete" aria-label="Delete"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                                </form>
+                                <x-row-actions :label="__('Actions for :name', ['name' => $emp->name])">
+                                    <x-row-actions.item :href="route('hr.employees.show', $emp)" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
+                                    <x-row-actions.item :href="route('hr.employees.edit', $emp)" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                    <x-row-actions.item :action="route('hr.employees.destroy', $emp)" method="DELETE" icon="fa-trash" danger
+                                        :confirm="__('Delete or deactivate :name?', ['name' => $emp->name])" :confirm-action="__('Delete employee')" :confirm-cancel="__('Keep employee')">{{ __('Delete') }}</x-row-actions.item>
+                                </x-row-actions>
                             </td>
                         </tr>
                         @empty
@@ -87,35 +83,6 @@
 @section('styles')
     <style>
         .employee-actions { white-space: nowrap; }
-        .employee-action-btn {
-            width: 2.15rem;
-            height: 2.15rem;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0;
-            margin: 0 0 0 .2rem;
-            border: 0;
-            border-radius: .55rem;
-            color: #fff !important;
-            font-size: .85rem;
-            line-height: 1;
-            text-decoration: none;
-            box-shadow: none;
-            transition: transform .15s ease, background-color .15s ease;
-        }
 
-        .employee-action-form { display: inline-block; margin: 0; }
-        .employee-action-view { background: #0f9fb3 !important; }
-        .employee-action-edit { background: #334155 !important; border: 1px solid #475569; }
-        .employee-action-delete { background: transparent !important; color: #dc2626 !important; border: 1px solid #fca5a5; margin-left: .5rem; }
-        .employee-action-btn:hover,
-        .employee-action-btn:focus { transform: translateY(-1px); }
-        .employee-action-view:hover,
-        .employee-action-view:focus { background: #0b8294 !important; }
-        .employee-action-edit:hover,
-        .employee-action-edit:focus { background: #1e293b !important; }
-        .employee-action-delete:hover,
-        .employee-action-delete:focus { background: #fef2f2 !important; }
     </style>
 @endsection

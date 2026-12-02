@@ -1,225 +1,280 @@
 @extends('layouts.master')
 
 @section('contents')
-<style>
-    .admission-results-page { color: #172033; }
-    .admission-results-page .results-hero { background: linear-gradient(120deg, #10233d, #155e75 65%, #0f766e); border-radius: 16px; color: #fff; overflow: hidden; position: relative; }
-    .admission-results-page .results-hero::after { background: rgba(255,255,255,.08); border-radius: 50%; content: ''; height: 230px; position: absolute; right: -45px; top: -145px; width: 230px; }
-    .admission-results-page .results-hero > * { position: relative; z-index: 1; }
-    .admission-results-page .summary-card, .admission-results-page .filter-card, .admission-results-page .results-card { border: 0; border-radius: 14px; box-shadow: 0 6px 20px rgba(23,32,51,.07); }
-    .admission-results-page .summary-label, .admission-results-page .filter-card label { color: #718096; font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-    .admission-results-page .summary-value { color: #172033; font-size: 1.55rem; font-weight: 800; line-height: 1.1; }
-    .admission-results-page .filter-card .form-control { border-color: #d9e1eb; border-radius: 9px; min-height: 42px; }
-    .admission-results-page .results-card { border: 1px solid #e5eaf1; overflow: hidden; }
-    .admission-results-page .results-card .table thead th { background: #f7f9fc; border-bottom: 1px solid #e5eaf1; color: #667085; font-size: .7rem; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
-    .admission-results-page .results-card .table tbody td { border-top: 1px solid #edf1f5; padding: 14px 12px; vertical-align: middle; }
-    .admission-results-page .rank { align-items: center; background: #e8f5f3; border-radius: 9px; color: #0f766e; display: inline-flex; font-weight: 800; height: 30px; justify-content: center; min-width: 30px; }
-    .admission-results-page .application-number { color: #0f6170; font-size: .75rem; font-weight: 700; }
-    .admission-results-page .status-badge { border-radius: 999px; font-size: .7rem; font-weight: 700; padding: 5px 9px; }
-    .admission-results-page .status-passed { background: #dcfce7; color: #166534; }
-    .admission-results-page .status-failed { background: #fee2e2; color: #991b1b; }
-    .admission-results-page .bulk-review-bar { background: #f8fafc; border-bottom: 1px solid #e5eaf1; padding: 12px 16px; }
-    .admission-results-page .bulk-review-bar .selected-count { color: #667085; font-size: .8rem; font-weight: 700; }
-    .admission-results-page .select-result { height: 18px; width: 18px; }
-    .admission-results-page .bulk-review-action[data-decision="pending"],
-    .admission-results-page .bulk-review-action[data-decision="pending"]:disabled { background: #eef2f7; border-color: #aeb9c7; color: #475569 !important; opacity: .9; }
-    .admission-results-page .column-menu { min-width: 210px; padding: 10px; }
-    .admission-results-page .column-menu .custom-control-label { color: #344054; font-size: .8rem; font-weight: 600; }
-
-    html[data-theme='dark'] .admission-results-page .filter-card,
-    html.dark .admission-results-page .filter-card,
-    html[data-theme='dark'] .admission-results-page .filter-card .card-body,
-    html.dark .admission-results-page .filter-card .card-body,
-    html[data-theme='dark'] .admission-results-page .results-card,
-    html.dark .admission-results-page .results-card {
-        background: #111827 !important;
-        border-color: #334155 !important;
-        color: #e2e8f0 !important;
-    }
-    html[data-theme='dark'] .admission-results-page .filter-card form,
-    html.dark .admission-results-page .filter-card form {
-        background: #0f172a !important;
-        border-color: #334155 !important;
-    }
-    html[data-theme='dark'] .admission-results-page .filter-card label,
-    html.dark .admission-results-page .filter-card label,
-    html[data-theme='dark'] .admission-results-page .filter-card h5,
-    html.dark .admission-results-page .filter-card h5,
-    html[data-theme='dark'] .admission-results-page .filter-card .text-muted,
-    html.dark .admission-results-page .filter-card .text-muted {
-        color: #cbd5e1 !important;
-    }
-    html[data-theme='dark'] .admission-results-page .filter-card .form-control,
-    html.dark .admission-results-page .filter-card .form-control {
-        background: #0f172a !important;
-        border-color: #475569 !important;
-        color: #f8fafc !important;
-    }
-    html[data-theme='dark'] .admission-results-page .bulk-review-bar,
-    html.dark .admission-results-page .bulk-review-bar {
-        background: #0f172a !important;
-        border-color: #334155 !important;
-    }
-    html[data-theme='dark'] .admission-results-page .bulk-review-bar .selected-count,
-    html.dark .admission-results-page .bulk-review-bar .selected-count {
-        color: #cbd5e1 !important;
-    }
-</style>
-
+{{-- Compact list page: see docs/design/compact-admin-ui.md --}}
 @php
-    $passedCount = $applications->where('result_status', 'passed')->count();
-    $failedCount = $applications->where('result_status', 'failed')->count();
-    $averageMarks = $applications->avg('total_marks');
+    $hasFilters = $search !== '' || $classId || $sessionId || $examId || $review !== '';
     $pdfQuery = request()->query();
     $pdfQuery['columns'] = $selectedColumns;
+    $trimMark = fn ($value) => rtrim(rtrim(number_format((float) $value, 2), '0'), '.');
+    $show = fn ($column) => in_array($column, $selectedColumns, true);
+    $tabs = [
+        '' => [__('All'), $stats['all']],
+        'passed' => [__('Passed'), $stats['passed']],
+        'failed' => [__('Failed'), $stats['failed']],
+    ];
+    $reviewTags = ['approved' => 'ds-tag--success', 'rejected' => 'ds-tag--danger', 'pending' => ''];
 @endphp
 
-<div class="container-fluid py-3 admission-results-page">
+<div class="container-fluid py-3">
     @include('pages.admissions.partials.alerts')
-    <div class="results-hero d-flex flex-wrap justify-content-between align-items-center mb-3 p-4">
+
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
         <div>
-            <div class="small font-weight-bold text-uppercase" style="letter-spacing:.14em;opacity:.72;">Admission management</div>
-            <h2 class="mb-1 mt-1 text-white">Merit and results</h2>
-            <p class="mb-0" style="opacity:.78;">Review ranked applicants and make decisions for passed or failed students.</p>
+            <div class="ds-crumb"><a href="{{ route('admissions.hub') }}">{{ __('Admissions') }}</a> / {{ __('Merit & results') }}</div>
+            <h1 class="ds-page-header__title">{{ __('Merit & results') }}</h1>
         </div>
-        <div class="mt-3 mt-md-0"><a href="{{ route('admissions.results.pdf', $pdfQuery) }}" class="btn btn-light mr-1"><i class="fas fa-file-pdf mr-1"></i> Export PDF</a><a href="{{ route('admissions.exams') }}" class="btn btn-light mr-1"><i class="fas fa-pen mr-1"></i> Enter marks</a><a href="{{ route('admissions.approved') }}" class="btn btn-light"><i class="fas fa-user-check mr-1"></i> Go To Approved Student List</a></div>
-    </div>
-
-    <div class="row mb-3">
-        <div class="col-sm-6 col-xl-3 mb-3 mb-xl-0"><div class="card summary-card h-100"><div class="card-body"><span class="summary-label">Results found</span><div class="d-flex justify-content-between align-items-end mt-2"><span class="summary-value">{{ number_format($applications->count()) }}</span><i class="fas fa-list-ol text-info"></i></div></div></div></div>
-        <div class="col-sm-6 col-xl-3 mb-3 mb-xl-0"><div class="card summary-card h-100"><div class="card-body"><span class="summary-label">Passed</span><div class="d-flex justify-content-between align-items-end mt-2"><span class="summary-value text-success">{{ $passedCount }}</span><i class="fas fa-check-circle text-success"></i></div></div></div></div>
-        <div class="col-sm-6 col-xl-3 mb-3 mb-sm-0"><div class="card summary-card h-100"><div class="card-body"><span class="summary-label">Failed</span><div class="d-flex justify-content-between align-items-end mt-2"><span class="summary-value text-danger">{{ $failedCount }}</span><i class="fas fa-times-circle text-danger"></i></div></div></div></div>
-        <div class="col-sm-6 col-xl-3"><div class="card summary-card h-100"><div class="card-body"><span class="summary-label">Average mark</span><div class="d-flex justify-content-between align-items-end mt-2"><span class="summary-value text-primary">{{ $averageMarks !== null ? number_format($averageMarks, 1) : '-' }}</span><i class="fas fa-chart-line text-primary"></i></div></div></div></div>
-    </div>
-
-    <div class="card filter-card mb-3">
-        <div class="card-body pb-2">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div><h5 class="mb-1">Filter merit list</h5><small class="text-muted">Choose a class, academic session, or result status.</small></div>
-                @if($classId || $sessionId || $resultStatus !== '')
-                    <a href="{{ route('admissions.results') }}" class="small font-weight-bold text-secondary">Clear filters</a>
-                @endif
+        <div class="ds-stat-chips">
+            <span class="ds-stat-chip ds-stat-chip--success">{{ __('Passed') }} <strong>{{ number_format($stats['passed']) }}</strong></span>
+            <span class="ds-stat-chip ds-stat-chip--danger">{{ __('Failed') }} <strong>{{ number_format($stats['failed']) }}</strong></span>
+            <span class="ds-stat-chip">{{ __('Not reviewed') }} <strong>{{ number_format($stats['not_reviewed']) }}</strong></span>
+            <span class="ds-stat-chip">{{ __('Average') }} <strong>{{ $stats['average'] !== null ? number_format($stats['average'], 1) : '—' }}</strong></span>
+            <div class="dropdown">
+                <button class="ds-btn ds-btn--secondary ds-btn--sm" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-columns" aria-hidden="true"></i>{{ __('Columns') }}
+                </button>
+                <div class="dropdown-menu dropdown-menu-right p-3" style="min-width: 190px;">
+                    <div class="ds-field__label mb-2">{{ __('Show columns') }}</div>
+                    @foreach($resultColumnOptions as $columnKey => $columnLabel)
+                        <div class="custom-control custom-checkbox mb-2">
+                            <input type="checkbox" class="custom-control-input result-column-toggle" id="result-column-{{ $columnKey }}" data-column="{{ $columnKey }}" @checked($show($columnKey))>
+                            <label class="custom-control-label" for="result-column-{{ $columnKey }}">{{ __($columnLabel) }}</label>
+                        </div>
+                    @endforeach
+                </div>
             </div>
-            <form id="resultsFilterForm" method="GET" action="{{ route('admissions.results') }}" class="form-row align-items-end">
-                <div class="form-group col-lg-4 mb-3 mb-lg-0"><label for="resultClass">Class</label><select id="resultClass" name="school_class_id" class="form-control"><option value="">All classes</option>@foreach($classes as $class)<option value="{{ $class->id }}" @selected($classId == $class->id)>{{ $class->name_en }}</option>@endforeach</select></div>
-                <div class="form-group col-lg-4 mb-3 mb-lg-0"><label for="resultSession">Academic session</label><select id="resultSession" name="academic_session_id" class="form-control"><option value="">All sessions</option>@foreach($sessions as $session)<option value="{{ $session->id }}" @selected($sessionId == $session->id)>{{ $session->name_en }}</option>@endforeach</select></div>
-                <div class="form-group col-lg-2 mb-3 mb-lg-0"><label for="resultStatus">Result status</label><select id="resultStatus" name="result_status" class="form-control"><option value="">All results</option><option value="passed" @selected($resultStatus === 'passed')>Passed</option><option value="failed" @selected($resultStatus === 'failed')>Failed</option></select></div>
-                <div class="form-group col-lg-2 mb-0"><button class="btn btn-primary btn-block text-nowrap" type="submit"><i class="fas fa-filter mr-1"></i> Apply filters</button></div>
-            </form>
+            <a href="{{ route('admissions.results.pdf', $pdfQuery) }}" class="ds-btn ds-btn--secondary ds-btn--sm" data-results-pdf><i class="fas fa-file-pdf" aria-hidden="true"></i>{{ __('Export PDF') }}</a>
+            <a href="{{ $examId ? route('admissions.marks', $examId) : route('admissions.exams') }}" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fas fa-pen" aria-hidden="true"></i>{{ __('Enter marks') }}</a>
         </div>
-    </div>
+    </header>
 
-    <div class="card results-card">
-        <div class="card-header bg-white border-0 d-flex flex-wrap justify-content-between align-items-center pt-3"><div><h5 class="mb-1">Merit list</h5><small class="text-muted">{{ $applications->count() }} ranked result{{ $applications->count() === 1 ? '' : 's' }}</small></div><div class="d-flex align-items-center mt-2 mt-md-0 ml-auto"><div class="dropdown"><button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-toggle="dropdown"><i class="fas fa-columns mr-1"></i> Columns</button><div class="dropdown-menu dropdown-menu-right column-menu"><div class="small font-weight-bold text-uppercase text-muted mb-2">Show columns</div>@foreach($resultColumnOptions as $columnKey => $columnLabel)<div class="custom-control custom-checkbox mb-2"><input type="checkbox" class="custom-control-input result-column-toggle" id="result-column-{{ $columnKey }}" data-column="{{ $columnKey }}" @checked(in_array($columnKey, $selectedColumns, true))><label class="custom-control-label" for="result-column-{{ $columnKey }}">{{ $columnLabel }}</label></div>@endforeach</div></div></div></div>
-        <form id="bulkReviewForm" method="POST" action="{{ route('admissions.applications.bulk-review') }}">
+    <div class="ds-card">
+        <nav class="ds-tabs" aria-label="{{ __('Result') }}">
+            @foreach($tabs as $key => [$label, $count])
+                <a href="{{ request()->fullUrlWithQuery(['result_status' => $key ?: null]) }}"
+                    class="ds-tab {{ $resultStatus === $key ? 'is-active' : '' }}" @if($resultStatus === $key) aria-current="page" @endif>
+                    {{ $label }} <span class="ds-tab__count">{{ number_format($count) }}</span>
+                </a>
+            @endforeach
+        </nav>
+
+        <form id="resultsFilterForm" method="GET" action="{{ route('admissions.results') }}" class="ds-toolbar" role="search">
+            @if($resultStatus !== '')<input type="hidden" name="result_status" value="{{ $resultStatus }}">@endif
+            <input type="search" name="search" value="{{ $search }}" class="ds-input ds-toolbar__grow"
+                aria-label="{{ __('Search results') }}" placeholder="{{ __('Name or application no.') }}">
+            <select name="exam_id" class="ds-input" aria-label="{{ __('Exam') }}">
+                <option value="">{{ __('All exams') }}</option>
+                @foreach($exams as $exam)
+                    <option value="{{ $exam->id }}" @selected($examId == $exam->id)>{{ $exam->name }}</option>
+                @endforeach
+            </select>
+            <select name="school_class_id" class="ds-input" aria-label="{{ __('Class') }}">
+                <option value="">{{ __('All classes') }}</option>
+                @foreach($classes as $class)
+                    <option value="{{ $class->id }}" @selected($classId == $class->id)>{{ $class->name_en }}</option>
+                @endforeach
+            </select>
+            <select name="academic_session_id" class="ds-input" aria-label="{{ __('Academic session') }}">
+                <option value="">{{ __('All sessions') }}</option>
+                @foreach($sessions as $session)
+                    <option value="{{ $session->id }}" @selected($sessionId == $session->id)>{{ $session->name_en }}</option>
+                @endforeach
+            </select>
+            <select name="review" class="ds-input" aria-label="{{ __('Review') }}">
+                <option value="">{{ __('Any review') }}</option>
+                <option value="pending" @selected($review === 'pending')>{{ __('Not reviewed') }}</option>
+                <option value="approved" @selected($review === 'approved')>{{ __('Approved') }}</option>
+                <option value="rejected" @selected($review === 'rejected')>{{ __('Rejected') }}</option>
+            </select>
+            <button class="ds-btn ds-btn--primary" type="submit"><i class="fas fa-search" aria-hidden="true"></i>{{ __('Filter') }}</button>
+            @if($hasFilters)
+                <a href="{{ route('admissions.results', $resultStatus !== '' ? ['result_status' => $resultStatus] : []) }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>
+            @endif
+            @unless($classId)
+                <span class="ds-toolbar__note">{{ __('Pick a class to rank applicants within one class') }}</span>
+            @endunless
+        </form>
+
+        {{-- Row checkboxes point at this form with form="bulkReviewForm". --}}
+        <form id="bulkReviewForm" method="POST" action="{{ route('admissions.applications.bulk-review') }}" class="ds-selection" data-bulk-review>
             @csrf
             <input type="hidden" name="school_class_id" value="{{ $classId }}">
             <input type="hidden" name="academic_session_id" value="{{ $sessionId }}">
+            <input type="hidden" name="exam_id" value="{{ $examId }}">
+            <input type="hidden" name="search" value="{{ $search }}">
+            <input type="hidden" name="review" value="{{ $review }}">
             <input type="hidden" name="result_status" value="{{ $resultStatus }}">
             <input type="hidden" name="decision" id="bulkReviewDecision">
-            <div class="bulk-review-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <span class="selected-count"><span id="selectedResultCount">0</span> selected</span>
-                <div class="flex-grow-1" style="min-width: 220px; max-width: 420px;">
-                    <label for="bulkReviewNotes" class="sr-only">Admin note</label>
-                    <input type="text" id="bulkReviewNotes" name="notes" value="{{ old('notes') }}" maxlength="1000" class="form-control form-control-sm @error('notes') is-invalid @enderror" placeholder="Admin note (required to approve applicants who did not pass)">
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-sm btn-success bulk-review-action" data-decision="approved" disabled><i class="fas fa-check mr-1"></i> Approve</button>
-                    <button type="button" class="btn btn-sm btn-danger bulk-review-action" data-decision="rejected" disabled><i class="fas fa-times mr-1"></i> Reject</button>
-                    <button type="button" class="btn btn-sm btn-secondary bulk-review-action" data-decision="pending" disabled><i class="fas fa-clock mr-1"></i> Pending</button>
-                </div>
-            </div>
-        <div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th><input type="checkbox" id="selectAllResults" class="select-result" aria-label="Select all results"></th><th>Rank</th>@if(in_array('applicant', $selectedColumns, true))<th data-result-column="applicant">Applicant</th>@endif @if(in_array('class', $selectedColumns, true))<th data-result-column="class">Class</th>@endif @if(in_array('session', $selectedColumns, true))<th data-result-column="session">Session</th>@endif @if(in_array('total_mark', $selectedColumns, true))<th data-result-column="total_mark">Total mark</th>@endif @if(in_array('pass_mark', $selectedColumns, true))<th data-result-column="pass_mark">Pass mark</th>@endif @if(in_array('status', $selectedColumns, true))<th data-result-column="status">Status</th>@endif<th class="text-right">Review</th></tr></thead><tbody>
-            @forelse($applications as $position => $application)
-                <tr><td><input type="checkbox" name="application_ids[]" value="{{ $application->id }}" class="select-result result-row-select" aria-label="Select {{ $application->application_number }}"></td><td><span class="rank">{{ $position + 1 }}</span></td>@if(in_array('applicant', $selectedColumns, true))<td data-result-column="applicant"><strong>{{ $application->applicant_data['full_name_en'] ?? $application->full_name_en ?? '-' }}</strong><small class="d-block application-number">{{ $application->application_number }}</small></td>@endif @if(in_array('class', $selectedColumns, true))<td data-result-column="class"><span class="badge badge-light px-2 py-2">{{ $application->schoolClass?->name_en ?? 'Unassigned' }}</span></td>@endif @if(in_array('session', $selectedColumns, true))<td data-result-column="session" class="text-muted">{{ $application->academicSession?->name_en ?? $application->exam?->academicSession?->name_en ?? '-' }}</td>@endif @if(in_array('total_mark', $selectedColumns, true))<td data-result-column="total_mark">@if($application->admitCard?->attendance_status === 'absent')<span class="text-muted">Absent</span>@else<strong>{{ number_format((float) $application->total_marks, 0) }}</strong>@endif</td>@endif @if(in_array('pass_mark', $selectedColumns, true))<td data-result-column="pass_mark" class="text-muted">{{ number_format((float) $application->pass_mark_snapshot, 0) }}</td>@endif @if(in_array('status', $selectedColumns, true))<td data-result-column="status"><span class="status-badge {{ $application->result_status === 'passed' ? 'status-passed' : 'status-failed' }}">{{ $application->admitCard?->attendance_status === 'absent' ? 'Absent' : ucfirst($application->result_status) }}</span></td>@endif<td class="text-right"><a href="{{ route('admissions.applications.show', $application) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye mr-1"></i> Review Applicant</a></td></tr>
-            @empty
-                <tr><td colspan="{{ count($selectedColumns) + 2 }}" class="text-center py-5 text-muted"><i class="fas fa-clipboard-list d-block mb-2" style="font-size:2rem;opacity:.35;"></i>No results match the selected filters.</td></tr>
-            @endforelse
-        </tbody></table></div>
+            <span data-bulk-count>{{ __('Select applicants to review several at once') }}</span>
+            <label for="bulkReviewNotes" class="sr-only">{{ __('Admin note') }}</label>
+            <input type="text" id="bulkReviewNotes" name="notes" value="{{ old('notes') }}" maxlength="1000"
+                class="ds-input @error('notes') is-invalid @enderror" style="flex: 1 1 260px; min-height: 32px; font-size: var(--fs-sm);"
+                placeholder="{{ __('Admin note (required to approve applicants who did not pass)') }}">
+            <button type="button" class="ds-btn ds-btn--primary ds-btn--sm bulk-review-action" data-decision="approved" disabled><i class="fas fa-check" aria-hidden="true"></i>{{ __('Approve') }}</button>
+            <button type="button" class="ds-btn ds-btn--danger ds-btn--sm bulk-review-action" data-decision="rejected" disabled><i class="fas fa-times" aria-hidden="true"></i>{{ __('Reject') }}</button>
+            <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm bulk-review-action" data-decision="pending" disabled>{{ __('Mark pending') }}</button>
         </form>
+
+        <div class="ds-table-wrap">
+            <table class="ds-table ds-table--compact" data-results-table>
+                <thead>
+                    <tr>
+                        <th class="ds-check"><input type="checkbox" id="selectAllResults" aria-label="{{ __('Select all results') }}" @disabled($applications->isEmpty())></th>
+                        <th>{{ __('Rank') }}</th>
+                        <th data-result-column="applicant" @unless($show('applicant')) style="display:none" @endunless>{{ __('Applicant') }}</th>
+                        <th data-result-column="class" @unless($show('class')) style="display:none" @endunless>{{ __('Class') }}</th>
+                        <th data-result-column="session" @unless($show('session')) style="display:none" @endunless>{{ __('Session') }}</th>
+                        <th data-result-column="total_mark" @unless($show('total_mark')) style="display:none" @endunless>{{ __('Marks') }}</th>
+                        <th data-result-column="pass_mark" @unless($show('pass_mark')) style="display:none" @endunless>{{ __('Pass mark') }}</th>
+                        <th data-result-column="status" @unless($show('status')) style="display:none" @endunless>{{ __('Result') }}</th>
+                        <th>{{ __('Review') }}</th>
+                        <th class="ds-actions">{{ __('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($applications as $application)
+                        @php
+                            $name = $application->applicant_data['full_name_en'] ?? $application->full_name_en ?? '-';
+                            $isAbsent = $application->admitCard?->attendance_status === 'absent';
+                            $passed = $application->result_status === 'passed';
+                            $fullMark = (float) ($application->full_mark ?: 100);
+                            $markPct = $application->total_marks !== null ? max(0, min(100, (float) $application->total_marks / $fullMark * 100)) : 0;
+                            $passPct = $application->pass_mark_snapshot !== null ? max(0, min(100, (float) $application->pass_mark_snapshot / $fullMark * 100)) : null;
+                        @endphp
+                        <tr>
+                            <td class="ds-check"><input type="checkbox" name="application_ids[]" value="{{ $application->id }}" form="bulkReviewForm" class="result-row-select" aria-label="{{ __('Select :name', ['name' => $name]) }}"></td>
+                            <td><span class="ds-rank {{ $application->merit_rank <= 3 && ! $isAbsent ? 'ds-rank--top' : '' }}">{{ $application->merit_rank }}</span></td>
+                            <td data-result-column="applicant" @unless($show('applicant')) style="display:none" @endunless>
+                                <a href="{{ route('admissions.applications.show', $application) }}" class="ds-person__name">{{ $name }}</a>
+                                <span class="ds-sub">{{ $application->application_number }}</span>
+                            </td>
+                            <td data-result-column="class" @unless($show('class')) style="display:none" @endunless>{{ $application->schoolClass?->name_en ?? __('Unassigned') }}</td>
+                            <td data-result-column="session" @unless($show('session')) style="display:none" @endunless>{{ $application->academicSession?->name_en ?? '—' }}</td>
+                            <td data-result-column="total_mark" class="ds-nowrap" @unless($show('total_mark')) style="display:none" @endunless>
+                                @if($isAbsent)
+                                    <span class="ds-muted">{{ __('Absent') }}</span>
+                                @else
+                                    <span class="ds-meter" aria-hidden="true"><span class="ds-meter__fill {{ $passed ? '' : 'ds-meter__fill--low' }}" style="width: {{ $markPct }}%"></span>@if($passPct !== null)<span class="ds-meter__mark" style="left: {{ $passPct }}%"></span>@endif</span>
+                                    <strong>{{ $trimMark($application->total_marks) }}</strong><span class="ds-muted">/{{ $trimMark($fullMark) }}</span>
+                                @endif
+                            </td>
+                            <td data-result-column="pass_mark" class="ds-muted" @unless($show('pass_mark')) style="display:none" @endunless>{{ $application->pass_mark_snapshot !== null ? $trimMark($application->pass_mark_snapshot) : '—' }}</td>
+                            <td data-result-column="status" @unless($show('status')) style="display:none" @endunless>
+                                <span class="ds-tag {{ $passed ? 'ds-tag--success' : 'ds-tag--danger' }}">{{ $isAbsent ? __('Absent') : ($passed ? __('Passed') : __('Failed')) }}</span>
+                            </td>
+                            <td><span class="ds-tag {{ $reviewTags[$application->review_status] ?? '' }}">{{ $application->review_status === 'pending' ? __('Not reviewed') : __(ucfirst($application->review_status)) }}</span></td>
+                            <td class="ds-actions">
+                                <a href="{{ route('admissions.applications.show', $application) }}" class="ds-btn ds-btn--secondary ds-btn--sm">{{ __('Review') }}</a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="10" class="ds-table__empty">{{ $hasFilters || $resultStatus !== '' ? __('No results match these filters.') : __('No results yet. Enter marks for an exam to build the merit list.') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if($applications->isNotEmpty())
+            <div class="ds-pager-row">
+                <span>{{ trans_choice(':count ranked result|:count ranked results', $applications->count(), ['count' => number_format($applications->count())]) }}</span>
+                <span>{{ __('Highest marks first. The line on each bar is the pass mark.') }}</span>
+            </div>
+        @endif
     </div>
 </div>
+
 <script src="{{ asset('assets/plugins/sweetalert2/sweetalert2.all.min.js') }}"></script>
 <script>
-    (function () {
-        const storageKey = 'admission-results-columns';
-        const table = document.querySelector('.admission-results-page .results-card table');
-        const toggles = Array.from(document.querySelectorAll('.result-column-toggle'));
-        const pdfLink = document.querySelector('a[href*="admissions/results/pdf"]');
-        const filterForm = document.getElementById('resultsFilterForm');
-        const applyColumns = (columns) => {
-            if (!table) return;
-            table.querySelectorAll('[data-result-column]').forEach((cell) => {
-                cell.style.display = columns.includes(cell.dataset.resultColumn) ? '' : 'none';
+(function () {
+    // Column picker: remembered per browser, and passed on to filters and the PDF export.
+    var storageKey = 'admission-results-columns';
+    var table = document.querySelector('[data-results-table]');
+    var toggles = Array.prototype.slice.call(document.querySelectorAll('.result-column-toggle'));
+    var pdfLink = document.querySelector('[data-results-pdf]');
+    var filterForm = document.getElementById('resultsFilterForm');
+    var selectedColumns = function () { return toggles.filter(function (t) { return t.checked; }).map(function (t) { return t.dataset.column; }); };
+    var applyColumns = function () {
+        var columns = selectedColumns();
+        if (!columns.length && toggles.length) { toggles[0].checked = true; columns = selectedColumns(); }
+        if (table) {
+            table.querySelectorAll('[data-result-column]').forEach(function (cell) {
+                cell.style.display = columns.indexOf(cell.dataset.resultColumn) !== -1 ? '' : 'none';
             });
-        };
-        const selected = () => toggles.filter((toggle) => toggle.checked).map((toggle) => toggle.dataset.column);
-        const update = () => {
-            let columns = selected();
-            if (!columns.length) {
-                toggles[0].checked = true;
-                columns = selected();
-            }
-            applyColumns(columns);
-            localStorage.setItem(storageKey, JSON.stringify(columns));
-            if (pdfLink) {
-                const url = new URL(pdfLink.href, window.location.origin);
-                Array.from(url.searchParams.keys()).filter((key) => key.startsWith('columns['))
-                    .forEach((key) => url.searchParams.delete(key));
-                columns.forEach((column) => url.searchParams.append('columns[]', column));
-                pdfLink.href = url.toString();
-            }
-        };
-        const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-        if (Array.isArray(saved) && !new URLSearchParams(window.location.search).has('columns[]')) {
-            toggles.forEach((toggle) => { toggle.checked = saved.includes(toggle.dataset.column); });
         }
-        toggles.forEach((toggle) => toggle.addEventListener('change', update));
-        if (filterForm) filterForm.addEventListener('submit', () => {
-            filterForm.querySelectorAll('input[name="columns[]"]').forEach((input) => input.remove());
-            selected().forEach((column) => { const input = document.createElement('input'); input.type = 'hidden'; input.name = 'columns[]'; input.value = column; filterForm.appendChild(input); });
+        try { localStorage.setItem(storageKey, JSON.stringify(columns)); } catch (e) {}
+        if (pdfLink) {
+            var url = new URL(pdfLink.href, window.location.origin);
+            Array.from(url.searchParams.keys()).filter(function (key) { return key.indexOf('columns[') === 0; })
+                .forEach(function (key) { url.searchParams.delete(key); });
+            columns.forEach(function (column) { url.searchParams.append('columns[]', column); });
+            pdfLink.href = url.toString();
+        }
+    };
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch (e) {}
+    if (Array.isArray(saved) && !new URLSearchParams(window.location.search).has('columns[]')) {
+        toggles.forEach(function (t) { t.checked = saved.indexOf(t.dataset.column) !== -1; });
+    }
+    toggles.forEach(function (t) { t.addEventListener('change', applyColumns); });
+    if (filterForm) {
+        filterForm.addEventListener('submit', function () {
+            filterForm.querySelectorAll('input[name="columns[]"]').forEach(function (input) { input.remove(); });
+            selectedColumns().forEach(function (column) {
+                var input = document.createElement('input');
+                input.type = 'hidden'; input.name = 'columns[]'; input.value = column;
+                filterForm.appendChild(input);
+            });
         });
+    }
+    applyColumns();
 
-        const bulkForm = document.getElementById('bulkReviewForm');
-        const selectAll = document.getElementById('selectAllResults');
-        const rowSelections = Array.from(document.querySelectorAll('.result-row-select'));
-        const bulkButtons = Array.from(document.querySelectorAll('.bulk-review-action'));
-        const selectedCount = document.getElementById('selectedResultCount');
-        const syncBulkSelection = () => {
-            const count = rowSelections.filter((checkbox) => checkbox.checked).length;
-            if (selectedCount) selectedCount.textContent = count;
-            bulkButtons.forEach((button) => { button.disabled = count === 0; });
-            if (selectAll) {
-                selectAll.checked = rowSelections.length > 0 && count === rowSelections.length;
-                selectAll.indeterminate = count > 0 && count < rowSelections.length;
-            }
-        };
-        if (selectAll) selectAll.addEventListener('change', () => {
-            rowSelections.forEach((checkbox) => { checkbox.checked = selectAll.checked; });
-            syncBulkSelection();
+    // Bulk review.
+    var bulkForm = document.getElementById('bulkReviewForm');
+    var selectAll = document.getElementById('selectAllResults');
+    var rows = Array.prototype.slice.call(document.querySelectorAll('.result-row-select'));
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('.bulk-review-action'));
+    var countLabel = bulkForm.querySelector('[data-bulk-count]');
+    var idle = countLabel.textContent;
+    var selectedCount = function () { return rows.filter(function (row) { return row.checked; }).length; };
+    var sync = function () {
+        var count = selectedCount();
+        countLabel.textContent = count ? @json(__(':count selected')).replace(':count', count) : idle;
+        buttons.forEach(function (button) { button.disabled = count === 0; });
+        bulkForm.classList.toggle('is-active', count > 0);
+        if (selectAll) {
+            selectAll.checked = rows.length > 0 && count === rows.length;
+            selectAll.indeterminate = count > 0 && count < rows.length;
+        }
+    };
+    if (selectAll) {
+        selectAll.addEventListener('change', function () {
+            rows.forEach(function (row) { row.checked = selectAll.checked; });
+            sync();
         });
-        rowSelections.forEach((checkbox) => checkbox.addEventListener('change', syncBulkSelection));
-        bulkButtons.forEach((button) => button.addEventListener('click', () => {
-            const decision = button.dataset.decision;
-            const count = rowSelections.filter((checkbox) => checkbox.checked).length;
-            if (!count || !bulkForm) return;
+    }
+    rows.forEach(function (row) { row.addEventListener('change', sync); });
+    var labels = { approved: @json(__('approved')), rejected: @json(__('rejected')), pending: @json(__('pending')) };
+    buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            var decision = button.dataset.decision;
+            var count = selectedCount();
+            if (!count) { return; }
             Swal.fire({
-                title: 'Confirm bulk review',
-                text: `Mark ${count} selected application${count === 1 ? '' : 's'} as ${decision}?`,
+                title: @json(__('Confirm bulk review')),
+                text: @json(__('Mark :count selected applications as :decision?')).replace(':count', count).replace(':decision', labels[decision]),
                 icon: decision === 'approved' ? 'question' : 'warning',
                 showCancelButton: true,
-                confirmButtonText: `Yes, ${decision}`,
-                cancelButtonText: 'Cancel',
+                confirmButtonText: @json(__('Yes, continue')),
+                cancelButtonText: @json(__('Cancel')),
                 reverseButtons: true,
-                focusCancel: true,
-            }).then((result) => {
-                if (!result.isConfirmed) return;
+                focusCancel: true
+            }).then(function (result) {
+                if (!result.isConfirmed) { return; }
                 document.getElementById('bulkReviewDecision').value = decision;
                 bulkForm.submit();
             });
-        }));
-        syncBulkSelection();
-        update();
-    })();
+        });
+    });
+    sync();
+})();
 </script>
 @endsection

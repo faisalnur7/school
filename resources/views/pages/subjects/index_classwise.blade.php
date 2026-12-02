@@ -13,28 +13,26 @@
     @endphp
 
     <div class="container-fluid">
+        <x-page-header title="Subjects (Classwise & Groupwise)" :subtitle="__('Subjects arranged by the class and group that take them.')">
+            <a href="{{ route('subjects.print', request()->query()) }}" target="_blank" class="btn btn-outline-secondary btn-sm mr-1" title="Print subject list">
+                <i class="fas fa-print"></i> Print
+            </a>
+            <a href="{{ route('subjects.pdf', request()->query()) }}" target="_blank" class="btn btn-outline-secondary btn-sm mr-2" title="Download subject list PDF">
+                <i class="fas fa-file-pdf"></i> PDF
+            </a>
+            <a href="{{ route('subjects.index', array_merge(request()->query(), ['view' => 'list'])) }}" class="btn btn-info btn-sm mr-2">
+                <i class="fas fa-list"></i> List View
+            </a>
+            @if(auth()->user()?->hasPermission('create_subjects'))
+                <a href="{{ route('subjects.create') }}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-plus"></i> Add Subject
+                </a>
+            @endif
+        </x-page-header>
+
         <div class="row">
             <div class="col-12">
                 <div class="card classwise-subjects-card">
-                    <div class="card-header flex justify-between items-center">
-                        <h3 class="card-title font-bold text-white">Subjects (Classwise & Groupwise)</h3>
-                        <div class="card-tools ml-auto">
-                            <a href="{{ route('subjects.print', request()->query()) }}" target="_blank" class="btn btn-light btn-sm mr-1" title="Print subject list">
-                                <i class="fas fa-print"></i> Print
-                            </a>
-                            <a href="{{ route('subjects.pdf', request()->query()) }}" target="_blank" class="btn btn-outline-secondary btn-sm mr-2" title="Download subject list PDF">
-                                <i class="fas fa-file-pdf"></i> PDF
-                            </a>
-                            <a href="{{ route('subjects.index', array_merge(request()->query(), ['view' => 'list'])) }}" class="btn btn-info btn-sm mr-2">
-                                <i class="fas fa-list"></i> List View
-                            </a>
-                            @if(auth()->user()?->hasPermission('create_subjects'))
-                                <a href="{{ route('subjects.create') }}" class="btn btn-primary btn-sm">
-                                    <i class="fas fa-plus"></i> Add Subject
-                                </a>
-                            @endif
-                        </div>
-                    </div>
                     <div class="card-body">
                         @include('pages.subjects.filter')
 
@@ -88,23 +86,25 @@
                                             @forelse ($classData['groups'] as $groupData)
                                                 <div class="subject-group mb-2">
                                                     <div class="subject-group-header" data-group-id="{{ $groupData['group']?->id }}">
-                                                        <strong>Group: {{ $groupData['group']->name_en ?? 'Common' }}</strong>
+                                                        <span class="subject-group-kicker">Group</span>
+                                                        <strong class="subject-group-name">{{ $groupData['group']->name_en ?? 'Common' }}</strong>
+                                                        <span class="subject-group-count">{{ count($groupData['subjects']) }} {{ count($groupData['subjects']) === 1 ? 'subject' : 'subjects' }}</span>
                                                     </div>
                                                     <div class="table-responsive">
-                                                        <table class="table table-sm table-bordered mb-0">
+                                                        <table class="table table-sm mb-0 subject-group-table">
                                                                 <thead>
                                                                     <tr>
-                                                                        <th width="70">Order</th>
+                                                                        <th class="col-order">#</th>
                                                                         <th>Name</th>
                                                                         <th>Code</th>
                                                                         <th>Type</th>
-                                                                        <th>Full Marks</th>
-                                                                        <th>Pass Mark</th>
-                                                                        <th>Pass Mark %</th>
+                                                                        <th class="col-num">Full Marks</th>
+                                                                        <th class="col-num">Pass Mark</th>
+                                                                        <th class="col-num">Pass Mark %</th>
                                                                         <th>Status</th>
                                                                         <th>Tutorial Exam</th>
-                                                                        <th>Papers</th>
-                                                                        <th width="150">Action</th>
+                                                                        <th class="col-num">Papers</th>
+                                                                        <th class="col-actions">Actions</th>
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody>
@@ -122,13 +122,13 @@
                                                                             );
                                                                         @endphp
                                                                         <tr draggable="true" class="subject-order-row" data-assignment-id="{{ $assignment?->id }}">
-                                                                            <td class="text-center subject-order-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i> {{ $assignment?->sort_order ?? '-' }}</td>
-                                                                            <td>{{ $subject->name }}</td>
-                                                                            <td>{{ $subject->code }}</td>
-                                                                            <td>{{ ucfirst($subject->type) }}</td>
-                                                                            <td>{{ number_format($fullMarks, 2) }}</td>
-                                                                            <td>{{ number_format((float) $effectiveMarks['pass_mark'], 2) }}</td>
-                                                                            <td>{{ number_format($passMarkPercentage, 2) }}%</td>
+                                                                            <td class="col-order subject-order-handle" title="Drag to reorder"><i class="fas fa-grip-vertical" aria-hidden="true"></i><span>{{ $assignment?->sort_order ?? '-' }}</span></td>
+                                                                            <td class="subject-name">{{ $subject->name }}</td>
+                                                                            <td><span class="subject-code">{{ $subject->code }}</span></td>
+                                                                            <td><span class="subject-type subject-type-{{ $subject->type === 'optional' ? 'optional' : 'mandatory' }}">{{ ucfirst($subject->type) }}</span></td>
+                                                                            <td class="col-num">{{ number_format($fullMarks, 2) }}</td>
+                                                                            <td class="col-num">{{ number_format((float) $effectiveMarks['pass_mark'], 2) }}</td>
+                                                                            <td class="col-num">{{ number_format($passMarkPercentage, 2) }}%</td>
                                                                             <td>
                                                                                 @if($subject->is_active)
                                                                                     <span class="badge badge-success">Active</span>
@@ -137,29 +137,21 @@
                                                                                 @endif
                                                                             </td>
                                                                             <td>@include('pages.subjects._tutorial-exam-toggle', ['subject' => $subject])</td>
-                                                                            <td>{{ $subject->papers_count }}</td>
-                                                                            <td>
-                                                                                <div class="d-inline-flex align-items-center gap-1">
+                                                                            <td class="col-num">{{ $subject->papers_count }}</td>
+                                                                            <td class="col-actions">
+                                                                                <x-row-actions :label="__('Actions for :name', ['name' => $subject->name])">
                                                                                     @if(auth()->user()?->hasPermission('view_subjects'))
-                                                                                        <a href="{{ route('subjects.show', $subject->id) }}"
-                                                                                            class="btn btn-xs classwise-action-btn classwise-action-view"
-                                                                                            title="View" aria-label="View subject">
-                                                                                            <i class="fas fa-eye"></i>
-                                                                                        </a>
+                                                                                        <x-row-actions.item :href="route('subjects.show', $subject->id)" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
                                                                                     @endif
                                                                                     @if(auth()->user()?->hasPermission('edit_subjects'))
-                                                                                        <a href="{{ route('subjects.edit', $subject->id) }}"
-                                                                                            class="btn btn-xs classwise-action-btn classwise-action-edit"
-                                                                                            title="Edit" aria-label="Edit subject">
-                                                                                            <i class="fas fa-pen"></i>
-                                                                                        </a>
+                                                                                        <x-row-actions.item :href="route('subjects.edit', $subject->id)" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
                                                                                     @endif
-                                                                                </div>
+                                                                                </x-row-actions>
                                                                             </td>
                                                                         </tr>
                                                                     @empty
                                                                         <tr>
-                                                                            <td colspan="11" class="text-center">No subjects found</td>
+                                                                            <td colspan="11" class="subject-group-empty">No subjects found</td>
                                                                         </tr>
                                                                     @endforelse
                                                                 </tbody>
@@ -228,32 +220,83 @@
 
         .subject-order-row { cursor: grab; }
         .subject-order-row.subject-order-dragging { opacity: 0.45; }
-        .subject-order-handle { color: #64748b; white-space: nowrap; }
 
+        /* Group card: header + flush table, one border. */
         .subject-group {
             overflow: hidden;
             border: 1px solid #e2e8f0;
-            border-radius: 0.65rem;
+            border-radius: 0.75rem;
             background: #fff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04);
         }
+        .subject-group + .subject-group { margin-top: 1rem; }
 
         .subject-group-header {
-            padding: 0.65rem 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.7rem 1rem;
             border-bottom: 1px solid #e2e8f0;
+            border-left: 3px solid #2563eb;
+            background: #f8fafc;
             color: #0f172a;
-            font-size: 0.9rem;
+        }
+        .subject-group-kicker { color: #64748b; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+        .subject-group-name { font-size: 0.95rem; font-weight: 700; }
+        .subject-group-count { margin-left: auto; padding: 0.12rem 0.55rem; border-radius: 999px; background: #e0e7ff; color: #3730a3; font-size: 0.7rem; font-weight: 700; }
+
+        .content-wrapper .subject-group .table-responsive {
+            margin: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
         }
 
-        .subject-group .table {
+        .content-wrapper .subject-group table.subject-group-table {
             margin-bottom: 0;
+            border: 0;
+            background: transparent;
             font-size: 0.82rem;
         }
 
-        .subject-group .table th,
-        .subject-group .table td {
+        /* Scoped past the site-wide `.content-wrapper table.table > :not(caption) > * > *` padding rule. */
+        .content-wrapper .subject-group table.subject-group-table > :not(caption) > * > * {
             padding: 0.55rem 0.75rem;
+            border: 0;
+            border-bottom: 1px solid #eef2f7;
             vertical-align: middle;
+            white-space: nowrap;
         }
+
+        .content-wrapper .subject-group table.subject-group-table > thead > tr > th {
+            padding-top: 0.6rem;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .subject-group .subject-group-table tbody tr:last-child td { border-bottom: 0; }
+        .subject-group .subject-group-table tbody tr { transition: background-color 120ms ease; }
+        .subject-group .subject-group-table tbody tr:hover td { background: #f8fafc; }
+
+        .subject-group .col-order { width: 3.5rem; }
+        .subject-group .col-num { text-align: right; font-variant-numeric: tabular-nums; }
+        .subject-group .col-actions { width: 1%; text-align: right; }
+        .subject-group-table .subject-name { color: #0f172a; font-weight: 600; }
+        .subject-order-handle { color: #94a3b8; }
+        .subject-order-handle i { margin-right: 0.4rem; font-size: 0.7rem; opacity: 0.6; }
+        .subject-order-row:hover .subject-order-handle i { opacity: 1; }
+        .subject-code { padding: 0.1rem 0.4rem; border-radius: 0.3rem; background: #f1f5f9; color: #334155; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.72rem; }
+        .subject-type { font-size: 0.75rem; font-weight: 600; }
+        .subject-type-mandatory { color: #334155; }
+        .subject-type-optional { color: #b45309; }
+        .subject-group-empty { padding: 1.5rem !important; color: #94a3b8; text-align: center; }
 
         .classwise-class-title {
             font-size: 1.05rem;
@@ -272,34 +315,47 @@
             border-radius: 999px;
         }
 
-        .classwise-subjects-card .classwise-action-btn {
-            width: 1.9rem;
-            height: 1.9rem;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0;
-            border: 0;
-            border-radius: 0.55rem;
-            color: #fff !important;
-            line-height: 1;
-            box-shadow: none;
-        }
-
-        .classwise-subjects-card .classwise-action-view {
-            background: #16a6b9 !important;
-        }
-
-        .classwise-subjects-card .classwise-action-edit {
-            background: #334155 !important;
-            border: 1px solid #475569 !important;
-        }
-
-        .classwise-subjects-card .classwise-action-btn:hover,
-        .classwise-subjects-card .classwise-action-btn:focus {
-            filter: brightness(1.08);
-            transform: translateY(-1px);
-        }
+        /* Dark mode */
+        html[data-theme='dark'] .classwise-subjects-card .nav-tabs,
+        html.dark .classwise-subjects-card .nav-tabs { border-bottom-color: #334155; }
+        html[data-theme='dark'] .classwise-subjects-card .nav-tabs .nav-link,
+        html.dark .classwise-subjects-card .nav-tabs .nav-link { border-color: #334155; background: #1e293b; color: #93c5fd; }
+        html[data-theme='dark'] .classwise-subjects-card .nav-tabs .nav-link:hover,
+        html.dark .classwise-subjects-card .nav-tabs .nav-link:hover { border-color: #3b82f6; background: #1e3a8a; color: #dbeafe; }
+        html[data-theme='dark'] .classwise-subjects-card .nav-tabs .nav-link.active,
+        html.dark .classwise-subjects-card .nav-tabs .nav-link.active { border-color: #2563eb; background: #2563eb; color: #fff; box-shadow: 0 2px 0 #1e40af; }
+        html[data-theme='dark'] .classwise-subjects-card .nav-tabs::-webkit-scrollbar-thumb,
+        html.dark .classwise-subjects-card .nav-tabs::-webkit-scrollbar-thumb { background: #475569; }
+        html[data-theme='dark'] .subject-group,
+        html.dark .subject-group { border-color: #263244; background: #0f172a; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 16px rgba(0, 0, 0, 0.25); }
+        html[data-theme='dark'] .subject-group-header,
+        html.dark .subject-group-header { border-bottom-color: #263244; border-left-color: #3b82f6; background: #162032; color: #f1f5f9; }
+        html[data-theme='dark'] .subject-group-kicker,
+        html.dark .subject-group-kicker { color: #94a3b8; }
+        html[data-theme='dark'] .subject-group-count,
+        html.dark .subject-group-count { background: rgba(99, 102, 241, 0.18); color: #c7d2fe; }
+        html[data-theme='dark'] .content-wrapper .subject-group .table-responsive,
+        html.dark .content-wrapper .subject-group .table-responsive,
+        html[data-theme='dark'] .content-wrapper .subject-group table.subject-group-table,
+        html.dark .content-wrapper .subject-group table.subject-group-table { border: 0 !important; background: transparent !important; }
+        html[data-theme='dark'] .subject-group .subject-group-table th,
+        html[data-theme='dark'] .subject-group .subject-group-table td,
+        html.dark .subject-group .subject-group-table th,
+        html.dark .subject-group .subject-group-table td { border-color: #1e293b !important; background: transparent; color: #cbd5e1; }
+        html[data-theme='dark'] .subject-group .subject-group-table thead th,
+        html.dark .subject-group .subject-group-table thead th { border-bottom-color: #263244 !important; background: #131c2e; color: #94a3b8; }
+        html[data-theme='dark'] .subject-group .subject-group-table tbody tr:hover td,
+        html.dark .subject-group .subject-group-table tbody tr:hover td { background: rgba(148, 163, 184, 0.06); }
+        html[data-theme='dark'] .subject-group-table .subject-name,
+        html.dark .subject-group-table .subject-name { color: #f1f5f9; }
+        html[data-theme='dark'] .subject-order-handle,
+        html.dark .subject-order-handle { color: #64748b; }
+        html[data-theme='dark'] .subject-code,
+        html.dark .subject-code { background: #1e293b; color: #cbd5e1; }
+        html[data-theme='dark'] .subject-type-mandatory,
+        html.dark .subject-type-mandatory { color: #cbd5e1; }
+        html[data-theme='dark'] .subject-type-optional,
+        html.dark .subject-type-optional { color: #fbbf24; }
     </style>
 @endsection
 

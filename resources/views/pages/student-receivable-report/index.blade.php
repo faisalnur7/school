@@ -220,6 +220,8 @@
             'columns' => $selectedCategoryKeys,
         ]);
     @endphp
+    <x-page-header title="Student Receivable Report" :subtitle="__('Amounts the school expects to receive from each student.')" class="d-print-none" />
+
     @include('partials.report-header')
     <div class="fees-report-shell">
         <div class="fees-report-card fees-report-filter-card">

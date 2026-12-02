@@ -2,17 +2,13 @@
 
 @section('contents')
     <div class="container-fluid">
+        <x-page-header title="Free Studentships" :subtitle="__('Students who receive a fee waiver, with the amount and period of each one.')">
+            <a href="{{ route('free-studentships.create') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-plus mr-1"></i> Assign Free Studentships
+            </a>
+        </x-page-header>
+
         <div class="card">
-            <div class="card-header bg-gradient-primary text-white py-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <h4 class="card-title mb-0 font-weight-bold text-white">
-                        <i class="fas fa-user-graduate mr-2"></i>Free Studentships
-                    </h4>
-                    <a href="{{ route('free-studentships.create') }}" class="btn btn-light btn-sm">
-                        <i class="fas fa-plus mr-1"></i> Assign Free Studentships
-                    </a>
-                </div>
-            </div>
             <div class="card-body">
 
                 @if (session('success'))
@@ -176,12 +172,10 @@
                                         @endif
                                     </td>
                                     <td class="text-center">
-                                        <form action="{{ route('free-studentships.destroy', $freeStudentship) }}" method="POST"
-                                            class="d-inline" data-confirm="{{ __('Delete this free studentship?') }}" data-confirm-action="{{ __('Delete free studentship') }}" data-confirm-cancel="{{ __('Keep free studentship') }}">
-                                            @csrf @method('DELETE')
-                                            <button class="btn btn-xs btn-danger" title="Delete"><i
-                                                    class="fas fa-trash"></i></button>
-                                        </form>
+                                        <x-row-actions :label="__('Actions for :name', ['name' => $freeStudentship->student->full_name_en ?? __('free studentship')])">
+                                            <x-row-actions.item :action="route('free-studentships.destroy', $freeStudentship)" method="DELETE" icon="fa-trash" danger
+                                                :confirm="__('Delete this free studentship?')" :confirm-action="__('Delete free studentship')" :confirm-cancel="__('Keep free studentship')">{{ __('Delete') }}</x-row-actions.item>
+                                        </x-row-actions>
                                     </td>
                                 </tr>
                             @empty

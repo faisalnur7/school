@@ -1,69 +1,59 @@
-<div class="card">
-    <div class="card-header text-white rounded-top d-flex justify-content-between align-items-center shadow p-3">
-        <h3 class="card-title mb-0 text-white text-lg">Income Categories</h3>
-        <a href="{{ route('income-categories.create') }}" class="btn btn-primary btn-sm ml-auto text-bold">
-            + Add Income Category
-        </a>
+{{-- Compact list page: see docs/design/compact-admin-ui.md --}}
+<header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+    <div>
+        <div class="ds-crumb"><a href="{{ route('financials.hub') }}">{{ __('Income & Expense') }}</a> / {{ __('Income categories') }}</div>
+        <h1 class="ds-page-header__title">{{ __('Income categories') }}</h1>
     </div>
+    <div class="ds-stat-chips">
+        <span class="ds-stat-chip">{{ __('Total') }} <strong>{{ number_format($categories->total()) }}</strong></span>
+        <span class="ds-stat-chip ds-stat-chip--success">{{ __('Active') }} <strong>{{ number_format($activeCount) }}</strong></span>
+        @if($categories->total() - $activeCount > 0)
+            <span class="ds-stat-chip">{{ __('Inactive') }} <strong>{{ number_format($categories->total() - $activeCount) }}</strong></span>
+        @endif
+        <a href="{{ route('income-categories.create') }}" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add category') }}</a>
+    </div>
+</header>
 
-    <div class="card-body px-0 pb-4 pt-0">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
+<div class="ds-card">
+    <div class="ds-table-wrap">
+        <table class="ds-table ds-table--compact">
+            <thead>
+                <tr>
+                    <th data-stack-title>{{ __('Category') }}</th>
+                    <th>{{ __('Description') }}</th>
+                    <th class="ds-num">{{ __('Incomes') }}</th>
+                    <th>{{ __('Status') }}</th>
+                    <th class="ds-actions">{{ __('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($categories as $category)
                     <tr>
-                        <th>#</th>
-                        <th>Name</th>
-                        <th>Slug</th>
-                        <th>Description</th>
-                        <th>Status</th>
-                        <th width="120">Action</th>
+                        <td style="min-width: 180px;">
+                            <span style="font-weight: var(--fw-semibold);">{{ $category->name }}</span>
+                            <span class="ds-sub">{{ $category->slug }}</span>
+                        </td>
+                        <td class="{{ $category->description ? '' : 'ds-muted' }}" style="max-width: 420px;">{{ $category->description ? \Illuminate\Support\Str::limit($category->description, 90) : '—' }}</td>
+                        <td class="ds-num">{{ number_format($category->incomes_count) }}</td>
+                        <td>
+                            <span class="ds-tag {{ $category->is_active ? 'ds-tag--success' : '' }}">{{ $category->is_active ? __('Active') : __('Inactive') }}</span>
+                        </td>
+                        <td class="ds-actions">
+                            <a href="{{ route('income-categories.edit', $category->id) }}" class="ds-btn ds-btn--secondary ds-btn--sm"><i class="fas fa-pen" aria-hidden="true"></i>{{ __('Edit') }}</a>
+                            <x-row-actions :label="__('More actions for :name', ['name' => $category->name])">
+                                <x-row-actions.item href="{{ route('incomes.index', ['category' => $category->id]) }}" icon="fa-list">{{ __('View incomes') }}</x-row-actions.item>
+                                <x-row-actions.item action="{{ route('income-categories.destroy', $category->id) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this income category?') }}" confirm-action="{{ __('Delete income category') }}" confirm-cancel="{{ __('Keep income category') }}">{{ __('Delete') }}</x-row-actions.item>
+                            </x-row-actions>
+                        </td>
                     </tr>
-                </thead>
-
-                <tbody>
-                    @foreach ($categories as $category)
-                        <tr>
-                            <td>{{ $loop->iteration }}</td>
-                            <td>{{ $category->name }}</td>
-                            <td><code>{{ $category->slug }}</code></td>
-                            <td>{{ Str::limit($category->description, 40) }}</td>
-
-                            <td>
-                                <span class="badge badge-{{ $category->is_active ? 'success' : 'secondary' }}">
-                                    {{ $category->is_active ? 'Active' : 'Inactive' }}
-                                </span>
-                            </td>
-
-                            <td style="display: flex; justify-content: center; align-items: self-start; gap: 5px;">
-                                <a href="{{ route('income-categories.edit', $category->id) }}"
-                                    class="btn btn-sm btn-dark" aria-label="{{ __('Edit') }}" title="{{ __('Edit') }}">
-                                    <i class="fas fa-edit" aria-hidden="true"></i>
-                                </a>
-
-                                <form action="{{ route('income-categories.destroy', $category->id) }}" method="POST"
-                                    class="d-inline m-0"
-                                    data-confirm="{{ __('Delete this income category?') }}" data-confirm-action="{{ __('Delete income category') }}" data-confirm-cancel="{{ __('Keep income category') }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="{{ __('Delete') }}" title="{{ __('Delete') }}">
-                                        <i class="fas fa-trash" aria-hidden="true"></i>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-
-                    @if ($categories->isEmpty())
-                        <tr>
-                            <td colspan="6" class="text-center text-muted py-4">No income categories found</td>
-                        </tr>
-                    @endif
-                </tbody>
-            </table>
-        </div>
-
-        <div class="px-3 pt-3">
-            {{ $categories->links() }}
-        </div>
+                @empty
+                    <tr><td colspan="5" class="ds-table__empty">{{ __('No income categories yet.') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
+
+    @if($categories->hasPages())
+        <div class="ds-pager-row">{{ $categories->links() }}</div>
+    @endif
 </div>

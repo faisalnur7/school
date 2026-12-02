@@ -22,6 +22,8 @@
 
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Supplier Due Report" :subtitle="__('Amounts still owed to each supplier.')" />
+
     @include('partials.report-header')
 
     <div class="report-toolbar">
@@ -66,9 +68,6 @@
     </div>
 
     <div class="card">
-        <div class="card-header shadow p-0 flex justify-between items-center">
-            <h3 class="card-title flex text-white pl-3 text-medium">Supplier Due Report</h3>
-        </div>
         <div class="card-body">
             <div class="row mb-3">
                 <div class="col-md-4"><div class="alert alert-primary mb-0">Total Amount: <strong>{{ number_format($totals['amount'], 2) }}</strong></div></div>

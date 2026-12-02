@@ -22,15 +22,13 @@
 
 @section('contents')
 <div class="col-12">
+    <x-page-header title="Stock Report" :subtitle="__('Current quantity and value of every product.')">
+        <a href="{{ route('inventory.hub') }}" class="btn btn-secondary btn-sm">
+            <i class="fas fa-th-large"></i> Inventory Hub
+        </a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header bg-white flex justify-between items-center">
-            <h3 class="card-title font-bold text-slate-900">Stock Report</h3>
-            <div class="card-tools ml-auto">
-                <a href="{{ route('inventory.hub') }}" class="btn btn-secondary btn-sm">
-                    <i class="fas fa-th-large"></i> Inventory Hub
-                </a>
-            </div>
-        </div>
         <div class="card-body">
             <div class="alert alert-primary border-0 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>

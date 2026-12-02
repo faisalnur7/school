@@ -10,6 +10,12 @@
 
 @section('contents')
 <div class="container-fluid">
+    <x-page-header title="Exam Details" :subtitle="__('Subjects, schedule and settings for this exam.')">
+        <a href="{{ route('exams.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-list mr-1"></i>Back to Exam List
+        </a>
+    </x-page-header>
+
     @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show">
         <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
@@ -20,16 +26,6 @@
     <div class="row">
         <div class="col-md-4">
             <div class="card card-primary card-outline">
-                <div class="card-header">
-                    <div class="d-flex justify-content-between align-items-center flex-wrap">
-                        <h5 class="card-title mb-0 mr-3">
-                            <i class="fas fa-info-circle mr-2"></i>Exam Details
-                        </h5>
-                        <a href="{{ route('exams.index') }}" class="btn btn-outline-secondary btn-sm">
-                            <i class="fas fa-list mr-1"></i>Back to Exam List
-                        </a>
-                    </div>
-                </div>
                 <div class="card-body">
                     <div class="table-responsive">
                     <table class="table table-sm table-borderless">

@@ -9,13 +9,11 @@
     }
 </style>
 <div class="col-12 events-page">
+    <x-page-header title="Events" :subtitle="__('School events shown on the calendar and the website.')">
+        <a href="{{ route('events.create') }}" class="btn btn-primary btn-sm">Add Event</a>
+    </x-page-header>
+
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="card-title">Events</h3>
-            <div>
-                <a href="{{ route('events.create') }}" class="btn btn-primary btn-sm">Add Event</a>
-            </div>
-        </div>
         <div class="card-body p-0">
             <div class="table-responsive">
             <table class="table table-striped mb-0">
@@ -44,14 +42,12 @@
                                     {{ $event->is_published ? 'Published' : 'Draft' }}
                                 </span>
                             </td>
-                            <td>
-                                <a href="{{ route('website.event.show', $event) }}" target="_blank" class="btn btn-success btn-sm">View</a>
-                                <a href="{{ route('events.edit', $event) }}" class="btn btn-dark btn-sm">Edit</a>
-                                <form action="{{ route('events.destroy', $event) }}" method="POST" class="d-inline" data-confirm="{{ __('Delete this event?') }}" data-confirm-action="{{ __('Delete event') }}" data-confirm-cancel="{{ __('Keep event') }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="btn btn-danger btn-sm">Delete</button>
-                                </form>
+                            <td class="text-center">
+                                <x-row-actions :label="__('Actions for :name', ['name' => $event->title])">
+                                    <x-row-actions.item href="{{ route('website.event.show', $event) }}" icon="fa-eye" target="_blank">{{ __('View') }}</x-row-actions.item>
+                                    <x-row-actions.item href="{{ route('events.edit', $event) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
+                                    <x-row-actions.item action="{{ route('events.destroy', $event) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this event?') }}" confirm-action="{{ __('Delete event') }}" confirm-cancel="{{ __('Keep event') }}">{{ __('Delete') }}</x-row-actions.item>
+                                </x-row-actions>
                             </td>
                         </tr>
                     @empty

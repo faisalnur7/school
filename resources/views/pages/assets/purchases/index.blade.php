@@ -2,10 +2,10 @@
 
 @section('contents')
 <div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4 class="font-bold text-lg">🛒 Asset Purchases</h4>
-        <a href="{{ route('asset-purchases.create') }}" class="btn btn-primary">+ New Purchase</a>
-    </div>
+    <x-page-header title="Asset Purchases" :subtitle="__('Purchases of school assets, newest first.')">
+        <a href="{{ route('asset-purchases.create') }}" class="btn btn-primary btn-sm">+ New Purchase</a>
+    </x-page-header>
+
 
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button type="button" class="close" data-dismiss="alert" aria-label="{{ __('Close') }}"><span aria-hidden="true">&times;</span></button></div>
@@ -36,10 +36,10 @@
                         <td class="px-4 py-3">{{ ucfirst(str_replace('_', ' ', $purchase->payment_type)) }}</td>
                         <td class="px-4 py-3">{{ $purchase->recorder->name ?? '—' }}</td>
                         <td class="px-4 py-3 text-center">
-                            <a href="{{ route('asset-purchases.voucher', $purchase) }}" class="btn btn-sm btn-secondary" title="Print Voucher" target="_blank">
-                                <i class="fas fa-print"></i>
-                            </a>
-                            <a href="{{ route('asset-purchases.show', $purchase) }}" class="btn btn-sm btn-info" aria-label="{{ __('View') }}" title="{{ __('View') }}"><i class="fas fa-eye" aria-hidden="true"></i></a>
+                            <x-row-actions>
+                                <x-row-actions.item href="{{ route('asset-purchases.voucher', $purchase) }}" icon="fa-print" target="_blank">{{ __('Print Voucher') }}</x-row-actions.item>
+                                <x-row-actions.item href="{{ route('asset-purchases.show', $purchase) }}" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
+                            </x-row-actions>
                         </td>
                     </tr>
                     @empty

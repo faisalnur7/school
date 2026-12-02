@@ -2,6 +2,8 @@
 
 @section('contents')
 <div class="col-12 tutorial-report-page">
+    <x-page-header title="Tutorial Report" :subtitle="__('Tutorial exam results for each student in a class.')" class="no-print" />
+
     <div class="tutorial-report-toolbar no-print">
         <form id="reportFormTop" class="tutorial-report-filter-form" method="GET" action="{{ route('result.tutorial-report.show') }}">
             <div class="tutorial-report-filter-row">
