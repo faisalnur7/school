@@ -3537,6 +3537,71 @@ html[data-theme='dark'] .ds-step__dot { background: var(--c-surface-muted); colo
 .ds-split__side { flex: 1 1 320px; min-width: 0; }
 .ds-split .ds-card { margin-bottom: var(--sp-4); }
 
+/* ---------------------------------------------------------------------
+   Form pages: section heads with a note, hints and errors, sub-headings,
+   checkbox rows, notes, a photo picker and a document upload list.
+   Working example: the student admission/edit form (pages/students/form).
+   --------------------------------------------------------------------- */
+.ds-section__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1) var(--sp-3); margin-bottom: var(--sp-3); }
+.ds-section__head .ds-section__title { margin: 0; }
+.ds-section__note { font-size: var(--fs-xs); color: var(--c-text-muted); }
+.ds-subhead { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-text); }
+.ds-subhead:first-child { margin-top: 0; }
+.ds-form-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--sp-3) var(--sp-5); }
+.ds-form-columns .ds-form-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.ds-field--wide { grid-column: span 2; }
+.ds-field--full { grid-column: 1 / -1; }
+@media (max-width: 575.98px) { .ds-field--wide { grid-column: 1 / -1; } }
+.ds-field__hint { margin: 0; font-size: 11.5px; color: var(--c-text-muted); }
+.ds-field__error { margin: 0; font-size: var(--fs-xs); color: var(--c-danger); }
+.ds-section .ds-input.is-invalid, .ds-seg.is-invalid, .ds-field.has-error .select2-selection { border-color: var(--c-danger) !important; }
+.ds-section .ds-input[readonly] { background: var(--c-surface-muted); color: var(--c-text-muted); }
+.ds-section .select2-container--default .select2-selection--single {
+    display: flex; align-items: center; height: 40px; min-height: 40px;
+    border-color: var(--c-border); border-radius: var(--r-sm); background: var(--c-surface);
+}
+.ds-section .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 38px; color: var(--c-text); }
+.ds-section .select2-container--default .select2-selection--single .select2-selection__arrow { height: 38px; }
+.ds-check-row { display: flex; align-items: center; gap: var(--sp-2); min-height: 36px; margin: var(--sp-3) 0 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-text); cursor: pointer; }
+.ds-check-row input { width: 18px; height: 18px; margin: 0; accent-color: var(--c-primary); }
+.ds-note { margin: 0; padding: 10px var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface-muted); font-size: var(--fs-sm); color: var(--c-text-muted); }
+.ds-alert-inline { margin: 0; padding: 10px var(--sp-3); border-radius: var(--r-sm); background: var(--c-danger-soft); color: var(--c-danger); font-size: var(--fs-sm); line-height: 1.45; }
+.ds-rules { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--c-text-muted); }
+
+/* Photo picker: a 2:3 drop area that becomes the preview. */
+.ds-photo {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1);
+    width: 100%; max-width: 220px; aspect-ratio: 2 / 3; margin: 0 auto var(--sp-3); padding: var(--sp-3);
+    border: 2px dashed var(--c-slate-300); border-radius: var(--r-md); background: var(--c-surface-muted);
+    color: var(--c-text-muted); font-size: var(--fs-sm); text-align: center; cursor: pointer; overflow: hidden;
+}
+html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
+.ds-photo:hover, .ds-photo.is-dragover { border-color: var(--c-primary); color: var(--c-primary); }
+.ds-photo:focus-within { box-shadow: 0 0 0 3px var(--c-focus); }
+.ds-photo.has-image { border-style: solid; border-color: var(--c-border); padding: 0; }
+.ds-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ds-photo__title { font-weight: var(--fw-semibold); color: var(--c-text); }
+.ds-photo input[type='file'], .ds-doc input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ds-photo__meta { margin: 0 0 var(--sp-2); font-size: var(--fs-xs); color: var(--c-text-muted); text-align: center; word-break: break-all; }
+.ds-photo__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+
+/* Document uploads: one row per file with its state and Upload / View / Remove. */
+.ds-docs { margin-bottom: var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow: hidden; }
+.ds-doc { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px var(--sp-3); border-bottom: 1px solid var(--c-border); }
+.ds-doc:last-child { border-bottom: 0; }
+.ds-doc[hidden] { display: none; }
+.ds-doc__icon { display: flex; flex: 0 0 32px; align-items: center; justify-content: center; height: 32px; border-radius: var(--r-sm); background: var(--c-surface-muted); color: var(--c-text-muted); }
+.ds-doc.is-done .ds-doc__icon { background: var(--c-success-soft); color: var(--c-success); }
+.ds-doc.is-removing .ds-doc__icon { background: var(--c-danger-soft); color: var(--c-danger); }
+.ds-doc__body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; }
+.ds-doc__label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-text); }
+.ds-doc__meta { overflow: hidden; font-size: var(--fs-xs); color: var(--c-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.ds-doc.is-removing .ds-doc__meta, .ds-doc__error { color: var(--c-danger); }
+.ds-doc__error { font-size: var(--fs-xs); }
+.ds-doc__actions { display: flex; flex: 0 0 auto; gap: 6px; }
+.ds-doc input[type='file']:focus-visible + .ds-btn, .ds-photo__actions input[type='file']:focus-visible + .ds-btn { box-shadow: 0 0 0 3px var(--c-focus); }
+.ds-doc-note { margin: 0; padding: 10px var(--sp-3); font-size: var(--fs-xs); color: var(--c-text-muted); background: var(--c-surface-muted); }
+
 @media (max-width: 767.98px) {
     .ds-pipeline__step, .ds-step { flex-basis: 50%; border-bottom: 1px solid var(--c-border); }
     .ds-funnel__row { grid-template-columns: 110px minmax(0, 1fr) 80px; }
