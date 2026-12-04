@@ -69,6 +69,12 @@ class Student extends Model
         'previous_class_appeared',
         'tc_number',
 
+        // ================= DOCUMENTS (paths on the private "local" disk) =================
+        'birth_certificate_file',
+        'father_nid_file',
+        'mother_nid_file',
+        'guardian_nid_file',
+
         'status',
     ];
 
@@ -99,6 +105,19 @@ class Student extends Model
         self::O_NEGATIVE => 'O-',
         self::AB_NEGATIVE => 'AB-',
     ];
+
+    /**
+     * Document scans a student record can hold: column => label. The files live on the private
+     * "local" disk and are served by StudentController::document.
+     */
+    const DOCUMENTS = [
+        'birth_certificate_file' => 'Birth certificate',
+        'father_nid_file' => "Father's NID",
+        'mother_nid_file' => "Mother's NID",
+        'guardian_nid_file' => "Guardian's NID",
+    ];
+
+    const DOCUMENT_MAX_KB = 2048;
 
     const MALE = 1;
     const FEMALE = 2;

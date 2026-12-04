@@ -21,6 +21,7 @@ use App\Models\SchoolSetting;
 use App\Models\StudentAcademicInformation;
 use App\Models\Transport;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Collection;
 use Carbon\Carbon;
 use App\Services\StudentMobileAccountService;
@@ -313,51 +314,75 @@ class StudentController extends Controller
     public function store(Request $request)
     {
         $validated = $this->validateData($request);
+        $storedDocuments = [];
 
-        DB::transaction(function () use ($validated, $request) {
+        try {
+            DB::transaction(function () use ($validated, $request, &$storedDocuments) {
 
-            // ====== Upload Image ======
-            if ($request->hasFile('image')) {
-                $image = $request->file('image');
-                $filename = time().'_'.uniqid().'.'.$image->getClientOriginalExtension();
-                $image->move(public_path('uploads/students'), $filename);
-                $validated['student']['image'] = 'uploads/students/'.$filename;
-            }
+                // ====== Upload Image ======
+                if ($request->hasFile('image')) {
+                    $image = $request->file('image');
+                    $filename = time().'_'.uniqid().'.'.$image->getClientOriginalExtension();
+                    $image->move(public_path('uploads/students'), $filename);
+                    $validated['student']['image'] = 'uploads/students/'.$filename;
+                }
 
-            // ====== Create Student ======
-            $validated['student']['student_cid'] = Student::generateNextCid();
-            $student = Student::create($validated['student']);
-            app(StudentMobileAccountService::class)->createOrReset($student);
+                // ====== Create Student ======
+                $validated['student']['student_cid'] = Student::generateNextCid();
+                $student = Student::create($validated['student']);
+                app(StudentMobileAccountService::class)->createOrReset($student);
 
-            // ====== Auto-generate roll number if not provided ======
-            $roll = $request->roll;
-            if (empty($roll)) {
-                $roll = StudentAcademicInformation::getNextRoll(
-                    $request->academic_session_id,
+                // ====== Document scans (private disk; they need the student's id) ======
+                $documents = [];
+                foreach (array_keys(Student::DOCUMENTS) as $column) {
+                    if ($request->hasFile($column)) {
+                        $storedDocuments[] = $documents[$column] = $this->storeDocument($request, $column, $student);
+                    }
+                }
+                if ($documents) {
+                    $student->update($documents);
+                }
+
+                // ====== Auto-generate roll number if not provided ======
+                $roll = $request->roll;
+                if (empty($roll)) {
+                    $roll = StudentAcademicInformation::getNextRoll(
+                        $request->academic_session_id,
+                        $request->school_class_id,
+                        $request->section_id,
+                        $request->group_id
+                    );
+                }
+
+                // ====== Create Academic Info ======
+                StudentAcademicInformation::create([
+                    'student_id'          => $student->id,
+                    'academic_session_id' => $request->academic_session_id,
+                    'school_class_id'     => $request->school_class_id,
+                    'section_id'          => $request->section_id,
+                    'group_id'            => $request->group_id,
+                    'roll'                => $roll,
+                ]);
+
+                // ====== Apply Fee Sets with Due Dates ======
+                $this->applyFeeSetsToStudentWithDueDates(
+                    $student,
                     $request->school_class_id,
-                    $request->section_id,
+                    $request->academic_session_id,
                     $request->group_id
                 );
-            }
+            });
+        } catch (\Throwable $e) {
+            // The database work was rolled back, so don't leave the scans it pointed to behind.
+            Storage::disk('local')->delete($storedDocuments);
+            throw $e;
+        }
 
-            // ====== Create Academic Info ======
-            StudentAcademicInformation::create([
-                'student_id'          => $student->id,
-                'academic_session_id' => $request->academic_session_id,
-                'school_class_id'     => $request->school_class_id,
-                'section_id'          => $request->section_id,
-                'group_id'            => $request->group_id,
-                'roll'                => $roll,
-            ]);
+        if ($request->input('save_action') === 'another') {
+            $formRoute = $request->routeIs('students.admission.store') ? 'students.admission' : 'students.create';
 
-            // ====== Apply Fee Sets with Due Dates ======
-            $this->applyFeeSetsToStudentWithDueDates(
-                $student,
-                $request->school_class_id,
-                $request->academic_session_id,
-                $request->group_id
-            );
-        });
+            return redirect()->route($formRoute)->with('success', __('Student saved. You can add the next one.'));
+        }
 
         return redirect()->route('students.index')->with('success', 'Student created successfully');
     }
@@ -392,60 +417,119 @@ class StudentController extends Controller
     {
         $validated = $this->validateData($request);
         $student = Student::findOrFail($id);
+        $storedDocuments = [];
+        $replacedDocuments = [];
 
-        DB::transaction(function () use ($validated, $request, $student) {
+        try {
+            DB::transaction(function () use ($validated, $request, $student, &$storedDocuments, &$replacedDocuments) {
 
-            // ====== Handle Image Upload ======
-            if ($request->hasFile('image')) {
-                if ($student->image && file_exists(public_path($student->image))) {
-                    unlink(public_path($student->image));
+                // ====== Handle Image Upload ======
+                if ($request->hasFile('image')) {
+                    if ($student->image && file_exists(public_path($student->image))) {
+                        unlink(public_path($student->image));
+                    }
+
+                    $image = $request->file('image');
+                    $filename = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+                    $image->move(public_path('uploads/students'), $filename);
+                    $validated['student']['image'] = 'uploads/students/' . $filename;
                 }
 
-                $image = $request->file('image');
-                $filename = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
-                $image->move(public_path('uploads/students'), $filename);
-                $validated['student']['image'] = 'uploads/students/' . $filename;
-            }
+                // ====== Document scans: a new upload replaces the old file; "remove" clears it ======
+                foreach (array_keys(Student::DOCUMENTS) as $column) {
+                    if ($request->hasFile($column)) {
+                        $storedDocuments[] = $validated['student'][$column] = $this->storeDocument($request, $column, $student);
+                    } elseif ($request->boolean('remove_' . $column)) {
+                        $validated['student'][$column] = null;
+                    } else {
+                        continue;
+                    }
+                    if ($student->{$column}) {
+                        $replacedDocuments[] = $student->{$column};
+                    }
+                }
 
-            // ====== Update Student ======
-            $student->update($validated['student']);
+                // ====== Update Student ======
+                $student->update($validated['student']);
 
-            // ====== Get Old Academic Info ======
-            $oldAcademic = $student->academicInformations()->first();
+                // ====== Get Old Academic Info ======
+                $oldAcademic = $student->academicInformations()->first();
 
-            // ====== Update Academic Info ======
-            $student->academicInformations()->updateOrCreate(
-                ['student_id' => $student->id],
-                [
-                    'academic_session_id' => $request->academic_session_id,
-                    'school_class_id'     => $request->school_class_id,
-                    'section_id'          => $request->section_id,
-                    'group_id'            => $request->group_id,
-                    'roll'                => $request->roll,
-                ]
-            );
-
-            // ====== Check if class/group/session changed ======
-            $changed = !$oldAcademic
-                || $oldAcademic->school_class_id != $request->school_class_id
-                || $oldAcademic->academic_session_id != $request->academic_session_id
-                || $oldAcademic->group_id != $request->group_id;
-
-            if ($changed) {
-                // Delete old fees
-                Fee::where('student_id', $student->id)->delete();
-
-                // Apply new fee sets with due dates
-                $this->applyFeeSetsToStudentWithDueDates(
-                    $student,
-                    $request->school_class_id,
-                    $request->academic_session_id,
-                    $request->group_id
+                // ====== Update Academic Info ======
+                $student->academicInformations()->updateOrCreate(
+                    ['student_id' => $student->id],
+                    [
+                        'academic_session_id' => $request->academic_session_id,
+                        'school_class_id'     => $request->school_class_id,
+                        'section_id'          => $request->section_id,
+                        'group_id'            => $request->group_id,
+                        'roll'                => $request->roll,
+                    ]
                 );
-            }
-        });
+
+                // ====== Check if class/group/session changed ======
+                $changed = !$oldAcademic
+                    || $oldAcademic->school_class_id != $request->school_class_id
+                    || $oldAcademic->academic_session_id != $request->academic_session_id
+                    || $oldAcademic->group_id != $request->group_id;
+
+                if ($changed) {
+                    // Delete old fees
+                    Fee::where('student_id', $student->id)->delete();
+
+                    // Apply new fee sets with due dates
+                    $this->applyFeeSetsToStudentWithDueDates(
+                        $student,
+                        $request->school_class_id,
+                        $request->academic_session_id,
+                        $request->group_id
+                    );
+                }
+            });
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete($storedDocuments);
+            throw $e;
+        }
+
+        // Old scans go only once the new paths are saved.
+        Storage::disk('local')->delete($replacedDocuments);
 
         return redirect()->route('students.index')->with('success', 'Student updated successfully');
+    }
+
+    /**
+     * Show one of a student's document scans (birth certificate, NIDs) in the browser.
+     */
+    public function document($id, string $document)
+    {
+        abort_unless(array_key_exists($document, Student::DOCUMENTS), 404);
+
+        $student = Student::findOrFail($id);
+        $path = $student->{$document};
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        $extension = pathinfo($path, PATHINFO_EXTENSION);
+        $filename = str($student->student_cid ?: $student->id)->append('-', str_replace('_file', '', $document), $extension ? '.' . $extension : '')->toString();
+
+        return Storage::disk('local')->response($path, $filename, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * Save an uploaded document scan to the private disk and return its path.
+     */
+    private function storeDocument(Request $request, string $column, Student $student): string
+    {
+        // hashName() takes the extension from the file's detected type, not the name the browser sent.
+        $path = $request->file($column)->store('student-documents/' . $student->id, 'local');
+
+        if ($path === false) {
+            throw new \RuntimeException("Could not save the {$column} upload.");
+        }
+
+        return $path;
     }
 
     /**
@@ -735,6 +819,8 @@ class StudentController extends Controller
             }
         }
 
+        $documentRule = ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:' . Student::DOCUMENT_MAX_KB];
+
         $validated = $request->validate([
             // ================= BASIC INFO =================
             'full_name_bn' => 'nullable|string|max:255',
@@ -801,6 +887,16 @@ class StudentController extends Controller
             'previous_class_appeared' => 'nullable|string|max:255',
             'tc_number' => 'nullable|string|max:255',
 
+            // ================= DOCUMENTS =================
+            'birth_certificate_file' => $documentRule,
+            'father_nid_file' => $documentRule,
+            'mother_nid_file' => $documentRule,
+            'guardian_nid_file' => $documentRule,
+            'remove_birth_certificate_file' => 'nullable|boolean',
+            'remove_father_nid_file' => 'nullable|boolean',
+            'remove_mother_nid_file' => 'nullable|boolean',
+            'remove_guardian_nid_file' => 'nullable|boolean',
+
             // ================= ACADEMIC =================
             'academic_session_id' => 'nullable|integer|exists:academic_sessions,id',
             'school_class_id' => 'nullable|integer|exists:school_classes,id',
@@ -819,6 +915,9 @@ class StudentController extends Controller
             'student_cid',
             'roll',
             'image', // Exclude image as it's handled separately
+            // Document scans are stored by store()/update(); the remove_* flags aren't columns.
+            ...array_keys(Student::DOCUMENTS),
+            ...array_map(fn ($column) => 'remove_' . $column, array_keys(Student::DOCUMENTS)),
         ])->toArray();
 
         return [

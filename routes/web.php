@@ -586,8 +586,9 @@ Route::group(['middleware' => ['auth']], function () {
         Route::get('/students/id-cards/pdf', [\App\Http\Controllers\GenerateIdCardController::class, 'pdf'])->name('students.id-cards.pdf');
         Route::get('/students/id-cards/settings', [\App\Http\Controllers\GenerateIdCardController::class, 'settings'])->name('students.id-cards.settings.edit');
         Route::get('/students', [StudentController::class, 'index'])->name('students.index');
-        Route::get('/students/{id}', [StudentController::class, 'show'])->name('students.show');
+        Route::get('/students/{id}', [StudentController::class, 'show'])->whereNumber('id')->name('students.show');
         Route::get('/students/{id}/pdf', [StudentController::class, 'pdf'])->name('students.pdf');
+        Route::get('/students/{id}/documents/{document}', [StudentController::class, 'document'])->name('students.document');
         Route::get('/students/pdf/list', [StudentController::class, 'listPdf'])->name('students.list-pdf');
         Route::get('/students/progress', [StudentController::class, 'progressTracking'])->name('students.progress');
         Route::get('students/export', [StudentController::class, 'export'])->name('students.export');
