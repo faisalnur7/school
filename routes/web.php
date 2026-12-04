@@ -558,6 +558,11 @@ Route::group(['middleware' => ['auth']], function () {
     });
 
     // ------------------- Students -------------------
+    // Used by the admission, create and edit forms, so any permission that opens one of them will do.
+    Route::post('/students/scan-document', \App\Http\Controllers\DocumentScanController::class)
+        ->middleware(['permission:view_students,view_card_add_student,create_students,edit_students', 'throttle:20,1'])
+        ->name('students.scan-document');
+
     Route::middleware('permission:view_students,view_card_add_student')->group(function () {
         Route::get('/students/admission', [\App\Http\Controllers\StudentLifecycleController::class, 'admissionForm'])->name('students.admission');
         Route::post('/students/admission', [\App\Http\Controllers\StudentLifecycleController::class, 'admissionStore'])->name('students.admission.store');

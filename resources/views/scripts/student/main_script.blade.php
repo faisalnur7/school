@@ -207,7 +207,197 @@
             undo: @json(__('Undo')),
             type: @json(__('Use a PDF, JPG or PNG file.')),
             size: @json(__('This file is too large. Use one up to :size MB.', ['size' => \App\Models\Student::DOCUMENT_MAX_KB / 1024])),
+            preparing: @json(__('Preparing the photo…')),
+            reading: @json(__('Reading the document…')),
+            filled: @json(__('Filled in: :fields. Check them against the document.')),
+            same: @json(__('Same as the form: :fields.')),
+            missing: @json(__('Could not read: :fields. Please type what is missing.')),
+            different: @json(__(':field: the document shows “:value”, but the form is different.')),
+            use: @json(__('Use this')),
+            check: @json(__('From the document. Please check.')),
+            retry: @json(__('Try again')),
+            unreadable: @json(__('This file is not a photo we can read.')),
+            busy: @json(__('Too many documents at once. Wait a minute, or type the details.')),
+            failed: @json(__('Could not read this document. Please type the details.')),
+            wait: @json(__('A document is still being read. Wait a moment, or save again to continue without it.')),
         };
+        // Differences in case, spaces and punctuation don't make it another name, number or address.
+        const comparable = (value) => value.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+        const isPdf = (file) => /\.pdf$/i.test(file.name);
+
+        // Phone photos are several MB; a smaller JPEG is still sharp enough to read.
+        async function shrinkPhoto(file, maxSide) {
+            const image = await createImageBitmap(file);
+            const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(image.width * scale);
+            canvas.height = Math.round(image.height * scale);
+            const context = canvas.getContext('2d');
+            // JPEG has no transparency; without this, see-through parts turn black.
+            context.fillStyle = '#fff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            image.close();
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+            if (!blob) throw new Error('Could not convert the photo');
+            return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+        }
+
+        async function readDocument(file, type) {
+            const body = new FormData();
+            body.append('_token', document.querySelector('#studentForm [name="_token"]').value);
+            body.append('type', type);
+            try {
+                body.append('file', isPdf(file) ? file : await shrinkPhoto(file, 1600));
+            } catch (e) {
+                return { message: documentText.unreadable };
+            }
+            try {
+                const response = await fetch(@json(route('students.scan-document')), { method: 'POST', headers: { Accept: 'application/json' }, body });
+                if (response.status === 429) return { message: documentText.busy, retry: true };
+                const data = await response.json();
+                if (response.ok) return { found: data };
+                return {
+                    message: [422, 503].includes(response.status) && data.message ? data.message : documentText.failed,
+                    retry: response.status !== 422,
+                };
+            } catch (e) {
+                return { message: documentText.failed, retry: true };
+            }
+        }
+
+        // The fields that documents can fill, by id. Two documents can fill the same one (a parent's name).
+        const scanTargets = {};
+        function scanTarget(id) {
+            // Looked up at the first scan: the layout replaces date inputs after this script has run.
+            if (scanTargets[id]) return scanTargets[id];
+            const field = document.getElementById(id);
+            const hint = document.createElement('p');
+            hint.className = 'ds-field__hint';
+            hint.textContent = documentText.check;
+            hint.hidden = true;
+            field.closest('.ds-field').append(hint);
+
+            const target = { field };
+            let fills = []; // { row, value } of the documents that filled the field, latest last
+            let typed = ''; // what the field held before them
+            const set = (value) => {
+                field.value = value;
+                if (field.matches('select')) {
+                    refresh($(field));
+                } else if ($(field).data('datepicker')) {
+                    $(field).datepicker('update');
+                    field.dispatchEvent(new Event('blur')); // copies the date to the hidden input that is saved
+                }
+            };
+            const release = () => { fills = []; hint.hidden = true; };
+            target.fill = (row, value) => {
+                if (field.closest('[inert]')) { // the permanent address, locked to the present one
+                    $('#same_address').prop('checked', false);
+                    window.handleSameAddressChange(false);
+                }
+                if (!fills.length) typed = field.value;
+                const kept = fills.filter((fill) => fill.row !== row);
+                set(value);
+                fills = [...kept, { row, value }];
+                hint.hidden = false;
+            };
+            target.undo = (row) => {
+                if (!fills.some((fill) => fill.row === row)) return;
+                const kept = fills.filter((fill) => fill.row !== row);
+                // Back to what the other document says, or to what was there before,
+                // unless "same address" has changed the field since.
+                if (field.value === fills[fills.length - 1].value) set(kept.length ? kept[kept.length - 1].value : typed);
+                fills = kept;
+                hint.hidden = !kept.length;
+            };
+            $(field).on(field.matches('select') ? 'change' : 'input changeDate', release);
+            return scanTargets[id] = target;
+        }
+
+        // Fills in what an uploaded document says. Returns what to call when the row's file changes.
+        function setUpScan(row, input) {
+            const status = row.querySelector('[data-doc-scan]');
+            if (!status) return () => {};
+            const fields = Object.entries(JSON.parse(row.dataset.scanFields));
+
+            const say = (text, buttonText, action) => {
+                const line = document.createElement('div');
+                line.textContent = text;
+                if (buttonText) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'ds-btn ds-btn--secondary ds-btn--sm';
+                    button.textContent = buttonText;
+                    button.addEventListener('click', () => action(line));
+                    line.append(document.createElement('br'), button);
+                }
+                status.append(line);
+            };
+            const list = (text, labels) => text.replace(':fields', () => labels.join(', '));
+
+            const show = (found) => {
+                const filled = [], same = [], missing = [], different = [];
+                fields.forEach(([key, [id, label]]) => {
+                    const target = scanTarget(id);
+                    const value = found[key];
+                    if (!value) {
+                        missing.push(label);
+                    } else if (target.field.value.trim() && comparable(target.field.value) === comparable(value)) {
+                        same.push(label);
+                    } else if (!target.field.value.trim() && !target.field.closest('[inert]')) {
+                        target.fill(row, value);
+                        filled.push(label);
+                    } else {
+                        different.push({ target, label, value });
+                    }
+                });
+
+                if (filled.length) say(list(documentText.filled, filled));
+                if (same.length) say(list(documentText.same, same));
+                if (missing.length) say(list(documentText.missing, missing));
+                // Never replace something typed or saved without asking.
+                different.forEach(({ target, label, value }) => {
+                    const shown = target.field.matches('select') ? target.field.querySelector(`option[value="${CSS.escape(value)}"]`).text : value;
+                    say(documentText.different.replace(':field', () => label).replace(':value', () => shown), documentText.use, (line) => {
+                        target.fill(row, value);
+                        line.textContent = list(documentText.filled, [label]);
+                        target.field.focus();
+                    });
+                });
+            };
+
+            const scan = async () => {
+                // What was filled in came from a file that is no longer chosen.
+                Object.values(scanTargets).forEach((target) => target.undo(row));
+                status.textContent = '';
+
+                const file = input.files[0];
+                if (!file) return;
+
+                status.textContent = documentText.reading;
+                reading.add(row);
+                const { found, message, retry } = await readDocument(file, row.dataset.scanType);
+                if (input.files[0] !== file) return; // changed or removed meanwhile; that change has its own scan
+                reading.delete(row);
+
+                status.textContent = '';
+                if (found) show(found);
+                else say(message, retry ? documentText.retry : null, scan);
+            };
+
+            return scan;
+        }
+
+        // Rows whose file is still being prepared or read. Saving then would miss what it says, so warn once.
+        const reading = new Set();
+        let warnedReading = false;
+        document.getElementById('studentForm').addEventListener('submit', (event) => {
+            if (!reading.size || warnedReading) return;
+            event.preventDefault();
+            warnedReading = true;
+            toastr.warning(documentText.wait);
+        });
 
         document.querySelectorAll('[data-doc]').forEach((row) => {
             const input = row.querySelector('input[type="file"]');
@@ -216,6 +406,7 @@
             const removeButton = row.querySelector('[data-doc-remove]');
             const removeFlag = row.querySelector('[data-doc-remove-flag]');
             const hasSaved = row.dataset.hasFile === '1';
+            const scan = setUpScan(row, input);
 
             const render = () => {
                 const file = input.files[0];
@@ -230,9 +421,25 @@
                 removeButton.textContent = removing || (file && hasSaved) ? documentText.undo : documentText.remove;
             };
 
-            input.addEventListener('change', () => {
-                const file = input.files[0];
+            input.addEventListener('change', async () => {
+                let file = input.files[0];
                 error.textContent = '';
+                reading.delete(row);
+
+                if (file && file.size > maxDocumentKb * 1024 && /\.(jpe?g|png)$/i.test(file.name)) {
+                    meta.textContent = documentText.preparing;
+                    reading.add(row);
+                    const smaller = await shrinkPhoto(file, 2400).catch(() => null);
+                    if (input.files[0] !== file) return;
+                    reading.delete(row);
+                    if (smaller) {
+                        const transfer = new DataTransfer();
+                        transfer.items.add(smaller);
+                        input.files = transfer.files;
+                        file = input.files[0];
+                    }
+                }
+
                 if (file && !/\.(pdf|jpe?g|png)$/i.test(file.name)) {
                     error.textContent = documentText.type;
                     input.value = '';
@@ -243,12 +450,15 @@
                     removeFlag.value = '0';
                 }
                 render();
+                scan();
             });
 
             removeButton.addEventListener('click', () => {
                 error.textContent = '';
                 if (input.files.length) {
                     input.value = '';
+                    reading.delete(row);
+                    scan();
                 } else if (removeFlag) {
                     removeFlag.value = removeFlag.value === '1' ? '0' : '1';
                 }

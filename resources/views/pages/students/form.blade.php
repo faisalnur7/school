@@ -29,6 +29,21 @@
         'mother_nid_file' => __("Mother's NID"),
         'guardian_nid_file' => __("Guardian's NID"),
     ];
+    // Uploading one of these fills in these fields: document => [kind of document, [what is read => [field id, label]]].
+    $scannedFields = filled(config('services.gemini.key')) ? [
+        'birth_certificate_file' => ['birth_certificate', [
+            'name_en' => ['full_name_en', __('Full name (English)')],
+            'name_bn' => ['full_name_bn', __('Full name (Bangla)')],
+            'date_of_birth' => ['date_of_birth', __('Date of birth')],
+            'gender' => ['gender', __('Gender')],
+            'number' => ['birth_certificate_number', __('Birth certificate number')],
+            'father_name' => ['father_name', __("Father's name")],
+            'mother_name' => ['mother_name', __("Mother's name")],
+            'permanent_address' => ['permanent_address', __('Permanent address')],
+        ]],
+        'father_nid_file' => ['nid', ['name' => ['father_name', __("Father's name")], 'number' => ['father_nid_number', __('NID number')]]],
+        'mother_nid_file' => ['nid', ['name' => ['mother_name', __("Mother's name")], 'number' => ['mother_nid_number', __('NID number')]]],
+    ] : [];
     // The scans are served by a route that needs one of these permissions.
     $canViewDocuments = (bool) auth()->user()?->hasAnyPermission(['view_students', 'view_card_add_student']);
 @endphp
@@ -209,6 +224,7 @@
                             @endphp
                             <div class="ds-doc {{ $hasFile && ! $removing ? 'is-done' : '' }} {{ $removing ? 'is-removing' : '' }}"
                                 data-field="{{ $column }}" data-doc data-has-file="{{ $hasFile ? '1' : '0' }}"
+                                @isset($scannedFields[$column]) data-scan-type="{{ $scannedFields[$column][0] }}" data-scan-fields="{{ json_encode($scannedFields[$column][1]) }}" @endisset
                                 @if($column === 'guardian_nid_file') data-guardian-doc @if($guardianType !== 3 && ! $hasFile) hidden @endif @endif>
                                 <span class="ds-doc__icon"><i class="fas fa-file-alt" aria-hidden="true"></i></span>
                                 <span class="ds-doc__body">
@@ -225,9 +241,12 @@
                                     <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" data-doc-remove aria-label="{{ __('Remove :document', ['document' => $documentLabel]) }}" @unless($hasFile) hidden @endunless>{{ $removing ? __('Undo') : __('Remove') }}</button>
                                     @if($hasFile)<input type="hidden" name="remove_{{ $column }}" value="{{ $removing ? 1 : 0 }}" data-doc-remove-flag>@endif
                                 </span>
+                                @isset($scannedFields[$column])<span class="ds-doc__scan" data-doc-scan role="status"></span>@endisset
                             </div>
                         @endforeach
-                        <p class="ds-doc-note">{{ __('PDF, JPG or PNG, up to :size MB each. Only staff can open them.', ['size' => \App\Models\Student::DOCUMENT_MAX_KB / 1024]) }}</p>
+                        <p class="ds-doc-note">{{ __('PDF, JPG or PNG, up to :size MB each. Only staff can open them.', ['size' => \App\Models\Student::DOCUMENT_MAX_KB / 1024]) }}
+                            @if($scannedFields) {{ __("Birth certificates and parents' NIDs are sent to Google Gemini to fill in the form.") }} @endif
+                        </p>
                     </div>
                     @if($errors->any())
                         <p class="ds-note">{{ __('If you had chosen a photo or documents, choose them again: files are not kept when the form has errors.') }}</p>

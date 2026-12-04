@@ -3604,6 +3604,9 @@ html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
 .ds-doc__meta { overflow: hidden; font-size: var(--fs-xs); color: var(--c-text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .ds-doc.is-removing .ds-doc__meta, .ds-doc__error { color: var(--c-danger) !important; }
 .ds-doc__error { font-size: var(--fs-xs); }
+.ds-doc__scan { flex: 1 0 100%; padding-left: 42px; font-size: var(--fs-xs); color: var(--c-text-muted); }
+.ds-doc__scan:empty { display: none; }
+.ds-doc__scan .ds-btn { margin: 4px 0 0; }
 .ds-doc__actions { display: flex; flex: 0 0 auto; gap: 6px; margin-left: auto; }
 .ds-doc input[type='file']:focus-visible + .ds-btn, .ds-photo__actions input[type='file']:focus-visible + .ds-btn { box-shadow: 0 0 0 3px var(--c-focus); }
 .ds-doc-note { margin: 0; padding: 10px var(--sp-3); font-size: var(--fs-xs); color: var(--c-text-muted); background: var(--c-surface-muted); }
