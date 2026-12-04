@@ -1,962 +1,246 @@
+{{--
+    Student form, shared by the create, admission and edit pages. Compact form style: docs/design/compact-admin-ui.md.
+    Its behaviour (presets, roll lookup, guardian, photo, documents) is in scripts/student/main_script.
+    $formAction: where the form posts to.
+    @include passes every variable on this page to _field, so don't name one $options, $type, $value, $id or similar here.
+--}}
 @php
     $errors = $errors ?? new \Illuminate\Support\ViewErrorBag();
-    $inputClasses =
-        'student-floating-input peer block w-full rounded-lg border border-gray-300 bg-white px-3 text-gray-900';
-    $labelClasses =
-        'student-floating-label absolute left-3 -top-2 bg-white px-2 pointer-events-none !font-medium';
-    $useAdmissionDropzone = !empty($admissionMode) || !empty($editMode);
-    $existingImageUrl = !empty($student?->image) ? asset($student->image) : null;
-    $existingImageName = !empty($student?->image) ? basename($student->image) : null;
+    $student = $student ?? null;
+    $academic = $academicInfo ?? null;
+    $isEdit = (bool) $student;
+    $title = $isEdit ? __('Edit student') : __('Add student');
 
-    $date_of_birth = '';
-    if(!empty($student)){
-        $date_of_birth = Carbon\Carbon::parse($student->date_of_birth)->format('Y-m-d');
-    }
+    $names = fn ($items) => $items->pluck('name_en', 'id');
+    $places = fn ($items) => $items->mapWithKeys(fn ($item) => [$item->id => $item->name . ' - ' . $item->bn_name]);
+    $professionOptions = $professions->pluck('name', 'id');
+    $placeOptions = [
+        'division_id' => [__('Division'), $places($divisions)],
+        'district_id' => [__('District'), $places($districts)],
+        'police_station_id' => [__('Police Station'), $places($policeStations)],
+        'post_office_id' => [__('Post Office'), $places($postOffices)],
+    ];
 
-    // Auto-generated values for create
-    $autoRoll = old('roll', (isset($academicInfo) ? $academicInfo->roll : ''));
-    $autoStudentCid = old('student_cid', $nextStudentCid ?? (isset($student) ? $student->student_cid : ''));
+    $guardianType = (int) old('guardian_type', $student?->guardian_type ?? 1);
+    $photoUrl = $student?->image ? asset($student->image) : null;
+    $documentLabels = [
+        'birth_certificate_file' => __('Birth certificate'),
+        'father_nid_file' => __("Father's NID"),
+        'mother_nid_file' => __("Mother's NID"),
+        'guardian_nid_file' => __("Guardian's NID"),
+    ];
+    // The scans are served by a route that needs one of these permissions.
+    $canViewDocuments = (bool) auth()->user()?->hasAnyPermission(['view_students', 'view_card_add_student']);
 @endphp
-<div class="student-form-page" data-public-admission="{{ !empty($publicAdmissionMode) ? '1' : '0' }}">
-    <div class="student-form-shell">
-        <div class="student-form-header">
-            <div>
-                <h3 class="student-form-title">{{ !empty($publicAdmissionMode) ? 'Application details' : (isset($student) ? 'Edit Student' : 'Create Student') }}</h3>
-                <p class="student-form-subtitle">{{ !empty($publicAdmissionMode) ? 'Fill in the required details below. You can review everything before submitting.' : (isset($student) ? __('Update this student\'s details.') : __('Add a student to the current session.')) }}</p>
-            </div>
-            <div class="student-form-header-actions">
-                @if(empty($publicAdmissionMode))
-                <div class="student-form-view-switcher" role="group" aria-label="Form view mode">
-                    <button type="button" class="student-view-toggle is-active" data-student-view-toggle="accordion" aria-pressed="true">
-                        <i class="fas fa-list"></i>
-                        <span>Accordion</span>
-                    </button>
-                    <button type="button" class="student-view-toggle" data-student-view-toggle="tabs" aria-pressed="false">
-                        <i class="fas fa-th-large"></i>
-                        <span>Tabbed</span>
-                    </button>
-                </div>
-                @endif
-                <button type="button" id="savePresetBtn" class="btn btn-light btn-sm student-action-btn">
-                    <i class="fas fa-bookmark"></i> Save Preset
-                </button>
-                <button type="button" id="clearPresetBtn" class="btn btn-outline-light btn-sm student-action-btn">
-                    <i class="fas fa-broom"></i> Clear Preset
-                </button>
-            </div>
+
+<form method="POST" action="{{ $formAction }}" enctype="multipart/form-data" id="studentForm">
+    @csrf
+    {{-- Enter in a text field uses the form's first submit button; this keeps it a plain save. --}}
+    <button type="submit" hidden tabindex="-1" aria-hidden="true"></button>
+
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <div class="ds-crumb"><a href="{{ route('students.index') }}">{{ __('Students') }}</a> / {{ $isEdit ? ($student->full_name_en ?: $student->student_cid) : __('New') }}</div>
+            <h1 class="ds-page-header__title">{{ $title }}</h1>
         </div>
-
-        <form method="POST"
-            action="{{ !empty($publicAdmissionMode) ? route('public.admission.store') : (isset($student) ? route('students.update', $student->id) : route('students.store')) }}"
-            enctype="multipart/form-data" class="student-form-body space-y-4">
-        @csrf
-        @if(!empty($publicAdmissionMode))
-            <input type="hidden" name="academic_session_id" value="{{ $exam->academic_session_id }}">
-            @if(!empty($draftToken))
-                <input type="hidden" name="draft_token" value="{{ $draftToken }}">
-            @endif
-        @endif
-        @if ($errors->any())
-            <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700 shadow-sm" role="alert" data-student-error-summary>
-                <p class="font-semibold">Please fix the following errors:</p>
-                <ul class="list-disc pl-5 mt-1">
-                    @foreach ($errors->getMessages() as $field => $messages)
-                        @foreach ($messages as $message)
-                            {{-- Each error links to its field: the script opens the right section and focuses it. --}}
-                            <li><a href="#" class="underline" data-error-field="{{ $field }}">{{ $message }}</a></li>
-                        @endforeach
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        <div class="student-tabbar" data-student-tabs hidden>
-            @if(empty($publicAdmissionMode))
-                <button type="button" class="student-tab-button is-active" data-student-tab="academic">Academic Information</button>
-            @endif
-            <button type="button" class="student-tab-button" data-student-tab="basic">Basic Information</button>
-            <button type="button" class="student-tab-button" data-student-tab="address">Address</button>
-            <button type="button" class="student-tab-button" data-student-tab="parents">Parents Information</button>
-            <button type="button" class="student-tab-button" data-student-tab="guardian">Guardian Information</button>
-            <button type="button" class="student-tab-button" data-student-tab="previous">Previous Academic History</button>
+        <div class="ds-page-header__actions">
+            @unless($isEdit)
+                <button type="button" id="savePresetBtn" class="ds-btn ds-btn--ghost" title="{{ __('Remember the class, address and other repeated choices on this device') }}">{{ __('Save preset') }}</button>
+                <button type="button" id="clearPresetBtn" class="ds-btn ds-btn--ghost">{{ __('Clear preset') }}</button>
+            @endunless
+            <a class="ds-btn ds-btn--secondary" href="{{ route('students.index') }}">{{ __('Cancel') }}</a>
+            <button class="ds-btn ds-btn--primary" type="submit"><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
         </div>
+    </header>
 
-        @if(empty($publicAdmissionMode))
-            {{-- ================= ACADEMIC INFORMATION ================= --}}
-            @php
-                $academic = $academicInfo ?? null;
-            @endphp
-
-        <details class="student-section" data-student-panel="academic" open>
-            <summary class="student-section__head">
-                <div>
-                    <h5>Academic Information</h5>
-                    <p>Core registration, class placement, and roll details.</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="student-section__badge">Required</span>
-                    <span class="student-section__chevron"><i class="fas fa-chevron-down"></i></span>
-                </div>
-            </summary>
-
-            <div class="student-section__body">
-                <div class="grid grid-cols-1 md:grid-cols-6 student-field-grid">
-
-                {{-- Student ID (CID) --}}
-                <div class="relative w-full">
-                    <input type="text"
-                        name="student_cid"
-                        id="student_cid"
-                        value="{{ $autoStudentCid }}"
-                        class="{{ $inputClasses }}"
-                        @if(!isset($student)) readonly @endif>
-                    <label for="student_cid" class="{{ $labelClasses }}">
-                        Student ID
-                    </label>
-                </div>
-
-                {{-- Academic Session --}}
-                <div class="relative w-full">
-                    <select name="academic_session_id" class="border-gray-300 rounded-lg p-2 w-full" id="academicSessionSelect" required>
-                        <option value="">Academic Session</option>
-                        @foreach ($academicSessions as $session)
-                            <option value="{{ $session->id }}"
-                                {{ old('academic_session_id', optional($academic)->academic_session_id) == $session->id ? 'selected' : '' }}>
-                                {{ $session->name_en }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Class --}}
-                <div class="relative w-full">
-                    <select name="school_class_id" id="classSelect" class="border-gray-300 rounded-lg p-2 w-full" required>
-                        <option value="">Class</option>
-                        @foreach ($classes as $class)
-                            <option value="{{ $class->id }}"
-                                {{ old('school_class_id', optional($academic)->school_class_id) == $class->id ? 'selected' : '' }}>
-                                {{ $class->name_en }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Section --}}
-                <div class="relative w-full">
-                    <select name="section_id" id="sectionSelect" class="border-gray-300 rounded-lg p-2 w-full" required>
-                        <option value="">Section</option>
-                        @foreach ($sections as $section)
-                            <option value="{{ $section->id }}"
-                                {{ old('section_id', optional($academic)->section_id) == $section->id ? 'selected' : '' }}>
-                                {{ $section->name_en }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Group --}}
-                <select name="group_id" id="groupSelect" class="border-gray-300 rounded-lg p-2 w-full">
-                    <option value="">Group</option>
-                    @foreach ($groups as $group)
-                        <option value="{{ $group->id }}"
-                            {{ old('group_id', optional($academic)->group_id) == $group->id ? 'selected' : '' }}>
-                            {{ $group->name_en }}
-                        </option>
+    @if($errors->any())
+        <div class="ds-alert-inline" role="alert" style="margin-bottom: var(--sp-3);">
+            <strong>{{ __('Please check the form.') }}</strong>
+            <ul class="mb-0 mt-1 pl-3">
+                @foreach($errors->getMessages() as $field => $messages)
+                    @foreach($messages as $message)
+                        <li><a href="#" style="color: inherit; text-decoration: underline;" data-error-field="{{ $field }}">{{ $message }}</a></li>
                     @endforeach
-                </select>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
-                {{-- Roll --}}
-                <div class="relative w-full">
-                    <input type="text"
-                        name="roll"
-                        id="roll"
-                        value="{{ $autoRoll }}"
-                        class="{{ $inputClasses }}"
-                        @if(!isset($student)) readonly @endif>
-                    <label for="roll" class="{{ $labelClasses }}">
-                        Roll Number
-                    </label>
+    <div class="ds-split">
+        <div class="ds-card ds-split__main">
+            <section class="ds-section">
+                <div class="ds-section__head">
+                    <h2 class="ds-section__title">{{ __('Class placement') }}</h2>
+                    @unless($isEdit)<span class="ds-section__note">{{ __('Student ID and roll are filled in automatically') }}</span>@endunless
                 </div>
-
+                <div class="ds-form-grid">
+                    @include('pages.students._field', ['name' => 'academic_session_id', 'id' => 'academicSessionSelect', 'label' => __('Academic session'), 'options' => $names($academicSessions), 'empty' => __('Select session'), 'value' => $academic?->academic_session_id, 'required' => true])
+                    @include('pages.students._field', ['name' => 'school_class_id', 'id' => 'classSelect', 'label' => __('Class'), 'options' => $names($classes), 'empty' => __('Select class'), 'value' => $academic?->school_class_id, 'required' => true])
+                    @include('pages.students._field', ['name' => 'section_id', 'id' => 'sectionSelect', 'label' => __('Section'), 'options' => $names($sections), 'empty' => __('Select section'), 'value' => $academic?->section_id, 'required' => true])
+                    @include('pages.students._field', ['name' => 'group_id', 'id' => 'groupSelect', 'label' => __('Group'), 'options' => $names($groups), 'empty' => __('No group'), 'value' => $academic?->group_id])
+                    @include('pages.students._field', ['name' => 'roll', 'label' => __('Roll number'), 'value' => $academic?->roll, 'attrs' => ['readonly' => $isEdit ? null : 'readonly']])
+                    @include('pages.students._field', ['name' => 'student_cid', 'label' => __('Student ID'), 'value' => $student?->student_cid ?? ($nextStudentCid ?? ''), 'attrs' => ['readonly' => $isEdit ? null : 'readonly']])
                 </div>
-            </div>
-            </details>
-        @endif
+            </section>
 
-        {{-- ================= BASIC INFO ================= --}}
-        <details class="student-section" data-student-panel="basic" open>
-            <summary class="student-section__head">
-                <div>
-                    <h5>Basic Information</h5>
-                    <p>Identity and personal details for the student record.</p>
+            <section class="ds-section">
+                <div class="ds-section__head"><h2 class="ds-section__title">{{ __('Student') }}</h2></div>
+                <div class="ds-form-grid">
+                    @include('pages.students._field', ['name' => 'full_name_en', 'label' => __('Full name (English)'), 'value' => $student?->full_name_en, 'required' => true])
+                    @include('pages.students._field', ['name' => 'full_name_bn', 'label' => __('Full name (Bangla)'), 'value' => $student?->full_name_bn])
+                    @include('pages.students._field', ['name' => 'date_of_birth', 'label' => __('Date of birth'), 'type' => 'date', 'value' => $student?->date_of_birth?->format('Y-m-d')])
+                    @include('pages.students._field', ['name' => 'birth_certificate_number', 'label' => __('Birth certificate number'), 'value' => $student?->birth_certificate_number, 'attrs' => ['inputmode' => 'numeric']])
+                    @include('pages.students._field', ['name' => 'gender', 'label' => __('Gender'), 'options' => \App\Models\Student::GENDERS, 'empty' => __('Select gender'), 'value' => $student?->gender, 'required' => true])
+                    @include('pages.students._field', ['name' => 'religion', 'label' => __('Religion'), 'options' => \App\Models\Student::RELIGIONS, 'empty' => __('Select religion'), 'value' => $student?->religion, 'required' => true])
+                    @include('pages.students._field', ['name' => 'blood_group', 'label' => __('Blood group'), 'options' => \App\Models\Student::BLOOD_GROUPS, 'empty' => __('Not known'), 'value' => $student?->blood_group])
+                    @include('pages.students._field', ['name' => 'disable', 'label' => __('Disability'), 'options' => [0 => __('No'), 1 => __('Yes')], 'value' => (int) ($student?->disable ?? 0)])
                 </div>
-                <div class="flex items-center gap-2">
-                    @if(!empty($publicAdmissionMode))<span class="student-section__badge">Required</span>@endif
-                    <span class="student-section__chevron"><i class="fas fa-chevron-down"></i></span>
+            </section>
+
+            <section class="ds-section">
+                <div class="ds-section__head"><h2 class="ds-section__title">{{ __('Parents') }}</h2></div>
+                <div class="ds-form-columns">
+                    @foreach(['father' => __('Father'), 'mother' => __('Mother')] as $parent => $parentLabel)
+                        <div role="group" aria-labelledby="{{ $parent }}Heading">
+                            <h3 class="ds-subhead" id="{{ $parent }}Heading">{{ $parentLabel }}</h3>
+                            <div class="ds-form-grid">
+                                @include('pages.students._field', ['name' => $parent . '_name', 'label' => __('Name'), 'value' => $student?->{$parent . '_name'}, 'required' => true, 'class' => 'ds-field--full'])
+                                @include('pages.students._field', ['name' => $parent . '_phone', 'label' => __('Phone'), 'value' => $student?->{$parent . '_phone'}, 'attrs' => ['inputmode' => 'tel']])
+                                @include('pages.students._field', ['name' => $parent . '_nid_number', 'label' => __('NID number'), 'value' => $student?->{$parent . '_nid_number'}, 'attrs' => ['inputmode' => 'numeric']])
+                                @include('pages.students._field', ['name' => $parent . 's_profession_id', 'label' => __('Profession'), 'options' => $professionOptions, 'empty' => __('Select profession'), 'value' => $student?->{$parent . 's_profession_id'}])
+                                @include('pages.students._field', ['name' => $parent . '_email', 'label' => __('Email'), 'type' => 'email', 'value' => $student?->{$parent . '_email'}])
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
-            </summary>
+                <div class="ds-form-grid" style="margin-top: var(--sp-3);">
+                    @include('pages.students._field', ['name' => 'annual_income', 'label' => __('Family annual income'), 'value' => $student?->annual_income])
+                </div>
+            </section>
 
-            <div class="student-section__body">
-                <div class="student-basic-layout">
-                    <div class="student-basic-fields">
-                        <div class="grid grid-cols-1 student-field-grid">
-                            @if(!empty($publicAdmissionMode))
-                                <div class="public-applied-class-field relative w-full">
-                                    <select name="school_class_id" id="publicClassSelect" class="border-gray-300 rounded-lg p-2 w-full" required>
-                                        <option value="">Class</option>
-                                        @foreach ($classes as $class)
-                                            @if($exam->classSettings->contains('school_class_id', (int) $class->id))
-                                        <option value="{{ $class->id }}" @selected(old('school_class_id', $draftData['school_class_id'] ?? '') == $class->id)>{{ $class->name_en }}</option>
-                                            @endif
-                                        @endforeach
-                                    </select>
-                                    <label for="publicClassSelect" class="{{ $labelClasses }}">Applied Class <span class="text-danger">*</span></label>
-                                </div>
-                            @endif
+            <section class="ds-section">
+                <div class="ds-section__head"><h2 class="ds-section__title" id="guardianHeading">{{ __('Guardian') }}</h2></div>
+                <div data-field="guardian_type" style="max-width: 360px;">
+                    <div class="ds-seg {{ $errors->has('guardian_type') ? 'is-invalid' : '' }}" role="radiogroup" aria-labelledby="guardianHeading">
+                        @foreach([1 => __('Father'), 2 => __('Mother'), 3 => __('Other')] as $typeId => $typeLabel)
+                            <input type="radio" name="guardian_type" id="guardian_type_{{ $typeId }}" value="{{ $typeId }}" @checked($guardianType === $typeId)>
+                            <label for="guardian_type_{{ $typeId }}">{{ $typeLabel }}</label>
+                        @endforeach
+                    </div>
+                    @error('guardian_type')<p class="ds-field__error">{{ $message }}</p>@enderror
+                </div>
+                <div id="guardianInfoFields" class="ds-form-grid" style="margin-top: var(--sp-3);" @if($guardianType !== 3) hidden @endif>
+                    @include('pages.students._field', ['name' => 'guardian_name', 'label' => __('Guardian name'), 'value' => $student?->guardian_name])
+                    @include('pages.students._field', ['name' => 'guardian_relation', 'label' => __('Relation to student'), 'value' => $student?->guardian_relation])
+                    @include('pages.students._field', ['name' => 'guardian_phone', 'label' => __('Phone'), 'value' => $student?->guardian_phone, 'attrs' => ['inputmode' => 'tel']])
+                    @include('pages.students._field', ['name' => 'guardian_email', 'label' => __('Email'), 'type' => 'email', 'value' => $student?->guardian_email])
+                    @include('pages.students._field', ['name' => 'guardian_profession_id', 'label' => __('Profession'), 'options' => $professionOptions, 'empty' => __('Select profession'), 'value' => $student?->guardian_profession_id])
+                    @include('pages.students._field', ['name' => 'guardian_address', 'label' => __('Guardian address'), 'type' => 'textarea', 'value' => $student?->guardian_address, 'class' => 'ds-field--full'])
+                </div>
+            </section>
 
-                            <div class="relative w-full">
-                                <input id="full_name_en" type="text" name="full_name_en"
-                                    value="{{ old('full_name_en', $student->full_name_en ?? '') }}" class="{{ $inputClasses }}"
-                                    required>
-                                <label for="full_name_en" class="{{ $labelClasses }}"> Full Name (English) <span class="text-danger">*</span> </label>
-                            </div>
-
-                            <div class="relative w-full">
-                                <input id="full_name_bn" type="text" name="full_name_bn"
-                                    value="{{ old('full_name_bn', $student->full_name_bn ?? '') }}" class="{{ $inputClasses }}">
-                                <label for="full_name_bn" class="{{ $labelClasses }}">Full Name (Bangla)</label>
-                            </div>
-
-                            <div class="relative w-full">
-                                <input type="text" name="date_of_birth"
-                                    @if(!empty($publicAdmissionMode)) id="date_of_birth" @endif
-                                    value="{{ old('date_of_birth', $date_of_birth ?? '') }}"
-                                    class="{{ $inputClasses }} datepicker"
-                                    @if(!empty($publicAdmissionMode)) placeholder="dd/mm/yyyy" autocomplete="bday" data-date-format="dd/mm/yyyy" @endif>
-                                <label for="date_of_birth" class="{{ $labelClasses }}">Date of Birth</label>
-                            </div>
-
-                            <div class="relative w-full">
-                                <input id="birth_certificate_number" type="text" name="birth_certificate_number"
-                                    value="{{ old('birth_certificate_number', $student->birth_certificate_number ?? '') }}"
-                                    class="{{ $inputClasses }}">
-                                <label for="birth_certificate_number" class="{{ $labelClasses }}">Birth Certificate Number</label>
-                            </div>
-
-                            @if(!empty($publicAdmissionMode))
-                                <div class="relative w-full">
-                                    <select name="gender" id="gender" class="border-gray-300 rounded-lg p-2 w-full" required>
-                                        <option value="">Gender</option>
-                                        @foreach (\App\Models\Student::GENDERS as $k => $v)
-                                            <option value="{{ $k }}" @selected(old('gender', $student->gender ?? '') == $k)>{{ $v }}</option>
-                                        @endforeach
-                                    </select>
-                                    <label for="gender" class="{{ $labelClasses }}">Gender <span class="text-danger">*</span></label>
-                                </div>
-                                <div class="relative w-full">
-                                    <select name="religion" id="religion" class="border-gray-300 rounded-lg p-2 w-full" required>
-                                        <option value="">Religion</option>
-                                        @foreach (\App\Models\Student::RELIGIONS as $k => $v)
-                                            <option value="{{ $k }}" @selected(old('religion', $student->religion ?? '') == $k)>{{ $v }}</option>
-                                        @endforeach
-                                    </select>
-                                    <label for="religion" class="{{ $labelClasses }}">Religion <span class="text-danger">*</span></label>
-                                </div>
-                                <div class="relative w-full">
-                                    <select id="blood_group" name="blood_group" class="border-gray-300 rounded-lg p-2 w-full">
-                                        <option value="">Select Blood Group</option>
-                                        @foreach (\App\Models\Student::BLOOD_GROUPS as $k => $v)
-                                            <option value="{{ $k }}" @selected(old('blood_group', $student->blood_group ?? '') == $k)>{{ $v }}</option>
-                                        @endforeach
-                                    </select>
-                                    <label for="blood_group" class="{{ $labelClasses }}">Blood Group</label>
-                                </div>
-                                <div class="relative w-full">
-                                    <select id="disable" name="disable" class="border-gray-300 rounded-lg p-2 w-full">
-                                        <option value="0">Not Disabled</option>
-                                        <option value="1" @selected(old('disable', $student->disable ?? 0) == 1)>Disabled</option>
-                                    </select>
-                                    <label for="disable" class="{{ $labelClasses }}">Disability Status</label>
-                                </div>
-                            @else
-                                <select name="gender" id="gender" class="border-gray-300 rounded-lg p-2 w-full" required>
-                                    <option value="">Gender</option>
-                                    @foreach (\App\Models\Student::GENDERS as $k => $v)
-                                        <option value="{{ $k }}" @selected(old('gender', $student->gender ?? '') == $k)>{{ $v }}</option>
+            <section class="ds-section">
+                <div class="ds-section__head"><h2 class="ds-section__title">{{ __('Address') }}</h2></div>
+                <div class="ds-form-columns">
+                    @foreach(['present' => __('Present address'), 'permanent' => __('Permanent address')] as $kind => $kindLabel)
+                        <div role="group" aria-labelledby="{{ $kind }}Heading">
+                            <h3 class="ds-subhead" id="{{ $kind }}Heading">{{ $kindLabel }}</h3>
+                            <div id="{{ $kind }}_address_section">
+                                <div class="ds-form-grid">
+                                    @foreach($placeOptions as $suffix => [$placeLabel, $placeList])
+                                        @include('pages.students._field', ['name' => $kind . '_' . $suffix, 'label' => $placeLabel, 'options' => $placeList, 'empty' => $placeLabel, 'value' => $student?->{$kind . '_' . $suffix}])
                                     @endforeach
-                                </select>
-                                <select name="religion" id="religion" class="border-gray-300 rounded-lg p-2 w-full" required>
-                                    <option value="">Religion</option>
-                                    @foreach (\App\Models\Student::RELIGIONS as $k => $v)
-                                        <option value="{{ $k }}" @selected(old('religion', $student->religion ?? '') == $k)>{{ $v }}</option>
-                                    @endforeach
-                                </select>
-                                <select name="blood_group" aria-label="Blood group" class="border-gray-300 rounded-lg p-2 w-full">
-                                    <option value="">Select Blood Group</option>
-                                    @foreach (\App\Models\Student::BLOOD_GROUPS as $k => $v)
-                                        <option value="{{ $k }}" @selected(old('blood_group', $student->blood_group ?? '') == $k)>{{ $v }}</option>
-                                    @endforeach
-                                </select>
-                                <select name="disable" aria-label="Disability status" class="border-gray-300 rounded-lg p-2 w-full">
-                                    <option value="0">Not Disabled</option>
-                                    <option value="1" @selected(old('disable', $student->disable ?? 0) == 1)>Disabled</option>
-                                </select>
+                                    @include('pages.students._field', ['name' => $kind . '_address', 'label' => __('Village, road, house'), 'type' => 'textarea', 'value' => $student?->{$kind . '_address'}, 'class' => 'ds-field--full'])
+                                </div>
+                            </div>
+                            @if($kind === 'present')
+                                <label class="ds-check-row" for="same_address"><input type="checkbox" id="same_address">{{ __('Permanent address is the same') }}</label>
                             @endif
                         </div>
-                    </div>
+                    @endforeach
+                </div>
+            </section>
 
-                    @if ($useAdmissionDropzone)
-                        <div class="student-basic-media">
-                            <div class="student-basic-media__card">
-                                <label class="student-basic-media__title">Student Image</label>
-                                <div
-                                    id="studentImageDropzone"
-                                    class="student-image-dropzone dropzone rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-3"
-                                    data-min-width="290"
-                                    data-max-width="300"
-                                    data-min-height="440"
-                                    data-max-height="450"
-                                    @if ($existingImageUrl)
-                                        data-existing-image-url="{{ $existingImageUrl }}"
-                                        data-existing-image-name="{{ $existingImageName }}"
+            <section class="ds-section">
+                <div class="ds-section__head">
+                    <h2 class="ds-section__title">{{ __('Previous school') }}</h2>
+                    <span class="ds-section__note">{{ __('Optional') }}</span>
+                </div>
+                <div class="ds-form-grid">
+                    @include('pages.students._field', ['name' => 'previous_school', 'label' => __('School name'), 'value' => $student?->previous_school])
+                    @include('pages.students._field', ['name' => 'previous_class_appeared', 'label' => __('Class'), 'id' => 'previous_class_appeared', 'value' => $student?->previous_class_appeared])
+                    @include('pages.students._field', ['name' => 'tc_number', 'label' => __('TC number'), 'value' => $student?->tc_number])
+                </div>
+            </section>
+        </div>
+
+        <div class="ds-split__side">
+            <div class="ds-card">
+                <section class="ds-section" data-field="image">
+                    <div class="ds-section__head"><h2 class="ds-section__title">{{ __('Photo') }}</h2></div>
+                    <label class="ds-photo {{ $photoUrl ? 'has-image' : '' }}" id="studentImageDropzone"
+                        data-min-width="290" data-max-width="300" data-min-height="440" data-max-height="450" data-max-kb="200"
+                        @if($photoUrl) data-existing-image-url="{{ $photoUrl }}" @endif>
+                        <input type="file" id="studentImageInput" name="image" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="studentImageRules studentImageError">
+                        <span class="ds-photo__title">{{ $isEdit && $photoUrl ? __('Change photo') : __('Choose a photo') }}</span>
+                        <span>{{ __('or drop it here') }}</span>
+                        <img src="{{ $photoUrl ?? '' }}" alt="{{ __('Student photo') }}" @unless($photoUrl) hidden @endunless>
+                    </label>
+                    <div class="ds-photo__actions" hidden>
+                        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-photo-undo>{{ $photoUrl ? __('Keep the current photo') : __('Remove photo') }}</button>
+                    </div>
+                    <p class="ds-field__error" id="studentImageError" role="alert" style="margin-bottom: var(--sp-2);">@error('image'){{ $message }}@enderror</p>
+                    <ul class="ds-rules" id="studentImageRules">
+                        <li>{{ __('290–300 px wide, 440–450 px tall') }}</li>
+                        <li>{{ __('Up to 200 KB') }}</li>
+                    </ul>
+                </section>
+
+                <section class="ds-section">
+                    <div class="ds-section__head">
+                        <h2 class="ds-section__title">{{ __('Documents') }}</h2>
+                        <span class="ds-section__note">{{ __('Optional') }}</span>
+                    </div>
+                    <div class="ds-docs">
+                        @foreach($documentLabels as $column => $documentLabel)
+                            @php
+                                $hasFile = filled($student?->{$column});
+                                $removing = $hasFile && old('remove_' . $column);
+                            @endphp
+                            <div class="ds-doc {{ $hasFile && ! $removing ? 'is-done' : '' }} {{ $removing ? 'is-removing' : '' }}"
+                                data-field="{{ $column }}" data-doc data-has-file="{{ $hasFile ? '1' : '0' }}"
+                                @if($column === 'guardian_nid_file') data-guardian-doc @if($guardianType !== 3 && ! $hasFile) hidden @endif @endif>
+                                <span class="ds-doc__icon"><i class="fas fa-file-alt" aria-hidden="true"></i></span>
+                                <span class="ds-doc__body">
+                                    <span class="ds-doc__label">{{ $documentLabel }}</span>
+                                    <span class="ds-doc__meta" data-doc-meta aria-live="polite">{{ $removing ? __('Will be removed when you save') : ($hasFile ? __('Uploaded') : __('Not uploaded')) }}</span>
+                                    <span class="ds-doc__error" data-doc-error role="alert">@error($column){{ $message }}@enderror</span>
+                                </span>
+                                <span class="ds-doc__actions">
+                                    @if($hasFile && $canViewDocuments)
+                                        <a class="ds-btn ds-btn--ghost ds-btn--sm" href="{{ route('students.document', [$student->id, $column]) }}" target="_blank" rel="noopener" aria-label="{{ __('View :document', ['document' => $documentLabel]) }}">{{ __('View') }}</a>
                                     @endif
-                                >
-                                    <div class="dz-message needsclick">
-                                        <div class="text-sm font-semibold text-slate-700">Drop student photo here or click to browse</div>
-                                        <div class="mt-1 text-xs text-slate-500">Allowed size: 290-300 px wide and 440-450 px tall.</div>
-                                    </div>
-                                </div>
-                                <p class="student-basic-media__note">Use a clear portrait photo. The preview stays compact and aligned with the student identity fields.</p>
-                                <input type="file" id="studentImageInput" name="image" class="d-none" accept="image/*">
-                                <div id="studentImageValidationError" class="mt-2 text-sm text-danger"></div>
-                                @error('image')
-                                    <div class="mt-2 text-sm text-danger">{{ $message }}</div>
-                                @enderror
+                                    <input type="file" id="{{ $column }}" name="{{ $column }}" accept=".pdf,.jpg,.jpeg,.png" aria-label="{{ __('Upload :document', ['document' => $documentLabel]) }}">
+                                    <label class="ds-btn ds-btn--secondary ds-btn--sm mb-0" for="{{ $column }}">{{ $hasFile ? __('Replace') : __('Upload') }}</label>
+                                    <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" data-doc-remove aria-label="{{ __('Remove :document', ['document' => $documentLabel]) }}" @unless($hasFile) hidden @endunless>{{ $removing ? __('Undo') : __('Remove') }}</button>
+                                    @if($hasFile)<input type="hidden" name="remove_{{ $column }}" value="{{ $removing ? 1 : 0 }}" data-doc-remove-flag>@endif
+                                </span>
                             </div>
-                        </div>
-                    @else
-                        <div class="student-basic-media">
-                            <div class="student-basic-media__card">
-                                <label class="student-basic-media__title">Student Image</label>
-                                <div class="relative w-full">
-                                    <input type="file" class="border-gray-300 rounded-lg p-2 w-full" name="image" accept="image/*">
-                                </div>
-                                <p class="student-basic-media__note">Use a clear portrait photo. The preview stays compact and aligned with the student identity fields.</p>
-                                @error('image')
-                                    <div class="mt-2 text-sm text-danger">{{ $message }}</div>
-                                @enderror
-                            </div>
-                        </div>
+                        @endforeach
+                        <p class="ds-doc-note">{{ __('PDF, JPG or PNG, up to :size MB each. Only staff can open them.', ['size' => \App\Models\Student::DOCUMENT_MAX_KB / 1024]) }}</p>
+                    </div>
+                    @if($errors->any())
+                        <p class="ds-note">{{ __('If you had chosen a photo or documents, choose them again: files are not kept when the form has errors.') }}</p>
                     @endif
-                </div>
+                </section>
             </div>
-        </details>
-
-        {{-- ================= ADDRESS ================= --}}
-        <details class="student-section" data-student-panel="address" @if(!empty($publicAdmissionMode)) open @endif>
-            <summary class="student-section__head">
-                <div>
-                    <h5>Address</h5>
-                    <p>Present and permanent address information.</p>
-                </div>
-                <span class="student-section__chevron"><i class="fas fa-chevron-down"></i></span>
-            </summary>
-
-            <div class="student-section__body">
-                <!-- SAME ADDRESS CHECKBOX -->
-                <div class="flex items-center mb-3">
-                    <input type="checkbox" id="same_address" class="mr-2 rounded border-gray-300">
-                    <label for="same_address" class="text-sm font-medium text-gray-700">Present & Permanent Address are
-                        same</label>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Present Address -->
-                    <div>
-                        <h6 class="font-semibold text-gray-600 mb-2">Present Address</h6>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            @if(!empty($publicAdmissionMode))<div class="relative w-full">@endif
-                            <select name="present_division_id" aria-label="Present division" class="border-gray-300 rounded-lg p-2 w-full">
-                                <option value="">Division</option>
-                                @foreach ($divisions as $division)
-                                    <option value="{{ $division->id }}" @selected(old('present_division_id', $student->present_division_id ?? '') == $division->id)>
-                                        {{ $division->name }} - {{ $division->bn_name }}
-                                    </option>
-                                @endforeach
-                            </select>@if(!empty($publicAdmissionMode))<label class="{{ $labelClasses }}">Division</label></div>@endif
-
-                            @if(!empty($publicAdmissionMode))<div class="relative w-full">@endif
-                            <select name="present_district_id" aria-label="Present district" class="border-gray-300 rounded-lg p-2 w-full">
-                                <option value="">District</option>
-                                @foreach ($districts as $district)
-                                    <option value="{{ $district->id }}" @selected(old('present_district_id', $student->present_district_id ?? '') == $district->id)>
-                                        {{ $district->name }} - {{ $district->bn_name }}
-                                    </option>
-                                @endforeach
-                            </select>@if(!empty($publicAdmissionMode))<label class="{{ $labelClasses }}">District</label></div>@endif
-
-                            @if(!empty($publicAdmissionMode))<div class="relative w-full">@endif
-                            <select name="present_police_station_id" aria-label="Present police station" class="border-gray-300 rounded-lg p-2 w-full">
-                                <option value="">Police Station</option>
-                                @foreach ($policeStations as $ps)
-                                    <option value="{{ $ps->id }}" @selected(old('present_police_station_id', $student->present_police_station_id ?? '') == $ps->id)>
-                                        {{ $ps->name }} - {{ $ps->bn_name }}
-                                    </option>
-                                @endforeach
-                            </select>@if(!empty($publicAdmissionMode))<label class="{{ $labelClasses }}">Police Station</label></div>@endif
-
-                            @if(!empty($publicAdmissionMode))<div class="relative w-full">@endif
-                            <select name="present_post_office_id" aria-label="Present post office" class="border-gray-300 rounded-lg p-2 w-full">
-                                <option value="">Post Office</option>
-                                @foreach ($postOffices as $po)
-                                    <option value="{{ $po->id }}" @selected(old('present_post_office_id', $student->present_post_office_id ?? '') == $po->id)>
-                                        {{ $po->name }} - {{ $po->bn_name }}
-                                    </option>
-                                @endforeach
-                            </select>@if(!empty($publicAdmissionMode))<label class="{{ $labelClasses }}">Post Office</label></div>@endif
-                        </div>
-
-                        <textarea name="present_address" rows="3" class="border-gray-300 rounded-lg p-2 w-full mt-2"
-                            placeholder="Present Address">{{ old('present_address', $student->present_address ?? '') }}</textarea>
-                    </div>
-
-                    <!-- Permanent Address -->
-                    <div id="permanent_address_section">
-                        <h6 class="font-semibold text-gray-600 mb-2">Permanent Address</h6>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            @if(!empty($publicAdmissionMode))<div class="relative w-full">@endif
-                            <select name="permanent_division_id" aria-label="Permanent division" class="border-gray-300 rounded-lg p-2 w-full">
-                                <option value="">Division</option>
-                                @foreach ($divisions as $division)
-                                    <option value="{{ $division->id }}" @selected(old('permanent_division_id', $student->permanent_division_id ?? '') == $division->id)>
-                                        {{ $division->name }} - {{ $division->bn_name }}
-                                    </option>
-                                @endforeach
-                            </select>@if(!empty($publicAdmissionMode))<label class="{{ $labelClasses }}">Division</label></div>@endif
-
-                            @if(!empty($publicAdmissionMode))<div class="relative w-full">@endif
-                            <select name="permanent_district_id" aria-label="Permanent district" class="border-gray-300 rounded-lg p-2 w-full">
-                                <option value="">District</option>
-                                @foreach ($districts as $district)
-                                    <option value="{{ $district->id }}" @selected(old('permanent_district_id', $student->permanent_district_id ?? '') == $district->id)>
-                                        {{ $district->name }} - {{ $district->bn_name }}
-                                    </option>
-                                @endforeach
-                            </select>@if(!empty($publicAdmissionMode))<label class="{{ $labelClasses }}">District</label></div>@endif
-
-                            @if(!empty($publicAdmissionMode))<div class="relative w-full">@endif
-                            <select name="permanent_police_station_id" aria-label="Permanent police station" class="border-gray-300 rounded-lg p-2 w-full">
-                                <option value="">Police Station</option>
-                                @foreach ($policeStations as $ps)
-                                    <option value="{{ $ps->id }}" @selected(old('permanent_police_station_id', $student->permanent_police_station_id ?? '') == $ps->id)>
-                                        {{ $ps->name }} - {{ $ps->bn_name }}
-                                    </option>
-                                @endforeach
-                            </select>@if(!empty($publicAdmissionMode))<label class="{{ $labelClasses }}">Police Station</label></div>@endif
-
-                            @if(!empty($publicAdmissionMode))<div class="relative w-full">@endif
-                            <select name="permanent_post_office_id" aria-label="Permanent post office" class="border-gray-300 rounded-lg p-2 w-full">
-                                <option value="">Post Office</option>
-                                @foreach ($postOffices as $po)
-                                    <option value="{{ $po->id }}" @selected(old('permanent_post_office_id', $student->permanent_post_office_id ?? '') == $po->id)>
-                                        {{ $po->name }} - {{ $po->bn_name }}
-                                    </option>
-                                @endforeach
-                            </select>@if(!empty($publicAdmissionMode))<label class="{{ $labelClasses }}">Post Office</label></div>@endif
-                        </div>
-
-                        <textarea class="border-gray-300 rounded-lg p-2 w-full mt-2" name="permanent_address" rows="3"
-                            placeholder="Permanent Address">{{ old('permanent_address', $student->permanent_address ?? '') }}</textarea>
-                    </div>
-
-                </div>
-            </div>
-        </details>
-
-        {{-- ================= PARENTS INFO ================= --}}
-        <details class="student-section" data-student-panel="parents" @if(!empty($publicAdmissionMode)) open @endif>
-            <summary class="student-section__head">
-                <div>
-                    <h5>Parents Information</h5>
-                    <p>Parent identities, jobs, and contact details.</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    @if(!empty($publicAdmissionMode))<span class="student-section__badge">Required</span>@endif
-                    <span class="student-section__chevron"><i class="fas fa-chevron-down"></i></span>
-                </div>
-            </summary>
-            <div class="student-section__body">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 student-field-grid">
-                <div class="relative w-full">
-                    <input type="text" name="father_name"
-                        value="{{ old('father_name', $student->father_name ?? '') }}" class="{{ $inputClasses }}"
-                        id="father_name" required>
-                    <label for="father_name" class="{{ $labelClasses }}">Father Name <span class="text-danger">*</span></label>
-                </div>
-
-                <div class="relative w-full">
-                    <input type="text" name="father_nid_number"
-                        value="{{ old('father_nid_number', $student->father_nid_number ?? '') }}"
-                        class="{{ $inputClasses }}" id="father_nid_number">
-                    <label for="father_nid_number" class="{{ $labelClasses }}">Father NID</label>
-                </div>
-
-                <div class="relative w-full">
-                    <select name="fathers_profession_id" id="fathers_profession_id" class="{{ $inputClasses }}">
-                        <option value="">— Select Profession —</option>
-                        @foreach($professions as $p)
-                            <option value="{{ $p->id }}"
-                                {{ old('fathers_profession_id', $student->fathers_profession_id ?? '') == $p->id ? 'selected' : '' }}>
-                                {{ $p->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    <label for="fathers_profession_id" class="{{ $labelClasses }}">Father Profession</label>
-                </div>
-
-                <div class="relative w-full">
-                    <input type="text" name="father_phone"
-                        value="{{ old('father_phone', $student->father_phone ?? '') }}" class="{{ $inputClasses }}"
-                        id="father_phone" {{ !empty($publicAdmissionMode) ? 'aria-required=true' : '' }}>
-                    <label for="father_phone" class="{{ $labelClasses }}">Father Phone @if(!empty($publicAdmissionMode)) <span class="public-parent-phone-note">(at least one required)</span> @endif</label>
-                </div>
-
-                <div class="relative w-full">
-                    <input type="text" name="father_email"
-                        value="{{ old('father_email', $student->father_email ?? '') }}" class="{{ $inputClasses }}"
-                        id="father_email">
-                    <label for="father_email" class="{{ $labelClasses }}">Father Email</label>
-                </div>
-
-                <div class="relative w-full">
-                    <input type="text" name="mother_name"
-                        value="{{ old('mother_name', $student->mother_name ?? '') }}" class="{{ $inputClasses }}"
-                        id="mother_name" required>
-                    <label for="mother_name" class="{{ $labelClasses }}">Mother Name <span class="text-danger">*</span></label>
-                </div>
-
-                <div class="relative w-full">
-                    <input type="text" name="mother_nid_number"
-                        value="{{ old('mother_nid_number', $student->mother_nid_number ?? '') }}"
-                        class="{{ $inputClasses }}" id="mother_nid_number">
-                    <label for="mother_nid_number" class="{{ $labelClasses }}">Mother NID</label>
-                </div>
-
-                <div class="relative w-full">
-                    <select name="mothers_profession_id" id="mothers_profession_id" class="{{ $inputClasses }}">
-                        <option value="">— Select Profession —</option>
-                        @foreach($professions as $p)
-                            <option value="{{ $p->id }}"
-                                {{ old('mothers_profession_id', $student->mothers_profession_id ?? '') == $p->id ? 'selected' : '' }}>
-                                {{ $p->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    <label for="mothers_profession_id" class="{{ $labelClasses }}">Mother Profession</label>
-                </div>
-
-                <div class="relative w-full">
-                    <input type="text" name="mother_phone"
-                        value="{{ old('mother_phone', $student->mother_phone ?? '') }}" class="{{ $inputClasses }}"
-                        id="mother_phone" {{ !empty($publicAdmissionMode) ? 'aria-required=true' : '' }}>
-                    <label for="mother_phone" class="{{ $labelClasses }}">Mother Phone @if(!empty($publicAdmissionMode)) <span class="public-parent-phone-note">(at least one required)</span> @endif</label>
-                </div>
-
-                <div class="relative w-full">
-                    <input type="text" name="mother_email"
-                        value="{{ old('mother_email', $student->mother_email ?? '') }}" class="{{ $inputClasses }}"
-                        id="mother_email">
-                    <label for="mother_email" class="{{ $labelClasses }}">Mother Email</label>
-                </div>
-
-                <div class="relative w-full md:col-span-2 lg:col-span-2">
-                    <input type="text" name="annual_income"
-                        value="{{ old('annual_income', $student->annual_income ?? '') }}" class="{{ $inputClasses }}"
-                        id="annual_income">
-                    <label for="annual_income" class="{{ $labelClasses }}">Family Annual Income</label>
-                </div>
-
-            </div>
-            </div>
-        </details>
-
-        {{-- ================= GUARDIAN INFO ================= --}}
-        <details class="student-section" data-student-panel="guardian" @if(!empty($publicAdmissionMode)) open @endif>
-            <summary class="student-section__head">
-                <div>
-                    <h5>Guardian Information</h5>
-                    <p>Select the guardian relationship and enter dependent contact details when applicable.</p>
-                </div>
-                <span class="student-section__chevron"><i class="fas fa-chevron-down"></i></span>
-            </summary>
-            <div class="student-section__body">
-                <div class="flex gap-6 flex-wrap">
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="radio" name="guardian_type" value="1" class="form-radio"
-                            @checked(old('guardian_type', $student->guardian_type ?? 1) == 1)>
-                        <span>Father</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="radio" name="guardian_type" value="2" class="form-radio"
-                            @checked(old('guardian_type', $student->guardian_type ?? 1) == 2)>
-                        <span>Mother</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="radio" name="guardian_type" value="3" class="form-radio"
-                            @checked(old('guardian_type', $student->guardian_type ?? 1) == 3)>
-                        <span>Other</span>
-                    </label>
-                </div>
-
-                <div id="guardianInfoFields" class="mt-6 hidden">
-                    <div class="grid grid-cols-1 md:grid-cols-4 student-field-grid" style="padding-top: .5rem;">
-                        <div class="relative w-full">
-                            <input type="text" name="guardian_name"
-                                value="{{ old('guardian_name', $student->guardian_name ?? '') }}"
-                                class="{{ $inputClasses }}" id="guardian_name">
-                            <label for="guardian_name" class="{{ $labelClasses }}">Guardian Name</label>
-                        </div>
-
-                        <div class="relative w-full">
-                            <input type="text" name="guardian_relation"
-                                value="{{ old('guardian_relation', $student->guardian_relation ?? '') }}"
-                                class="{{ $inputClasses }}" id="guardian_relation">
-                            <label for="guardian_relation" class="{{ $labelClasses }}">Relation</label>
-                        </div>
-
-                        <div class="relative w-full">
-                            <select name="guardian_profession_id" id="guardian_profession_id" class="{{ $inputClasses }}">
-                                <option value="">— Select Profession —</option>
-                                @foreach($professions as $p)
-                                    <option value="{{ $p->id }}"
-                                        {{ old('guardian_profession_id', $student->guardian_profession_id ?? '') == $p->id ? 'selected' : '' }}>
-                                        {{ $p->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <label for="guardian_profession_id" class="{{ $labelClasses }}">Guardian Profession</label>
-                        </div>
-
-                        <div class="relative w-full">
-                            <input type="text" name="guardian_phone"
-                                value="{{ old('guardian_phone', $student->guardian_phone ?? '') }}"
-                                class="{{ $inputClasses }}" id="guardian_phone">
-                            <label for="guardian_phone" class="{{ $labelClasses }}">Phone</label>
-                        </div>
-
-                        <div class="relative w-full">
-                            <input type="text" name="guardian_email"
-                                value="{{ old('guardian_email', $student->guardian_email ?? '') }}"
-                                class="{{ $inputClasses }}" id="guardian_email">
-                            <label for="guardian_email" class="{{ $labelClasses }}">Email</label>
-                        </div>
-                    </div>
-                    <textarea class="border-gray-300 rounded-lg p-2 w-full mt-2" name="guardian_address" rows="2"
-                        placeholder="Guardian Address"></textarea>
-                </div>
-            </div>
-        </details>
-
-        {{-- ================= PREVIOUS ACADEMIC ================= --}}
-        <details class="student-section" data-student-panel="previous" @if(!empty($publicAdmissionMode)) open @endif>
-            <summary class="student-section__head">
-                <div>
-                    <h5>Previous Academic History</h5>
-                    <p>Prior school and transfer certificate references.</p>
-                </div>
-                <span class="student-section__chevron"><i class="fas fa-chevron-down"></i></span>
-            </summary>
-            <div class="student-section__body">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 student-field-grid">
-                <div class="relative w-full">
-                    <input type="text" name="previous_school"
-                        value="{{ old('previous_school', $student->previous_school ?? '') }}"
-                        class="{{ $inputClasses }}" id="previous_school">
-                    <label for="previous_school" class="{{ $labelClasses }}">Previous School</label>
-                </div>
-
-                <div class="relative w-full">
-                    <input type="text" name="previous_class_appeared"
-                        value="{{ old('previous_class_appeared', $student->previous_class_appeared ?? '') }}"
-                        class="{{ $inputClasses }}" id="previous_class_appeared">
-                    <label for="previous_class_appeared" class="{{ $labelClasses }}">Previous Class</label>
-                </div>
-
-                <div class="relative w-full">
-                    <input type="text" name="tc_number"
-                        value="{{ old('tc_number', $student->tc_number ?? '') }}" class="{{ $inputClasses }}"
-                        id="tc_number">
-                    <label for="tc_number" class="{{ $labelClasses }}">TC Number</label>
-                </div>
-
-            </div>
-            </div>
-        </details>
-
-        <!-- Footer Buttons -->
-        <div class="student-form-actions">
-            <button class="btn btn-success btn-sm student-action-btn">
-                <i class="fas fa-save"></i> Save
-            </button>
-            <a href="{{ route('students.index') }}" class="btn btn-secondary btn-sm student-action-btn">
-                <i class="fas fa-arrow-left"></i> Back
-            </a>
         </div>
-        </form>
     </div>
-</div>
 
-<style>
-    .student-error-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 20px;
-        height: 20px;
-        margin-left: 6px;
-        padding: 0 6px;
-        border-radius: 999px;
-        background: #dc2626;
-        color: #fff;
-        font-size: 12px;
-        font-weight: 700;
-        line-height: 1;
-        vertical-align: middle;
-    }
-    .student-tab-button.has-error:not(.is-active) { color: #b91c1c; }
-    .student-section.has-error { border-color: #fca5a5; }
-</style>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const root = document.querySelector('.student-form-page');
-        if (!root) {
-            return;
-        }
-
-        const viewButtons = Array.from(root.querySelectorAll('[data-student-view-toggle]'));
-        const tabbar = root.querySelector('[data-student-tabs]');
-        const tabButtons = Array.from(root.querySelectorAll('[data-student-tab]'));
-        const panels = Array.from(root.querySelectorAll('[data-student-panel]'));
-        const accordionKey = 'student-form-view-mode';
-        const panelKey = 'student-form-active-panel';
-        const isSmallScreen = () => window.matchMedia('(max-width: 991.98px)').matches;
-        const form = root.querySelector('form');
-        // Public admission form: every section stays open (no tabs), so required fields can't be skipped.
-        const isPublicAdmission = root.dataset.publicAdmission === '1';
-        const errorFields = @json(array_keys($errors->getMessages()));
-
-        let accordionState = new Map(
-            panels.map((panel) => [panel.dataset.studentPanel, panel.open])
-        );
-
-        const setView = (mode, persist = true) => {
-            const resolvedMode = mode;
-            root.dataset.studentView = resolvedMode;
-
-            viewButtons.forEach((button) => {
-                const active = button.dataset.studentViewToggle === resolvedMode;
-                button.classList.toggle('is-active', active);
-                button.setAttribute('aria-pressed', active ? 'true' : 'false');
-            });
-
-            if (resolvedMode === 'tabs') {
-                if (persist) {
-                    accordionState = new Map(panels.map((panel) => [panel.dataset.studentPanel, panel.open]));
-                }
-
-                if (tabbar) {
-                    tabbar.hidden = false;
-                }
-
-                const storedTabKey = localStorage.getItem(panelKey);
-                const activeTabKey = panels.some((panel) => panel.dataset.studentPanel === storedTabKey)
-                    ? storedTabKey
-                    : panels[0]?.dataset.studentPanel;
-                panels.forEach((panel) => {
-                    const active = panel.dataset.studentPanel === activeTabKey;
-                    panel.classList.toggle('is-active', active);
-                    panel.hidden = !active;
-                    panel.open = active;
-                });
-
-                tabButtons.forEach((button) => {
-                    const active = button.dataset.studentTab === activeTabKey;
-                    button.classList.toggle('is-active', active);
-                    button.setAttribute('aria-selected', active ? 'true' : 'false');
-                });
-                return;
-            }
-
-            if (tabbar) {
-                tabbar.hidden = true;
-            }
-
-            panels.forEach((panel, index) => {
-                const key = panel.dataset.studentPanel;
-                const shouldOpen = accordionState.has(key) ? accordionState.get(key) : index === 0;
-                panel.hidden = false;
-                panel.classList.remove('is-active');
-                panel.open = shouldOpen;
-            });
-
-            if (!panels.some((panel) => panel.open) && panels[0]) {
-                panels[0].open = true;
-            }
-        };
-
-        const activatePanel = (panelKeyToShow) => {
-            if (!panelKeyToShow) {
-                return;
-            }
-
-            const targetPanel = panels.find((panel) => panel.dataset.studentPanel === panelKeyToShow);
-            if (!targetPanel) {
-                return;
-            }
-
-            if (root.dataset.studentView === 'tabs') {
-                if (tabbar) {
-                    tabbar.hidden = false;
-                }
-
-                panels.forEach((panel) => {
-                    const active = panel === targetPanel;
-                    panel.hidden = !active;
-                    panel.classList.toggle('is-active', active);
-                    panel.open = active;
-                });
-
-                tabButtons.forEach((button) => {
-                    const active = button.dataset.studentTab === panelKeyToShow;
-                    button.classList.toggle('is-active', active);
-                    button.setAttribute('aria-selected', active ? 'true' : 'false');
-                });
-            } else {
-                targetPanel.open = true;
-            }
-
-            localStorage.setItem(panelKey, panelKeyToShow);
-        };
-
-        viewButtons.forEach((button) => {
-            button.addEventListener('click', () => {
-                const mode = button.dataset.studentViewToggle;
-                localStorage.setItem(accordionKey, mode);
-                setView(mode);
-            });
-        });
-
-        if (form) {
-            form.addEventListener('invalid', (event) => {
-                const field = event.target;
-                const panel = field?.closest?.('[data-student-panel]');
-                if (!panel) {
-                    return;
-                }
-
-                activatePanel(panel.dataset.studentPanel);
-            }, true);
-        }
-
-        tabButtons.forEach((button) => {
-            button.addEventListener('click', () => {
-                const key = button.dataset.studentTab;
-                localStorage.setItem(panelKey, key);
-                setView('tabs');
-            });
-        });
-
-        panels.forEach((panel) => {
-            panel.addEventListener('toggle', () => {
-                if (isPublicAdmission || root.dataset.studentView !== 'accordion' || !panel.open) {
-                    return;
-                }
-
-                accordionState = new Map(
-                    panels.map((candidate) => [candidate.dataset.studentPanel, candidate === panel])
-                );
-
-                panels.forEach((candidate) => {
-                    if (candidate !== panel) {
-                        candidate.open = false;
-                    }
-                });
-            });
-        });
-
-        const savedMode = localStorage.getItem(accordionKey);
-        const initialMode = isPublicAdmission ? 'accordion' : (savedMode || (isSmallScreen() ? 'accordion' : 'tabs'));
-        setView(initialMode, false);
-
-        if (isPublicAdmission) {
-            panels.forEach((panel) => { panel.open = true; });
-        }
-
-        // Server-side validation errors: mark the fields, badge the sections/tabs that contain them,
-        // open the first one and focus its first field.
-        const findField = (name) => form?.querySelector(`[name="${CSS.escape(name)}"], [name="${CSS.escape(name)}[]"]`);
-        const focusField = (field) => {
-            const panel = field.closest('[data-student-panel]');
-            if (panel) {
-                activatePanel(panel.dataset.studentPanel);
-            }
-            field.scrollIntoView({ block: 'center' });
-            field.focus({ preventScroll: true });
-        };
-
-        if (errorFields.length) {
-            const errorCounts = new Map();
-            let firstField = null;
-
-            errorFields.forEach((name) => {
-                const field = findField(name);
-                if (!field) {
-                    return;
-                }
-                field.classList.add('is-invalid');
-                field.setAttribute('aria-invalid', 'true');
-                firstField = firstField || field;
-                const panel = field.closest('[data-student-panel]');
-                if (panel) {
-                    const key = panel.dataset.studentPanel;
-                    errorCounts.set(key, (errorCounts.get(key) || 0) + 1);
-                }
-            });
-
-            const badge = (count) => {
-                const el = document.createElement('span');
-                el.className = 'student-error-badge';
-                el.textContent = count;
-                el.setAttribute('aria-label', `${count} ${count === 1 ? 'error' : 'errors'}`);
-                return el;
-            };
-
-            errorCounts.forEach((count, key) => {
-                tabButtons
-                    .filter((button) => button.dataset.studentTab === key)
-                    .forEach((button) => { button.classList.add('has-error'); button.appendChild(badge(count)); });
-                panels
-                    .filter((panel) => panel.dataset.studentPanel === key)
-                    .forEach((panel) => {
-                        panel.classList.add('has-error');
-                        panel.querySelector('.student-section__head h5')?.appendChild(badge(count));
-                    });
-            });
-
-            if (firstField) {
-                focusField(firstField);
-            }
-        }
-
-        root.querySelectorAll('[data-error-field]').forEach((link) => {
-            link.addEventListener('click', (event) => {
-                event.preventDefault();
-                const field = findField(link.dataset.errorField);
-                if (field) {
-                    focusField(field);
-                }
-            });
-        });
-    });
-</script>
+    <div class="ds-page-header__actions" style="justify-content: flex-end;">
+        @unless($isEdit)
+            <button class="ds-btn ds-btn--secondary" type="submit" name="save_action" value="another">{{ __('Save and add another') }}</button>
+        @endunless
+        <button class="ds-btn ds-btn--primary" type="submit"><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
+    </div>
+</form>

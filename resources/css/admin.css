@@ -3553,7 +3553,10 @@ html[data-theme='dark'] .ds-step__dot { background: var(--c-surface-muted); colo
 .ds-field--full { grid-column: 1 / -1; }
 @media (max-width: 575.98px) { .ds-field--wide { grid-column: 1 / -1; } }
 .ds-field__hint { margin: 0; font-size: 11.5px; color: var(--c-text-muted); }
-.ds-field__error { margin: 0; font-size: var(--fs-xs); color: var(--c-danger); }
+.ds-field__error { margin: 0; font-size: var(--fs-xs); color: var(--c-danger) !important; }
+/* The layout's dark theme recolours every p and span with !important. */
+html[data-theme='dark'] body .content-wrapper .ds-field__error.ds-field__error,
+html[data-theme='dark'] body .content-wrapper .ds-doc__error.ds-doc__error { color: var(--c-danger) !important; }
 .ds-section .ds-input.is-invalid, .ds-seg.is-invalid, .ds-field.has-error .select2-selection { border-color: var(--c-danger) !important; }
 .ds-section .ds-input[readonly] { background: var(--c-surface-muted); color: var(--c-text-muted); }
 .ds-section .select2-container--default .select2-selection--single {
@@ -3567,6 +3570,9 @@ html[data-theme='dark'] .ds-step__dot { background: var(--c-surface-muted); colo
 .ds-note { margin: 0; padding: 10px var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface-muted); font-size: var(--fs-sm); color: var(--c-text-muted); }
 .ds-alert-inline { margin: 0; padding: 10px var(--sp-3); border-radius: var(--r-sm); background: var(--c-danger-soft); color: var(--c-danger); font-size: var(--fs-sm); line-height: 1.45; }
 .ds-rules { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--c-text-muted); }
+
+/* Permanent address while "same as present" is ticked (scripts/common/load_location). */
+.student-address-synced .ds-input, .student-address-synced .select2-selection { background: var(--c-surface-muted) !important; color: var(--c-text-muted); }
 
 /* Photo picker: a 2:3 drop area that becomes the preview. */
 .ds-photo {
@@ -3587,18 +3593,18 @@ html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
 
 /* Document uploads: one row per file with its state and Upload / View / Remove. */
 .ds-docs { margin-bottom: var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow: hidden; }
-.ds-doc { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px var(--sp-3); border-bottom: 1px solid var(--c-border); }
+.ds-doc { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px var(--sp-3); border-bottom: 1px solid var(--c-border); }
 .ds-doc:last-child { border-bottom: 0; }
 .ds-doc[hidden] { display: none; }
 .ds-doc__icon { display: flex; flex: 0 0 32px; align-items: center; justify-content: center; height: 32px; border-radius: var(--r-sm); background: var(--c-surface-muted); color: var(--c-text-muted); }
 .ds-doc.is-done .ds-doc__icon { background: var(--c-success-soft); color: var(--c-success); }
 .ds-doc.is-removing .ds-doc__icon { background: var(--c-danger-soft); color: var(--c-danger); }
-.ds-doc__body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; }
+.ds-doc__body { display: flex; flex: 1 1 130px; flex-direction: column; gap: 1px; min-width: 0; }
 .ds-doc__label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-text); }
 .ds-doc__meta { overflow: hidden; font-size: var(--fs-xs); color: var(--c-text-muted); text-overflow: ellipsis; white-space: nowrap; }
-.ds-doc.is-removing .ds-doc__meta, .ds-doc__error { color: var(--c-danger); }
+.ds-doc.is-removing .ds-doc__meta, .ds-doc__error { color: var(--c-danger) !important; }
 .ds-doc__error { font-size: var(--fs-xs); }
-.ds-doc__actions { display: flex; flex: 0 0 auto; gap: 6px; }
+.ds-doc__actions { display: flex; flex: 0 0 auto; gap: 6px; margin-left: auto; }
 .ds-doc input[type='file']:focus-visible + .ds-btn, .ds-photo__actions input[type='file']:focus-visible + .ds-btn { box-shadow: 0 0 0 3px var(--c-focus); }
 .ds-doc-note { margin: 0; padding: 10px var(--sp-3); font-size: var(--fs-xs); color: var(--c-text-muted); background: var(--c-surface-muted); }
 

@@ -98,7 +98,7 @@
                     }
                 });
             } else {
-                postOfficeDropdown.html('<option value="">Post Office</option>');
+                targetDropdown.html('<option value="">Post Office</option>');
             }
         }
         /**
@@ -222,7 +222,8 @@
 
             // Lock permanent address fields visually but keep them submit-able
             $("#permanent_address_section")
-                .addClass('student-address-synced');
+                .addClass('student-address-synced')
+                .prop('inert', true);
 
             if (showToast) {
                 toastr.info('Permanent address copied from present address');
@@ -232,7 +233,8 @@
         function enablePermanentAddressFields(showToast = true) {
             // Unlock permanent address fields
             $("#permanent_address_section")
-                .removeClass('student-address-synced');
+                .removeClass('student-address-synced')
+                .prop('inert', false);
 
             if (showToast) {
                 toastr.warning('Permanent address fields enabled');
