@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Website;
 
+use App\Rules\MaxImageSize;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicCalendar;
 use App\Models\GalleryItem;
@@ -55,7 +56,7 @@ class WebsiteCmsController extends Controller
             'status'      => ['required', Rule::in(['draft', 'published'])],
             'excerpt'     => ['nullable', 'string', 'max:500'],
             'content'     => ['nullable', 'string'],
-            'cover_image' => ['nullable', 'image', 'max:2048'],
+            'cover_image' => ['nullable', 'image', 'max:' . MaxImageSize::KB],
         ]);
 
         $page = WebsitePage::firstOrNew(['page_type' => $type]);
@@ -86,7 +87,7 @@ class WebsiteCmsController extends Controller
         $data = $request->validate([
             'title'          => ['required', 'string', 'max:255'],
             'content'        => ['nullable', 'string'],
-            'image'          => ['nullable', 'image', 'max:2048'],
+            'image'          => ['nullable', 'image', 'max:' . MaxImageSize::KB],
             'image_position' => ['nullable', Rule::in(['left', 'right', 'top', 'background'])],
             'sort_order'     => ['nullable', 'integer', 'min:0'],
         ]);
@@ -117,7 +118,7 @@ class WebsiteCmsController extends Controller
         $data = $request->validate([
             'title'          => ['required', 'string', 'max:255'],
             'content'        => ['nullable', 'string'],
-            'image'          => ['nullable', 'image', 'max:2048'],
+            'image'          => ['nullable', 'image', 'max:' . MaxImageSize::KB],
             'image_position' => ['nullable', Rule::in(['left', 'right', 'top', 'background'])],
             'sort_order'     => ['nullable', 'integer', 'min:0'],
             'is_active'      => ['nullable', 'boolean'],
@@ -161,7 +162,7 @@ class WebsiteCmsController extends Controller
         $data = $request->validate([
             'title'        => ['required', 'string', 'max:255'],
             'subtitle'     => ['nullable', 'string', 'max:500'],
-            'image'        => ['nullable', 'image', 'max:3072'],
+            'image'        => ['nullable', 'image', 'max:' . MaxImageSize::KB],
             'cta_text'     => ['nullable', 'string', 'max:100'],
             'cta_url'      => ['nullable', 'string', 'max:500'],
             'button_style' => ['nullable', Rule::in(['white', 'outline'])],
@@ -194,7 +195,7 @@ class WebsiteCmsController extends Controller
         $data = $request->validate([
             'title'        => ['required', 'string', 'max:255'],
             'subtitle'     => ['nullable', 'string', 'max:500'],
-            'image'        => ['nullable', 'image', 'max:3072'],
+            'image'        => ['nullable', 'image', 'max:' . MaxImageSize::KB],
             'cta_text'     => ['nullable', 'string', 'max:100'],
             'cta_url'      => ['nullable', 'string', 'max:500'],
             'button_style' => ['nullable', Rule::in(['white', 'outline'])],

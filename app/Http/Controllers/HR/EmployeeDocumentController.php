@@ -24,7 +24,7 @@ class EmployeeDocumentController extends Controller
 
         $file         = $request->file('file');
         $originalName = $file->getClientOriginalName();
-        $filename     = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+        $filename     = time() . '_' . uniqid() . '.' . $file->extension();
         $file->move(public_path('uploads/employees'), $filename);
 
         EmployeeDocument::create([

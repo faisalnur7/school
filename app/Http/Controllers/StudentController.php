@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\MaxImageSize;
 use Illuminate\Http\Request;
 use App\Models\Student;
 use App\Models\AcademicSession;
@@ -322,7 +323,7 @@ class StudentController extends Controller
                 // ====== Upload Image ======
                 if ($request->hasFile('image')) {
                     $image = $request->file('image');
-                    $filename = time().'_'.uniqid().'.'.$image->getClientOriginalExtension();
+                    $filename = time().'_'.uniqid().'.'.$image->extension();
                     $image->move(public_path('uploads/students'), $filename);
                     $validated['student']['image'] = 'uploads/students/'.$filename;
                 }
@@ -430,7 +431,7 @@ class StudentController extends Controller
                     }
 
                     $image = $request->file('image');
-                    $filename = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+                    $filename = time() . '_' . uniqid() . '.' . $image->extension();
                     $image->move(public_path('uploads/students'), $filename);
                     $validated['student']['image'] = 'uploads/students/' . $filename;
                 }
@@ -819,7 +820,7 @@ class StudentController extends Controller
             }
         }
 
-        $documentRule = ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:' . Student::DOCUMENT_MAX_KB];
+        $documentRule = ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:' . Student::DOCUMENT_MAX_KB, new MaxImageSize];
 
         $validated = $request->validate([
             // ================= BASIC INFO =================

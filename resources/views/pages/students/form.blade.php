@@ -244,7 +244,7 @@
                                 @isset($scannedFields[$column])<span class="ds-doc__scan" data-doc-scan role="status"></span>@endisset
                             </div>
                         @endforeach
-                        <p class="ds-doc-note">{{ __('PDF, JPG or PNG, up to :size MB each. Only staff can open them.', ['size' => \App\Models\Student::DOCUMENT_MAX_KB / 1024]) }}
+                        <p class="ds-doc-note">{{ __('PDF up to :pdf MB, or a JPG or PNG photo: larger photos are made smaller than :image KB. Only staff can open them.', ['pdf' => \App\Models\Student::DOCUMENT_MAX_KB / 1024, 'image' => \App\Rules\MaxImageSize::KB]) }}
                             @if($scannedFields) {{ __("Birth certificates and parents' NIDs are sent to Google Gemini to fill in the form.") }} @endif
                         </p>
                     </div>

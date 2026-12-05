@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\IdCardTemplate;
+use App\Rules\MaxImageSize;
 use Illuminate\Http\Request;
 
 class IdCardTemplateController extends Controller
@@ -22,6 +23,9 @@ class IdCardTemplateController extends Controller
         $request->validate([
             'name'        => 'required|string|max:255',
             'orientation' => 'required|in:portrait,landscape',
+            // Saved in the public folder, so only real images: anything else could be run by the web server.
+            'front_bg_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:' . MaxImageSize::KB],
+            'back_bg_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:' . MaxImageSize::KB],
         ]);
 
         $data = $request->only(['name', 'orientation', 'front_bg_color', 'back_bg_color']);
@@ -31,7 +35,7 @@ class IdCardTemplateController extends Controller
         foreach (['front_bg_image' => 'front_bg_image', 'back_bg_image' => 'back_bg_image'] as $field => $col) {
             if ($request->hasFile($field)) {
                 $file     = $request->file($field);
-                $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $filename = time() . '_' . uniqid() . '.' . $file->extension();
                 $file->move(public_path('uploads/id_card_templates'), $filename);
                 $data[$col] = 'uploads/id_card_templates/' . $filename;
             }
@@ -51,6 +55,9 @@ class IdCardTemplateController extends Controller
         $request->validate([
             'name'        => 'required|string|max:255',
             'orientation' => 'required|in:portrait,landscape',
+            // Saved in the public folder, so only real images: anything else could be run by the web server.
+            'front_bg_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:' . MaxImageSize::KB],
+            'back_bg_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:' . MaxImageSize::KB],
         ]);
 
         $data = $request->only(['name', 'orientation', 'front_bg_color', 'back_bg_color']);
@@ -63,7 +70,7 @@ class IdCardTemplateController extends Controller
                     unlink(public_path($idCardTemplate->$field));
                 }
                 $file     = $request->file($field);
-                $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $filename = time() . '_' . uniqid() . '.' . $file->extension();
                 $file->move(public_path('uploads/id_card_templates'), $filename);
                 $data[$field] = 'uploads/id_card_templates/' . $filename;
             }

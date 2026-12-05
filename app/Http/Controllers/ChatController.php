@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\MaxImageSize;
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
 use App\Models\ChatMessageReaction;
@@ -263,7 +264,7 @@ class ChatController extends Controller
 
         $data = $request->validate([
             'body' => ['nullable', 'string', 'max:5000'],
-            'attachment' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
+            'attachment' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:' . MaxImageSize::KB],
         ]);
 
         if (blank($data['body'] ?? null) && ! $request->hasFile('attachment')) {
@@ -652,7 +653,7 @@ class ChatController extends Controller
             mkdir($directory, 0755, true);
         }
 
-        $extension = $attachment->getClientOriginalExtension();
+        $extension = $attachment->extension();
         $filename = Str::uuid()->toString();
 
         if ($extension) {
