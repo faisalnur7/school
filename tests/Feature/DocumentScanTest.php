@@ -33,22 +33,21 @@ class DocumentScanTest extends TestCase
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => $text]]]]]])]);
     }
 
-    private function scan(?UploadedFile $file = null, string $type = 'nid'): TestResponse
+    private function scan(?UploadedFile $file = null, string $type = 'birth_certificate'): TestResponse
     {
         return $this->actingAs($this->user)->postJson(route('students.scan-document'), [
             'type' => $type,
-            'file' => $file ?? UploadedFile::fake()->image('nid.jpg'),
+            'file' => $file ?? UploadedFile::fake()->image('birth.jpg'),
         ]);
     }
 
     public static function readableNumbers(): array
     {
         return [
-            'smart card' => ['1234567890', '1234567890'],
-            'spaces' => ['123 456 7890', '1234567890'],
-            'old card' => ['1234567890123', '1234567890123'],
-            'old card with year' => ['19801234567890123', '19801234567890123'],
-            'Bangla digits' => ['১২৩৪৫৬৭৮৯০', '1234567890'],
+            'printed' => ['20151234567890123', '20151234567890123'],
+            'spaces' => ['2015 1234 5678 90123', '20151234567890123'],
+            'Bangla digits' => ['২০১৫১২৩৪৫৬৭৮৯০১২৩', '20151234567890123'],
+            'handwritten Bangla ৪ copied as 8' => ['২০১৫১২৩8৫৬৭৮৯০১২৩', '20151234567890123'],
         ];
     }
 
@@ -67,12 +66,14 @@ class DocumentScanTest extends TestCase
     public static function unreadableAnswers(): array
     {
         return [
-            'unclear card' => ['{"number_legible":true,"number":""}'],
-            'wrong length' => ['{"number_legible":true,"number":"12345678901"}'],
-            'letters' => ['{"number_legible":true,"number":"12345678XX"}'],
+            'unclear number' => ['{"number_legible":true,"number":""}'],
+            'wrong length' => ['{"number_legible":true,"number":"2015123456789012"}'],
+            'does not start with a year' => ['{"number_legible":true,"number":"12345678901234567"}'],
+            'letters' => ['{"number_legible":true,"number":"201512345678901XX"}'],
             'not a string' => ['{"number_legible":true,"number":null}'],
-            'guessed from a blurred photo' => ['{"number_legible":false,"number":"1234567890"}'],
-            'legibility not stated' => ['{"number":"1234567890"}'],
+            'guessed from a blurred photo' => ['{"number_legible":false,"number":"20151234567890123"}'],
+            'legibility not stated' => ['{"number":"20151234567890123"}'],
+            'Bangla mixed with English digits' => ['{"number_legible":true,"number":"২০১৫১২৩৪৫৬৭৮৯০১২3"}'],
             'not JSON' => ['Sorry'],
         ];
     }
@@ -83,27 +84,6 @@ class DocumentScanTest extends TestCase
         $this->fakeAnswer($answer);
 
         $this->scan()->assertUnprocessable()->assertJsonMissingPath('number');
-    }
-
-    public static function nameAnswers(): array
-    {
-        $number = ['number' => '1234567890'];
-
-        return [
-            'name and number' => [['number_legible' => true, 'number' => '1234567890', 'name_legible' => true, 'name' => " MD. ABDUL  KARIM "], ['name' => 'MD. ABDUL KARIM'] + $number],
-            'number unclear' => [['number_legible' => false, 'number' => '1234567890', 'name_legible' => true, 'name' => 'Salma Begum'], ['name' => 'Salma Begum']],
-            'name unclear' => [['number_legible' => true, 'number' => '1234567890', 'name_legible' => false, 'name' => 'Salma Begum'], $number],
-            'name in Bangla' => [['number_legible' => true, 'number' => '1234567890', 'name_legible' => true, 'name' => 'সালমা'], $number],
-            'not a name' => [['number_legible' => true, 'number' => '1234567890', 'name_legible' => true, 'name' => '<b>12 Mar 1984</b>'], $number],
-        ];
-    }
-
-    #[DataProvider('nameAnswers')]
-    public function test_it_reads_the_name_and_number_independently(array $answer, array $expected): void
-    {
-        $this->fakeAnswer(json_encode($answer));
-
-        $this->scan()->assertOk()->assertExactJson($expected);
     }
 
     public function test_a_blocked_answer_is_unreadable(): void
@@ -121,14 +101,25 @@ class DocumentScanTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_a_used_up_daily_limit_says_when_it_resets(): void
+    {
+        $this->travelTo(now('Asia/Dhaka')->setDate(2026, 12, 5)->setTime(13, 30));
+        config(['app.timezone' => 'Asia/Dhaka']);
+        Http::fake(['*' => Http::response(['error' => ['status' => 'RESOURCE_EXHAUSTED', 'details' => [
+            ['@type' => 'type.googleapis.com/google.rpc.QuotaFailure', 'violations' => [['quotaId' => 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaValue' => '20']]],
+        ]]], 429)]);
+
+        $this->scan()->assertStatus(503)->assertJson(['retry' => false])->assertJsonPath('message', fn ($message) => str_contains($message, '2:00 PM'));
+    }
+
     public function test_it_tries_again_once_when_gemini_is_overloaded(): void
     {
         Sleep::fake();
         $overloaded = Http::response(['error' => ['status' => 'UNAVAILABLE']], 503);
-        $answer = Http::response(['candidates' => [['content' => ['parts' => [['text' => '{"number_legible":true,"number":"1234567890"}']]]]]]);
+        $answer = Http::response(['candidates' => [['content' => ['parts' => [['text' => '{"number_legible":true,"number":"20151234567890123"}']]]]]]);
         Http::fakeSequence()->pushResponse($overloaded)->pushResponse($answer)->pushResponse($overloaded)->pushResponse($overloaded);
 
-        $this->scan()->assertOk()->assertExactJson(['number' => '1234567890']);
+        $this->scan()->assertOk()->assertExactJson(['number' => '20151234567890123']);
         $this->scan()->assertStatus(503);
         Http::assertSentCount(4);
     }
@@ -165,7 +156,7 @@ class DocumentScanTest extends TestCase
         $this->fakeBirthCertificate(['gender' => 'Female', 'number' => '2015 1234567890123', 'date_of_birth' => '১২/০৮/২০১৫']);
         $pdf = UploadedFile::fake()->createWithContent('birth.pdf', "%PDF-1.4\n%%EOF");
 
-        $this->scan($pdf, 'birth_certificate')->assertOk()->assertExactJson(self::BIRTH);
+        $this->scan($pdf)->assertOk()->assertExactJson(self::BIRTH);
 
         Http::assertSent(fn (Request $request) => $request['contents'][0]['parts'][0]['inlineData']['mimeType'] === 'application/pdf'
             && str_contains($request['contents'][0]['parts'][1]['text'], 'birth registration')
@@ -178,6 +169,7 @@ class DocumentScanTest extends TestCase
             'short number' => [['number' => '1234567890'], ['number']],
             'year does not match the number' => [['date_of_birth' => '12/08/2016'], ['number', 'date_of_birth']],
             'other sex' => [['gender' => 'Other'], ['gender']],
+            'Bangla birth number misread as English 9' => [['number' => '২০১৫১২৩৪৫৬9৮৯০১২৩'], ['number']],
             'impossible date' => [['date_of_birth' => '31/02/2015'], ['date_of_birth']],
             'future date' => [['date_of_birth' => '01/01/2099'], ['date_of_birth']],
             'Bangla where English is asked' => [['father_name' => 'করিম', 'permanent_address' => 'সাভার, ঢাকা'], ['father_name', 'permanent_address']],
@@ -190,16 +182,17 @@ class DocumentScanTest extends TestCase
     {
         $this->fakeBirthCertificate($changes + ['gender' => 'মহিলা']);
 
-        $this->scan(type: 'birth_certificate')->assertOk()->assertExactJson(array_diff_key(self::BIRTH, array_flip($leftOut)));
+        $this->scan()->assertOk()->assertExactJson(array_diff_key(self::BIRTH, array_flip($leftOut)));
     }
 
     public function test_other_files_and_types_are_not_sent(): void
     {
         Http::fake();
 
-        $this->scan(UploadedFile::fake()->create('nid.docx', 10, 'application/msword'))->assertJsonValidationErrors('file');
-        $this->scan(UploadedFile::fake()->create('nid.pdf', 2049, 'application/pdf'))->assertJsonValidationErrors('file');
+        $this->scan(UploadedFile::fake()->create('birth.docx', 10, 'application/msword'))->assertJsonValidationErrors('file');
+        $this->scan(UploadedFile::fake()->create('birth.pdf', 2049, 'application/pdf'))->assertJsonValidationErrors('file');
         $this->scan(type: 'passport')->assertJsonValidationErrors('type');
+        $this->scan(type: 'nid')->assertJsonValidationErrors('type');
         Http::assertNothingSent();
     }
 
@@ -217,8 +210,7 @@ class DocumentScanTest extends TestCase
         $this->actingAs($this->user)->get(route('students.admission'))
             ->assertOk()
             ->assertSee('data-scan-type="birth_certificate" data-scan-fields="', false)
-            ->assertSee(e('"number":["father_nid_number"'), false)
-            ->assertSee(e('"number":["mother_nid_number"'), false)
+            ->assertDontSee('data-scan-type="nid"', false)
             ->assertSee('Google Gemini')
             ->assertDontSee('test-key');
 

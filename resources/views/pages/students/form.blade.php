@@ -41,8 +41,6 @@
             'mother_name' => ['mother_name', __("Mother's name")],
             'permanent_address' => ['permanent_address', __('Permanent address')],
         ]],
-        'father_nid_file' => ['nid', ['name' => ['father_name', __("Father's name")], 'number' => ['father_nid_number', __('NID number')]]],
-        'mother_nid_file' => ['nid', ['name' => ['mother_name', __("Mother's name")], 'number' => ['mother_nid_number', __('NID number')]]],
     ] : [];
     // The scans are served by a route that needs one of these permissions.
     $canViewDocuments = (bool) auth()->user()?->hasAnyPermission(['view_students', 'view_card_add_student']);
@@ -245,7 +243,7 @@
                             </div>
                         @endforeach
                         <p class="ds-doc-note">{{ __('PDF, JPG or PNG, up to :size MB each. Only staff can open them.', ['size' => \App\Models\Student::DOCUMENT_MAX_KB / 1024]) }}
-                            @if($scannedFields) {{ __("Birth certificates and parents' NIDs are sent to Google Gemini to fill in the form.") }} @endif
+                            @if($scannedFields) {{ __('Birth certificates are sent to Google Gemini to fill in the form.') }} @endif
                         </p>
                     </div>
                     @if($errors->any())
