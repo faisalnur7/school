@@ -122,6 +122,52 @@ class StudentFormTest extends TestCase
         ]))->assertSessionHasNoErrors();
     }
 
+    public function test_a_document_photo_over_the_limit_is_made_smaller_instead_of_refused(): void
+    {
+        // A detailed 2400×1800 PNG, well over the image limit, as a browser without JavaScript would send it.
+        $small = imagecreatetruecolor(600, 450);
+        mt_srand(3);
+        for ($x = 0; $x < 600; $x++) {
+            for ($y = 0; $y < 450; $y++) {
+                imagesetpixel($small, $x, $y, mt_rand(0, 0xFFFFFF));
+            }
+        }
+        $scan = imagecreatetruecolor(2400, 1800);
+        imagecopyresized($scan, $small, 0, 0, 0, 0, 2400, 1800, 600, 450);
+        $path = tempnam(sys_get_temp_dir(), 'nid');
+        imagepng($scan, $path);
+        $this->assertGreaterThan(MaxImageSize::KB * 1024, filesize($path));
+        // A real upload, whose type is read from its content (a fake one reports the type of its name).
+        $file = new UploadedFile($path, 'nid.png', 'image/png', null, true);
+
+        $this->actingAs($this->user)->post(route('students.admission.store'), $this->payload([
+            'father_nid_file' => $file,
+        ]))->assertSessionHasNoErrors();
+
+        $path = Student::firstOrFail()->father_nid_file;
+        $this->assertStringEndsWith('.jpg', $path);
+        $stored = Storage::disk('local')->get($path);
+        $this->assertLessThanOrEqual(MaxImageSize::KB * 1024, strlen($stored));
+        $this->assertLessThanOrEqual(2000, max(array_slice(getimagesizefromstring($stored), 0, 2)));
+    }
+
+    public function test_a_student_photo_with_the_right_shape_is_scaled_to_the_box_and_stored_as_jpeg(): void
+    {
+        $file = UploadedFile::fake()->image('photo.png', 600, 900);
+
+        $this->actingAs($this->user)->post(route('students.admission.store'), $this->payload([
+            'image' => $file,
+        ]))->assertSessionHasNoErrors();
+
+        $image = public_path(Student::firstOrFail()->image);
+        try {
+            [$width, $height, $type] = getimagesize($image);
+            $this->assertSame([300, 450, IMAGETYPE_JPEG], [$width, $height, $type]);
+        } finally {
+            @unlink($image);
+        }
+    }
+
     public function test_updating_replaces_and_removes_scans(): void
     {
         $student = $this->studentWithScan();
