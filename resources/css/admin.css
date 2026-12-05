@@ -3503,6 +3503,9 @@ html[data-theme='dark'] .ds-step__dot { background: var(--c-surface-muted); colo
 .ds-dl dd { margin: 1px 0 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-text); word-break: break-word; }
 .ds-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-3); }
 .ds-form-grid .ds-input, .ds-section .ds-input { width: 100%; }
+/* Only fields take a cell. Browser extensions (password managers, autofill) can insert their own element into the
+   row when a field is clicked, which would push the next field along and leave a gap; take those out of the flow. */
+.ds-form-grid > :not(.ds-field) { position: absolute !important; }
 /* layouts' global form rule gives some input types 40px and a white background but skips tel/url/search; keep every field in a form section the same. */
 .ds-section .ds-input:not(textarea) { min-height: 40px; height: 40px; }
 .ds-section .ds-input { background: var(--c-surface); border-color: var(--c-border); color: var(--c-text); }
@@ -3608,6 +3611,19 @@ html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
 .ds-crop-zoom { display: flex; align-items: center; gap: var(--sp-2); width: 100%; margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--c-text-muted); }
 .ds-crop-zoom input { flex: 1; accent-color: var(--c-primary); }
 .ds-crop-dialog__hint { margin: 0; font-size: var(--fs-xs); color: var(--c-text-muted); }
+.ds-crop-dialog__hint { text-align: center; }
+.ds-crop-bg { display: flex; align-items: center; gap: var(--sp-2); width: 100%; }
+.ds-crop-bg__label { font-size: var(--fs-sm); color: var(--c-text-muted); }
+.ds-crop-bg__swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.ds-crop-swatch { position: relative; width: 26px; height: 26px; padding: 0; margin: 0; border: 1px solid var(--c-border); border-radius: 50%; background: var(--swatch, var(--c-surface)); cursor: pointer; overflow: hidden; }
+.ds-crop-swatch.is-active { box-shadow: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--c-primary); }
+.ds-crop-swatch:focus-visible, .ds-crop-swatch:focus-within { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.ds-crop-swatch:disabled, .ds-crop-bg.is-busy .ds-crop-swatch { cursor: progress; opacity: .6; }
+/* "Original": the photo's own background, shown as a diagonal split. */
+.ds-crop-swatch--original { background: linear-gradient(135deg, var(--c-surface) 45%, var(--c-text-muted) 45%, var(--c-text-muted) 55%, var(--c-surface) 55%); }
+.ds-crop-swatch--custom { background: conic-gradient(#ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444); }
+.ds-crop-swatch--custom.is-active { background: var(--swatch); }
+.ds-crop-swatch--custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .ds-crop-dialog__foot { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--c-border); }
 
 /* Document uploads: one row per file with its state and Upload / View / Remove. */
@@ -3657,6 +3673,15 @@ body:has(.ds-form-bar), body:has(.ds-form-bar) .content-wrapper { overflow-x: cl
     .ds-photo-row { flex-direction: row; align-items: flex-start; gap: var(--sp-3); }
     .ds-photo-row .ds-photo { flex: 0 0 104px; max-width: 104px; margin: 0; padding: var(--sp-2); font-size: var(--fs-xs); }
     .ds-photo-row .ds-photo__actions { justify-content: flex-start; margin-bottom: var(--sp-2); }
+}
+/* Side by side: the photo and documents stay in view while the long form scrolls, below the fixed 71px top bar.
+   If the column is taller than the screen it scrolls by itself, so nothing is cut off. */
+@container (min-width: 896px) {
+    .ds-split--side-first > .ds-split__side {
+        position: sticky; top: calc(71px + var(--sp-3));
+        max-height: calc(100vh - 71px - var(--sp-3) * 2); overflow-y: auto; overscroll-behavior: contain;
+    }
+    .ds-split--side-first > .ds-split__side > .ds-card:last-child { margin-bottom: 0; }
 }
 /* Wide enough when stacked: the photo and the documents sit side by side in the one card. */
 @container (min-width: 640px) and (max-width: 895.98px) {

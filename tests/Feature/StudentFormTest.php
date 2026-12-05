@@ -60,6 +60,8 @@ class StudentFormTest extends TestCase
         // Photos are cropped to 300 × 450 before they are sent.
         $response->assertSee('id="studentPhotoCrop"', false);
         $response->assertSee('data-crop-canvas', false);
+        $response->assertSee('data-bg="#ffffff"', false);
+        $response->assertSee('data-bg-custom', false);
         // Typed fields that come after the dropdowns must not turn into dropdowns themselves.
         foreach (['present_address', 'permanent_address', 'guardian_address'] as $name) {
             $response->assertSee('<textarea id="' . $name . '"', false);
