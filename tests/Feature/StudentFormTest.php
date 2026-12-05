@@ -57,6 +57,9 @@ class StudentFormTest extends TestCase
 
         $response->assertSee('action="' . route('students.admission.store') . '"', false);
         $response->assertSee('value="another"', false);
+        // Photos are cropped to 300 × 450 before they are sent.
+        $response->assertSee('id="studentPhotoCrop"', false);
+        $response->assertSee('data-crop-canvas', false);
         // Typed fields that come after the dropdowns must not turn into dropdowns themselves.
         foreach (['present_address', 'permanent_address', 'guardian_address'] as $name) {
             $response->assertSee('<textarea id="' . $name . '"', false);
@@ -207,5 +210,17 @@ class StudentFormTest extends TestCase
         $this->actingAs($this->user)->get(route('students.create'))
             ->assertOk()
             ->assertSee('action="' . route('students.store') . '"', false);
+    }
+
+    public function test_uploads_come_first_on_narrow_screens_and_save_stays_in_reach(): void
+    {
+        $response = $this->actingAs($this->user)->get(route('students.create'))->assertOk();
+
+        // The side column (photo, documents) moves above the fields when the columns stack.
+        $response->assertSee('class="ds-split ds-split--side-first"', false);
+        // One sticky bar holds both save buttons.
+        $response->assertSeeInOrder(['class="ds-form-bar"', 'value="another"', __('Save student'), '</form>'], false);
+        // "Same as present address" sits in the permanent address heading, before its fields.
+        $response->assertSeeInOrder(['id="permanentHeading"', 'id="same_address"', 'id="permanent_address_section"'], false);
     }
 }
