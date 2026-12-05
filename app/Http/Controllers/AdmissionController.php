@@ -17,11 +17,8 @@ use App\Models\IncomeCategory;
 use App\Models\SchoolClass;
 use App\Models\Transaction;
 use App\Models\Division;
-use App\Models\District;
 use App\Models\FeeSet;
 use App\Models\Group;
-use App\Models\PoliceStation;
-use App\Models\PostOffice;
 use App\Models\Profession;
 use App\Models\Section;
 use App\Models\Student;
@@ -831,6 +828,23 @@ class AdmissionController extends Controller
         return response($pdf->Output('', 'S'))->header('Content-Type', 'application/pdf')->header('Content-Disposition', 'attachment; filename="application-' . $application->application_number . '.pdf"');
     }
 
+    /** @return array{districts: \Illuminate\Support\Collection, policeStations: \Illuminate\Support\Collection, postOffices: \Illuminate\Support\Collection} */
+    private function publicFormAddressRows(array $draftData): array
+    {
+        $options = \App\Support\AddressOptions::forSelections(
+            \App\Support\AddressOptions::selectionsFrom(['present', 'permanent'], $draftData),
+            'name'
+        );
+
+        $merge = fn (string $key) => collect($options)->pluck($key)->flatten(1)->unique('id')->values();
+
+        return [
+            'districts' => $merge('districts'),
+            'policeStations' => $merge('policeStations'),
+            'postOffices' => $merge('postOffices'),
+        ];
+    }
+
     public function publicForm(Request $request)
     {
         $draft = null;
@@ -848,9 +862,8 @@ class AdmissionController extends Controller
             'sections' => Section::orderBy('name_en')->get(),
             'groups' => Group::orderBy('name_en')->get(),
             'divisions' => Division::orderBy('name')->get(),
-            'districts' => District::orderBy('name')->get(),
-            'policeStations' => PoliceStation::orderBy('name')->get(),
-            'postOffices' => PostOffice::orderBy('name')->get(),
+            // The view keeps only the rows under each chosen parent, so load just those (old input, then the draft).
+            ...$this->publicFormAddressRows($draft?->applicant_data ?? []),
             'professions' => Profession::orderBy('name')->get(),
             'feeSets' => FeeSet::all(),
             'nextStudentCid' => Student::generateNextCid(),

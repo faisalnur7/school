@@ -7,14 +7,12 @@ use App\Support\ImageCompressor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 use App\Models\Student;
+use App\Support\AddressOptions;
 use App\Models\AcademicSession;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Group;
 use App\Models\Division;
-use App\Models\District;
-use App\Models\PoliceStation;
-use App\Models\PostOffice;
 use App\Models\FeeCategory;
 use App\Models\FeeSet;
 use App\Models\FeeSetItem;
@@ -245,33 +243,6 @@ class StudentController extends Controller
         $pdfColumnOptions = $this->pdfColumnOptions();
          $divisions = Division::where('status', 1)->get();
          
-         // Get districts based on selected division or all
-         if ($request->filled('present_division_id')) {
-             $districts = District::where('division_id', $request->present_division_id)
-                                 ->where('status', 1)
-                                 ->get();
-         } else {
-             $districts = District::where('status', 1)->get();
-         }
-         
-         // Get police stations based on selected district or all
-         if ($request->filled('present_district_id')) {
-             $policeStations = PoliceStation::where('district_id', $request->present_district_id)
-                                           ->where('status', 1)
-                                           ->get();
-         } else {
-             $policeStations = PoliceStation::where('status', 1)->get();
-         }
-         
-         // Get post offices based on selected police station or all
-         if ($request->filled('present_police_station_id')) {
-             $postOffices = PostOffice::where('police_station_id', $request->present_police_station_id)
-                                     ->where('status', 1)
-                                     ->get();
-         } else {
-             $postOffices = PostOffice::where('status', 1)->get();
-         }
-
         return view('pages.students.index', compact(
             'students',
             'groupedStudents',
@@ -281,9 +252,6 @@ class StudentController extends Controller
             'sections',
             'groups',
             'divisions',
-            'districts',
-            'policeStations',
-            'postOffices',
             'pdfColumnOptions'
         ));
     }
@@ -298,9 +266,8 @@ class StudentController extends Controller
         $data['sections'] = Section::all();
         $data['groups'] = Group::all();
         $data['divisions'] = Division::all();
-        $data['districts'] = District::all();
-        $data['policeStations'] = PoliceStation::all();
-        $data['postOffices'] = PostOffice::all();
+        // Only the address options a saved or re-shown choice needs; the form loads the rest as parents change.
+        $data['addressOptions'] = AddressOptions::forSelections(AddressOptions::selectionsFrom(['present', 'permanent'], null));
         $data['feeSets'] = FeeSet::all();
         $data['professions'] = Profession::orderBy('name')->get();
 
@@ -787,9 +754,7 @@ class StudentController extends Controller
         $data['sections']         = Section::all();
         $data['groups']           = Group::all();
         $data['divisions']        = Division::all();
-        $data['districts']        = District::all();
-        $data['policeStations']   = PoliceStation::all();
-        $data['postOffices']      = PostOffice::all();
+        $data['addressOptions']   = AddressOptions::forSelections(AddressOptions::selectionsFrom(['present', 'permanent'], $student));
         $data['feeSets']      = FeeSet::all();
         $data['professions']  = Profession::orderBy('name')->get();
         // For form consistency; edit keeps existing student_cid

@@ -15,20 +15,46 @@
             'present_post_office_id', 'present_address'
         ];
 
-        // Sets values without firing "change": the lists are complete when the page loads, and the
-        // change handlers would reload the dependent lists and drop the values set here.
+        // Sets values without firing "change", which would reload the dependent lists and drop the
+        // values set here. The address lists start with only the selected parent's options, so the
+        // saved district, police station and post office are set as each list loads (load_location).
+        const presetAddressChain = [
+            ['present_district_id', (id, $list, done) => loadDistricts(id, $list, done)],
+            ['present_police_station_id', (id, $list, done) => loadPoliceStations(id, $list, done)],
+            ['present_post_office_id', (id, $list, done) => loadPostOffices(id, $list, done)],
+        ];
+
+        function setPresetValue(name, value) {
+            const $field = $(`[name="${name}"]`);
+            if (!$field.length || $field.val() || !value) return false;
+            $field.val(value);
+            if ($field.is('select')) refresh($field);
+            return $field.val() === String(value);
+        }
+
+        function loadPresetAddress(preset, parentName, step = 0) {
+            if (step >= presetAddressChain.length || !preset[presetAddressChain[step][0]]) return;
+            const [name, load] = presetAddressChain[step];
+            const $list = $(`[name="${name}"]`);
+            if (!$list.length || $list.val()) return;
+            load($(`[name="${parentName}"]`).val(), $list, () => {
+                if (setPresetValue(name, preset[name])) loadPresetAddress(preset, name, step + 1);
+            });
+        }
+
         function loadPreset() {
             let preset = null;
             try { preset = JSON.parse(localStorage.getItem(presetKey)); } catch (e) { /* ignore a broken preset */ }
             if (!preset) return;
 
-            presetFields.forEach(name => {
-                const $field = $(`[name="${name}"]`);
-                if ($field.length && !$field.val() && preset[name]) {
-                    $field.val(preset[name]);
-                    if ($field.is('select')) refresh($field);
-                }
-            });
+            const chained = presetAddressChain.map(([name]) => name);
+            presetFields
+                .filter(name => !chained.includes(name))
+                .forEach(name => setPresetValue(name, preset[name]));
+
+            if (preset.present_division_id && $('[name="present_division_id"]').val() === String(preset.present_division_id)) {
+                loadPresetAddress(preset, 'present_division_id');
+            }
         }
 
         $('#savePresetBtn').on('click', function() {
