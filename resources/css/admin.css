@@ -3674,6 +3674,15 @@ body:has(.ds-form-bar), body:has(.ds-form-bar) .content-wrapper { overflow-x: cl
     .ds-photo-row .ds-photo { flex: 0 0 104px; max-width: 104px; margin: 0; padding: var(--sp-2); font-size: var(--fs-xs); }
     .ds-photo-row .ds-photo__actions { justify-content: flex-start; margin-bottom: var(--sp-2); }
 }
+/* Side by side: the photo and documents stay in view while the long form scrolls, below the fixed 71px top bar.
+   If the column is taller than the screen it scrolls by itself, so nothing is cut off. */
+@container (min-width: 896px) {
+    .ds-split--side-first > .ds-split__side {
+        position: sticky; top: calc(71px + var(--sp-3));
+        max-height: calc(100vh - 71px - var(--sp-3) * 2); overflow-y: auto; overscroll-behavior: contain;
+    }
+    .ds-split--side-first > .ds-split__side > .ds-card:last-child { margin-bottom: 0; }
+}
 /* Wide enough when stacked: the photo and the documents sit side by side in the one card. */
 @container (min-width: 640px) and (max-width: 895.98px) {
     .ds-split--side-first > .ds-split__side > .ds-card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
