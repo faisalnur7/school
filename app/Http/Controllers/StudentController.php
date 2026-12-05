@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Rules\MaxImageSize;
+use App\Support\ImageCompressor;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 use App\Models\Student;
 use App\Models\AcademicSession;
@@ -29,6 +31,12 @@ use App\Services\StudentMobileAccountService;
 
 class StudentController extends Controller
 {
+    /** Student photos are stored with their longest side at most this many px (the crop step makes them 300 × 450). */
+    private const STUDENT_IMAGE_MAX_SIDE = 450;
+
+    /** Document photos are stored with their longest side at most this many px: enough to read the small print. */
+    private const DOCUMENT_IMAGE_MAX_SIDE = 2000;
+
     private function pdfColumnOptions(): array
     {
         return [
@@ -514,6 +522,25 @@ class StudentController extends Controller
     }
 
     /**
+     * Re-encode the uploaded photo and document photos as smaller JPEGs before they are validated, so the
+     * size rule checks what is stored. PDFs, and anything GD cannot read, are left for validation.
+     */
+    private function shrinkUploadedImages(Request $request): void
+    {
+        $uploads = ['image' => [self::STUDENT_IMAGE_MAX_SIDE, MaxImageSize::KB, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP]]];
+        foreach (array_keys(Student::DOCUMENTS) as $column) {
+            $uploads[$column] = [self::DOCUMENT_IMAGE_MAX_SIDE, MaxImageSize::KB, [IMAGETYPE_JPEG, IMAGETYPE_PNG]];
+        }
+
+        foreach ($uploads as $field => [$maxSide, $maxKb, $types]) {
+            $file = $request->file($field);
+            if ($file instanceof UploadedFile && $file->isValid()) {
+                ImageCompressor::shrink($file->getRealPath(), $maxSide, $maxKb * 1024, $types);
+            }
+        }
+    }
+
+    /**
      * Save an uploaded document scan to the private disk and return its path.
      */
     private function storeDocument(Request $request, string $column, Student $student): string
@@ -800,6 +827,8 @@ class StudentController extends Controller
      */
     private function validateData(Request $request): array
     {
+        $this->shrinkUploadedImages($request);
+
         if ($request->filled('date_of_birth')) {
             $dob = trim((string) $request->date_of_birth);
 

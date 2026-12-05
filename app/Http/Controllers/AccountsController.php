@@ -13,7 +13,7 @@ class AccountsController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Account::with('group')->latest();
+        $query = Account::with('group')->withJournalTotals()->latest();
 
         if ($request->filled('name')) {
             $query->where('name', 'like', '%' . $request->name . '%');

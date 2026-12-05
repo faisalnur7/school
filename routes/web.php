@@ -223,6 +223,7 @@ Route::get('/marks/sweep', function (\Illuminate\Http\Request $request) {
 })->name('marks.sweep');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/admin-search/entries', \App\Http\Controllers\AdminSearchController::class)->name('admin.search-entries');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

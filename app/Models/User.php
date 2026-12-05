@@ -30,6 +30,11 @@ class User extends Authenticatable
         'password_change_verification_expires_at',
     ];
 
+    /** @var array<string, true>|null */
+    protected ?array $permissionLookup = null;
+
+    protected mixed $permissionLookupRoleId = null;
+
     protected $hidden = [
         'password',
         'remember_token',
@@ -99,11 +104,7 @@ class User extends Authenticatable
             return false;
         }
 
-        return $this->role()
-            ->whereHas('permissions', function ($query) use ($permission) {
-                $query->where('name', trim((string) $permission));
-            })
-            ->exists();
+        return isset($this->permissionLookup()[mb_strtolower(trim((string) $permission))]);
     }
 
     public function hasAnyPermission($permissions)
@@ -126,11 +127,67 @@ class User extends Authenticatable
             return false;
         }
 
-        return $this->role()
-            ->whereHas('permissions', function ($query) use ($names) {
-                $query->whereIn('name', $names);
-            })
-            ->exists();
+        $lookup = $this->permissionLookup();
+
+        foreach ($names as $name) {
+            if (isset($lookup[mb_strtolower($name)])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The role's permission names, loaded with one query and kept on this
+     * user object. A page checks hundreds of permissions (sidebar, header
+     * search, hub cards), and each used to cost its own query.
+     *
+     * Keys are lower-cased to match MySQL's case-insensitive comparison.
+     * The list is tied to role_id, so changing the role reloads it; call
+     * forgetPermissions() after changing the role's permissions mid-request.
+     *
+     * @return array<string, true>
+     */
+    protected function permissionLookup(): array
+    {
+        if ($this->permissionLookup === null || $this->permissionLookupRoleId !== $this->role_id) {
+            $this->permissionLookupRoleId = $this->role_id;
+            $this->permissionLookup = Permission::query()
+                ->join('role_permissions', 'role_permissions.permission_id', '=', 'permissions.id')
+                ->where('role_permissions.role_id', $this->role_id)
+                ->pluck('permissions.name')
+                ->mapWithKeys(fn ($name) => [mb_strtolower(trim((string) $name)) => true])
+                ->all();
+        }
+
+        return $this->permissionLookup;
+    }
+
+    /** @return array<int, string> the role's permission names, lower-cased and sorted */
+    public function permissionNames(): array
+    {
+        if (! $this->role_id) {
+            return [];
+        }
+
+        $names = array_keys($this->permissionLookup());
+        sort($names);
+
+        return $names;
+    }
+
+    public function forgetPermissions(): void
+    {
+        $this->permissionLookup = null;
+        $this->permissionLookupRoleId = null;
+    }
+
+    public function refresh()
+    {
+        $this->forgetPermissions();
+
+        return parent::refresh();
     }
 
     public function isPlatformAdmin(): bool
