@@ -62,7 +62,7 @@
                 <button type="button" id="clearPresetBtn" class="ds-btn ds-btn--ghost">{{ __('Clear preset') }}</button>
             @endunless
             <a class="ds-btn ds-btn--secondary" href="{{ route('students.index') }}">{{ __('Cancel') }}</a>
-            <button class="ds-btn ds-btn--primary" type="submit"><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
+            <button class="ds-btn ds-btn--primary ds-hide-phone" type="submit"><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
         </div>
     </header>
 
@@ -79,14 +79,15 @@
         </div>
     @endif
 
-    <div class="ds-split">
+    {{-- Side first when the columns stack: the birth certificate upload fills most of the form. --}}
+    <div class="ds-split ds-split--side-first">
         <div class="ds-card ds-split__main">
             <section class="ds-section">
                 <div class="ds-section__head">
                     <h2 class="ds-section__title">{{ __('Class placement') }}</h2>
                     @unless($isEdit)<span class="ds-section__note">{{ __('Student ID and roll are filled in automatically') }}</span>@endunless
                 </div>
-                <div class="ds-form-grid">
+                <div class="ds-form-grid ds-form-grid--pairs">
                     @include('pages.students._field', ['name' => 'academic_session_id', 'id' => 'academicSessionSelect', 'label' => __('Academic session'), 'options' => $names($academicSessions), 'empty' => __('Select session'), 'value' => $academic?->academic_session_id, 'required' => true])
                     @include('pages.students._field', ['name' => 'school_class_id', 'id' => 'classSelect', 'label' => __('Class'), 'options' => $names($classes), 'empty' => __('Select class'), 'value' => $academic?->school_class_id, 'required' => true])
                     @include('pages.students._field', ['name' => 'section_id', 'id' => 'sectionSelect', 'label' => __('Section'), 'options' => $names($sections), 'empty' => __('Select section'), 'value' => $academic?->section_id, 'required' => true])
@@ -98,11 +99,11 @@
 
             <section class="ds-section">
                 <div class="ds-section__head"><h2 class="ds-section__title">{{ __('Student') }}</h2></div>
-                <div class="ds-form-grid">
-                    @include('pages.students._field', ['name' => 'full_name_en', 'label' => __('Full name (English)'), 'value' => $student?->full_name_en, 'required' => true])
-                    @include('pages.students._field', ['name' => 'full_name_bn', 'label' => __('Full name (Bangla)'), 'value' => $student?->full_name_bn])
+                <div class="ds-form-grid ds-form-grid--pairs">
+                    @include('pages.students._field', ['name' => 'full_name_en', 'label' => __('Full name (English)'), 'value' => $student?->full_name_en, 'required' => true, 'class' => 'ds-phone-full'])
+                    @include('pages.students._field', ['name' => 'full_name_bn', 'label' => __('Full name (Bangla)'), 'value' => $student?->full_name_bn, 'class' => 'ds-phone-full'])
                     @include('pages.students._field', ['name' => 'date_of_birth', 'label' => __('Date of birth'), 'type' => 'date', 'value' => $student?->date_of_birth?->format('Y-m-d')])
-                    @include('pages.students._field', ['name' => 'birth_certificate_number', 'label' => __('Birth certificate number'), 'value' => $student?->birth_certificate_number, 'attrs' => ['inputmode' => 'numeric']])
+                    @include('pages.students._field', ['name' => 'birth_certificate_number', 'label' => __('Birth certificate number'), 'value' => $student?->birth_certificate_number, 'attrs' => ['inputmode' => 'numeric'], 'class' => 'ds-phone-full'])
                     @include('pages.students._field', ['name' => 'gender', 'label' => __('Gender'), 'options' => \App\Models\Student::GENDERS, 'empty' => __('Select gender'), 'value' => $student?->gender, 'required' => true])
                     @include('pages.students._field', ['name' => 'religion', 'label' => __('Religion'), 'options' => \App\Models\Student::RELIGIONS, 'empty' => __('Select religion'), 'value' => $student?->religion, 'required' => true])
                     @include('pages.students._field', ['name' => 'blood_group', 'label' => __('Blood group'), 'options' => \App\Models\Student::BLOOD_GROUPS, 'empty' => __('Not known'), 'value' => $student?->blood_group])
@@ -116,17 +117,17 @@
                     @foreach(['father' => __('Father'), 'mother' => __('Mother')] as $parent => $parentLabel)
                         <div role="group" aria-labelledby="{{ $parent }}Heading">
                             <h3 class="ds-subhead" id="{{ $parent }}Heading">{{ $parentLabel }}</h3>
-                            <div class="ds-form-grid">
+                            <div class="ds-form-grid ds-form-grid--pairs">
                                 @include('pages.students._field', ['name' => $parent . '_name', 'label' => __('Name'), 'value' => $student?->{$parent . '_name'}, 'required' => true, 'class' => 'ds-field--full'])
                                 @include('pages.students._field', ['name' => $parent . '_phone', 'label' => __('Phone'), 'value' => $student?->{$parent . '_phone'}, 'attrs' => ['inputmode' => 'tel']])
                                 @include('pages.students._field', ['name' => $parent . '_nid_number', 'label' => __('NID number'), 'value' => $student?->{$parent . '_nid_number'}, 'attrs' => ['inputmode' => 'numeric']])
                                 @include('pages.students._field', ['name' => $parent . 's_profession_id', 'label' => __('Profession'), 'options' => $professionOptions, 'empty' => __('Select profession'), 'value' => $student?->{$parent . 's_profession_id'}])
-                                @include('pages.students._field', ['name' => $parent . '_email', 'label' => __('Email'), 'type' => 'email', 'value' => $student?->{$parent . '_email'}])
+                                @include('pages.students._field', ['name' => $parent . '_email', 'label' => __('Email'), 'type' => 'email', 'value' => $student?->{$parent . '_email'}, 'class' => 'ds-phone-full'])
                             </div>
                         </div>
                     @endforeach
                 </div>
-                <div class="ds-form-grid" style="margin-top: var(--sp-3);">
+                <div class="ds-form-grid ds-form-grid--pairs" style="margin-top: var(--sp-3);">
                     @include('pages.students._field', ['name' => 'annual_income', 'label' => __('Family annual income'), 'value' => $student?->annual_income])
                 </div>
             </section>
@@ -142,11 +143,11 @@
                     </div>
                     @error('guardian_type')<p class="ds-field__error">{{ $message }}</p>@enderror
                 </div>
-                <div id="guardianInfoFields" class="ds-form-grid" style="margin-top: var(--sp-3);" @if($guardianType !== 3) hidden @endif>
-                    @include('pages.students._field', ['name' => 'guardian_name', 'label' => __('Guardian name'), 'value' => $student?->guardian_name])
+                <div id="guardianInfoFields" class="ds-form-grid ds-form-grid--pairs" style="margin-top: var(--sp-3);" @if($guardianType !== 3) hidden @endif>
+                    @include('pages.students._field', ['name' => 'guardian_name', 'label' => __('Guardian name'), 'value' => $student?->guardian_name, 'class' => 'ds-phone-full'])
                     @include('pages.students._field', ['name' => 'guardian_relation', 'label' => __('Relation to student'), 'value' => $student?->guardian_relation])
                     @include('pages.students._field', ['name' => 'guardian_phone', 'label' => __('Phone'), 'value' => $student?->guardian_phone, 'attrs' => ['inputmode' => 'tel']])
-                    @include('pages.students._field', ['name' => 'guardian_email', 'label' => __('Email'), 'type' => 'email', 'value' => $student?->guardian_email])
+                    @include('pages.students._field', ['name' => 'guardian_email', 'label' => __('Email'), 'type' => 'email', 'value' => $student?->guardian_email, 'class' => 'ds-phone-full'])
                     @include('pages.students._field', ['name' => 'guardian_profession_id', 'label' => __('Profession'), 'options' => $professionOptions, 'empty' => __('Select profession'), 'value' => $student?->guardian_profession_id])
                     @include('pages.students._field', ['name' => 'guardian_address', 'label' => __('Guardian address'), 'type' => 'textarea', 'value' => $student?->guardian_address, 'class' => 'ds-field--full'])
                 </div>
@@ -157,17 +158,22 @@
                 <div class="ds-form-columns">
                     @foreach(['present' => __('Present address'), 'permanent' => __('Permanent address')] as $kind => $kindLabel)
                         <div role="group" aria-labelledby="{{ $kind }}Heading">
-                            <h3 class="ds-subhead" id="{{ $kind }}Heading">{{ $kindLabel }}</h3>
+                            <div class="ds-subhead-row">
+                                <h3 class="ds-subhead" id="{{ $kind }}Heading">{{ $kindLabel }}</h3>
+                                @if($kind === 'permanent')
+                                    <label class="ds-check-row" for="same_address"><input type="checkbox" id="same_address">{{ __('Same as present address') }}</label>
+                                @endif
+                            </div>
                             <div id="{{ $kind }}_address_section">
-                                <div class="ds-form-grid">
+                                <div class="ds-form-grid ds-form-grid--pairs">
                                     @foreach($placeOptions as $suffix => [$placeLabel, $placeList])
                                         @include('pages.students._field', ['name' => $kind . '_' . $suffix, 'label' => $placeLabel, 'options' => $placeList, 'empty' => $placeLabel, 'value' => $student?->{$kind . '_' . $suffix}])
                                     @endforeach
                                     @include('pages.students._field', ['name' => $kind . '_address', 'label' => __('Village, road, house'), 'type' => 'textarea', 'value' => $student?->{$kind . '_address'}, 'class' => 'ds-field--full'])
                                 </div>
                             </div>
-                            @if($kind === 'present')
-                                <label class="ds-check-row" for="same_address"><input type="checkbox" id="same_address">{{ __('Permanent address is the same') }}</label>
+                            @if($kind === 'permanent')
+                                <div class="ds-same-note">{{ __('Copied from the present address.') }}</div>
                             @endif
                         </div>
                     @endforeach
@@ -179,8 +185,8 @@
                     <h2 class="ds-section__title">{{ __('Previous school') }}</h2>
                     <span class="ds-section__note">{{ __('Optional') }}</span>
                 </div>
-                <div class="ds-form-grid">
-                    @include('pages.students._field', ['name' => 'previous_school', 'label' => __('School name'), 'value' => $student?->previous_school])
+                <div class="ds-form-grid ds-form-grid--pairs">
+                    @include('pages.students._field', ['name' => 'previous_school', 'label' => __('School name'), 'value' => $student?->previous_school, 'class' => 'ds-phone-full'])
                     @include('pages.students._field', ['name' => 'previous_class_appeared', 'label' => __('Class'), 'id' => 'previous_class_appeared', 'value' => $student?->previous_class_appeared])
                     @include('pages.students._field', ['name' => 'tc_number', 'label' => __('TC number'), 'value' => $student?->tc_number])
                 </div>
@@ -191,22 +197,27 @@
             <div class="ds-card">
                 <section class="ds-section" data-field="image">
                     <div class="ds-section__head"><h2 class="ds-section__title">{{ __('Photo') }}</h2></div>
-                    <label class="ds-photo {{ $photoUrl ? 'has-image' : '' }}" id="studentImageDropzone"
-                        data-min-width="290" data-max-width="300" data-min-height="440" data-max-height="450" data-max-kb="200"
-                        @if($photoUrl) data-existing-image-url="{{ $photoUrl }}" @endif>
-                        <input type="file" id="studentImageInput" name="image" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="studentImageRules studentImageError">
-                        <span class="ds-photo__title">{{ $isEdit && $photoUrl ? __('Change photo') : __('Choose a photo') }}</span>
-                        <span>{{ __('or drop it here') }}</span>
-                        <img src="{{ $photoUrl ?? '' }}" alt="{{ __('Student photo') }}" @unless($photoUrl) hidden @endunless>
-                    </label>
-                    <div class="ds-photo__actions" hidden>
-                        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-photo-undo>{{ $photoUrl ? __('Keep the current photo') : __('Remove photo') }}</button>
+                    <div class="ds-photo-row">
+                        <label class="ds-photo {{ $photoUrl ? 'has-image' : '' }}" id="studentImageDropzone"
+                            data-max-kb="{{ \App\Rules\MaxImageSize::KB }}"
+                            @if($photoUrl) data-existing-image-url="{{ $photoUrl }}" @endif>
+                            <input type="file" id="studentImageInput" name="image" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="studentImageRules studentImageError">
+                            <span class="ds-photo__title">{{ $isEdit && $photoUrl ? __('Change photo') : __('Choose a photo') }}</span>
+                            <span>{{ __('or drop it here') }}</span>
+                            <img src="{{ $photoUrl ?? '' }}" alt="{{ __('Student photo') }}" @unless($photoUrl) hidden @endunless>
+                        </label>
+                        <div class="ds-photo-row__info">
+                            <div class="ds-photo__actions" hidden>
+                                <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-photo-adjust>{{ __('Adjust crop') }}</button>
+                                <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-photo-undo>{{ $photoUrl ? __('Keep the current photo') : __('Remove photo') }}</button>
+                            </div>
+                            <p class="ds-field__error" id="studentImageError" role="alert" style="margin-bottom: var(--sp-2);">@error('image'){{ $message }}@enderror</p>
+                            <ul class="ds-rules" id="studentImageRules">
+                                <li>{{ __('Any photo: you crop it to 300 × 450 px next') }}</li>
+                                <li>{{ __('Saved under :size KB', ['size' => \App\Rules\MaxImageSize::KB]) }}</li>
+                            </ul>
+                        </div>
                     </div>
-                    <p class="ds-field__error" id="studentImageError" role="alert" style="margin-bottom: var(--sp-2);">@error('image'){{ $message }}@enderror</p>
-                    <ul class="ds-rules" id="studentImageRules">
-                        <li>{{ __('290–300 px wide, 440–450 px tall') }}</li>
-                        <li>{{ __('Up to 200 KB') }}</li>
-                    </ul>
                 </section>
 
                 <section class="ds-section">
@@ -254,10 +265,35 @@
         </div>
     </div>
 
-    <div class="ds-page-header__actions" style="justify-content: flex-end;">
+    {{-- Stays at the bottom of the screen, so Save is always in reach on this long form. --}}
+    <div class="ds-form-bar">
+        <span class="ds-form-bar__note">{{ __('Fields marked * are required.') }}</span>
         @unless($isEdit)
             <button class="ds-btn ds-btn--secondary" type="submit" name="save_action" value="another">{{ __('Save and add another') }}</button>
         @endunless
         <button class="ds-btn ds-btn--primary" type="submit"><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
     </div>
 </form>
+
+{{-- Crop step for the photo (scripts/student/main_script): the frame is the 300 × 450 photo that is saved. --}}
+<dialog class="ds-crop-dialog" id="studentPhotoCrop" aria-labelledby="studentPhotoCropTitle">
+    <div class="ds-crop-dialog__head">
+        <h2 class="ds-crop-dialog__title" id="studentPhotoCropTitle">{{ __('Crop the photo') }}</h2>
+        <button type="button" class="ds-crop-dialog__close" data-crop-cancel aria-label="{{ __('Close') }}">&times;</button>
+    </div>
+    <div class="ds-crop-dialog__body">
+        <div class="ds-crop-frame">
+            <canvas width="600" height="900" tabindex="0" data-crop-canvas
+                aria-label="{{ __('Photo crop area. Drag, or use the arrow keys, to move the photo.') }}"></canvas>
+        </div>
+        <label class="ds-crop-zoom">
+            <span>{{ __('Zoom') }}</span>
+            <input type="range" min="1" max="4" step="0.01" value="1" data-crop-zoom>
+        </label>
+        <p class="ds-crop-dialog__hint">{{ __('Drag to move. Saved as 300 × 450 px.') }}</p>
+    </div>
+    <div class="ds-crop-dialog__foot">
+        <button type="button" class="ds-btn ds-btn--secondary" data-crop-cancel>{{ __('Cancel') }}</button>
+        <button type="button" class="ds-btn ds-btn--primary" data-crop-use><i class="fas fa-check" aria-hidden="true"></i>{{ __('Use this photo') }}</button>
+    </div>
+</dialog>

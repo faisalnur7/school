@@ -31,11 +31,8 @@ use App\Services\StudentMobileAccountService;
 
 class StudentController extends Controller
 {
-    private const STUDENT_IMAGE_MIN_WIDTH = 290;
-    private const STUDENT_IMAGE_MAX_WIDTH = 300;
-    private const STUDENT_IMAGE_MIN_HEIGHT = 440;
-    private const STUDENT_IMAGE_MAX_HEIGHT = 450;
-    private const STUDENT_IMAGE_MAX_KB = 200;
+    /** Student photos are stored with their longest side at most this many px (the crop step makes them 300 × 450). */
+    private const STUDENT_IMAGE_MAX_SIDE = 450;
 
     /** Document photos are stored with their longest side at most this many px: enough to read the small print. */
     private const DOCUMENT_IMAGE_MAX_SIDE = 2000;
@@ -526,11 +523,11 @@ class StudentController extends Controller
 
     /**
      * Re-encode the uploaded photo and document photos as smaller JPEGs before they are validated, so the
-     * size and dimension rules check what is stored. PDFs, and anything GD cannot read, are left for validation.
+     * size rule checks what is stored. PDFs, and anything GD cannot read, are left for validation.
      */
     private function shrinkUploadedImages(Request $request): void
     {
-        $uploads = ['image' => [self::STUDENT_IMAGE_MAX_HEIGHT, self::STUDENT_IMAGE_MAX_KB, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP]]];
+        $uploads = ['image' => [self::STUDENT_IMAGE_MAX_SIDE, MaxImageSize::KB, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP]]];
         foreach (array_keys(Student::DOCUMENTS) as $column) {
             $uploads[$column] = [self::DOCUMENT_IMAGE_MAX_SIDE, MaxImageSize::KB, [IMAGETYPE_JPEG, IMAGETYPE_PNG]];
         }
@@ -857,11 +854,7 @@ class StudentController extends Controller
                 'nullable',
                 'image',
                 'mimes:jpeg,png,jpg,gif,webp',
-                'max:' . self::STUDENT_IMAGE_MAX_KB,
-                'dimensions:min_width=' . self::STUDENT_IMAGE_MIN_WIDTH .
-                    ',max_width=' . self::STUDENT_IMAGE_MAX_WIDTH .
-                    ',min_height=' . self::STUDENT_IMAGE_MIN_HEIGHT .
-                    ',max_height=' . self::STUDENT_IMAGE_MAX_HEIGHT,
+                'max:' . MaxImageSize::KB,
             ],
             'date_of_birth' => 'nullable|date',
             'gender' => 'nullable|integer',
