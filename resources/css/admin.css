@@ -3593,6 +3593,23 @@ html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
 .ds-photo__meta { margin: 0 0 var(--sp-2); font-size: var(--fs-xs); color: var(--c-text-muted); text-align: center; word-break: break-all; }
 .ds-photo__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 
+/* Photo crop step (pages/students/form): a 2:3 frame drawn on a canvas, dragged and zoomed. */
+.ds-crop-dialog { width: min(360px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface); color: var(--c-text); box-shadow: 0 20px 45px rgba(15, 23, 42, .25); }
+.ds-crop-dialog::backdrop { background: rgba(15, 23, 42, .55); }
+.ds-crop-dialog__head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--c-border); }
+.ds-crop-dialog__title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.ds-crop-dialog__close { border: 0; background: none; font-size: 22px; line-height: 1; color: var(--c-text-muted); cursor: pointer; }
+.ds-crop-dialog__close:hover { color: var(--c-text); }
+.ds-crop-dialog__body { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-4); }
+.ds-crop-frame { width: 200px; height: 300px; border-radius: var(--r-sm); overflow: hidden; background: var(--c-surface-muted); box-shadow: 0 0 0 1px var(--c-border); }
+.ds-crop-frame canvas { display: block; width: 200px; height: 300px; touch-action: none; cursor: grab; }
+.ds-crop-frame canvas:active { cursor: grabbing; }
+.ds-crop-frame canvas:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.ds-crop-zoom { display: flex; align-items: center; gap: var(--sp-2); width: 100%; margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--c-text-muted); }
+.ds-crop-zoom input { flex: 1; accent-color: var(--c-primary); }
+.ds-crop-dialog__hint { margin: 0; font-size: var(--fs-xs); color: var(--c-text-muted); }
+.ds-crop-dialog__foot { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--c-border); }
+
 /* Document uploads: one row per file with its state and Upload / View / Remove. */
 .ds-docs { margin-bottom: var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow: hidden; }
 .ds-doc { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px var(--sp-3); border-bottom: 1px solid var(--c-border); }

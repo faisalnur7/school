@@ -84,7 +84,7 @@ class AdmissionManagementTest extends TestCase
         $page->assertSee('action="' . route('public.admission.store') . '"', false)
             ->assertSee('value="' . $class->id . '"', false)
             ->assertSee('data-step="5"', false)
-            ->assertSee('300 × 450 pixels, under 200 KB');
+            ->assertSee('300 × 450 pixels, under 400 KB');
     }
 
     public function test_public_form_reopens_a_draft_with_its_answers_and_the_failing_step(): void
@@ -120,7 +120,7 @@ class AdmissionManagementTest extends TestCase
             'father_name' => 'Father', 'mother_name' => 'Mother', 'father_phone' => '01700000000',
         ];
 
-        $this->post(route('public.admission.store'), $answers + ['image' => \Illuminate\Http\UploadedFile::fake()->image('photo.jpg', 300, 450)->size(201)])
+        $this->post(route('public.admission.store'), $answers + ['image' => \Illuminate\Http\UploadedFile::fake()->image('photo.jpg', 300, 450)->size(\App\Rules\MaxImageSize::KB + 1)])
             ->assertSessionHasErrors('image');
 
         // A valid image named .html would be served as a web page from the public folder, script and all.

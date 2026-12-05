@@ -354,7 +354,7 @@
                         <input type="file" name="image" class="adm-in adm-photo-native" accept="image/jpeg,image/png,image/webp,image/gif" data-photo-input aria-describedby="photoHint" style="padding-top:9px">
                         <input type="file" accept="image/*" hidden data-photo-pick>
                         <input type="file" accept="image/*" capture="user" hidden data-photo-capture>
-                        <span class="adm-hint" id="photoHint">Any photo works: you can crop it next. It's saved as 300 × 450 pixels, under 200 KB.</span>
+                        <span class="adm-hint" id="photoHint">Any photo works: you can crop it next. It's saved as 300 × 450 pixels, under {{ \App\Rules\MaxImageSize::KB }} KB.</span>
                         <span class="adm-err" data-photo-error @if(! $errors->has('image')) hidden @endif>@error('image'){{ $message }}@enderror</span>
                         @if($draftPhoto)
                             <span class="adm-hint">Your saved photo will be kept unless you choose a new one.</span>
@@ -759,8 +759,8 @@
 
     // ---------- Photo: camera, upload, crop ----------
     // Every photo (camera or upload) goes through the crop step and is saved as a 300 × 450 JPEG under
-    // 200 KB, which is exactly what publicStore() accepts. It is then put into the form's image field.
-    var OUT_W = 300, OUT_H = 450, MAX_BYTES = 195 * 1024;
+    // MaxImageSize::KB, which is exactly what publicStore() accepts. It is then put into the form's image field.
+    var OUT_W = 300, OUT_H = 450, MAX_BYTES = {{ \App\Rules\MaxImageSize::KB - 5 }} * 1024;
     var photo = form.querySelector('[data-photo]');
     var photoInput = form.querySelector('[data-photo-input]');
     var pickInput = form.querySelector('[data-photo-pick]');
@@ -927,7 +927,7 @@
         out.width = OUT_W;
         out.height = OUT_H;
         drawCrop(out.getContext('2d'), 1);
-        // Lower the JPEG quality step by step until the file is under the 200 KB limit.
+        // Lower the JPEG quality step by step until the file is under the size limit.
         (function encode(quality) {
             out.toBlob(function (blob) {
                 if (!blob) { photoProblem("Sorry, this photo couldn't be prepared. Please try another one."); return; }

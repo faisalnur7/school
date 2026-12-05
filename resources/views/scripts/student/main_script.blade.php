@@ -146,41 +146,153 @@
 
         function resetPhoto(message) {
             photoInput.value = '';
+            acceptedPhoto = null;
             photoError.textContent = message || '';
             showPhoto(null);
         }
 
-        function checkPhoto() {
-            const file = photoInput.files[0];
-            if (!file) { resetPhoto(); return; }
-            if (file.size > Number(photo.dataset.maxKb) * 1024) {
-                resetPhoto(@json(__('This photo is too large. Use one up to 200 KB.')));
-                return;
-            }
+        // Every new photo goes through the crop step and is saved as a 300 × 450 JPEG under MaxImageSize::KB.
+        // The cropped file is what the form sends; the original is kept only so "Adjust crop" can start again.
+        const CROP_W = 300, CROP_H = 450, CROP_MAX_BYTES = {{ \App\Rules\MaxImageSize::KB - 5 }} * 1024;
+        const cropDialog = document.getElementById('studentPhotoCrop');
+        const cropCanvas = cropDialog.querySelector('[data-crop-canvas]');
+        const cropZoom = cropDialog.querySelector('[data-crop-zoom]');
+        const cropContext = cropCanvas.getContext('2d');
+        const canSetFiles = typeof DataTransfer === 'function' && typeof cropDialog.showModal === 'function';
+        let acceptedPhoto = null;  // the cropped File now in the input
+        let cropSource = null;     // the original image, for "Adjust crop"
+        let crop = null;
 
+        function setInputFile(file) {
+            const transfer = new DataTransfer();
+            if (file) transfer.items.add(file);
+            photoInput.files = transfer.files;
+        }
+
+        function clampCrop() {
+            const scale = crop.base * crop.zoom;
+            crop.x = Math.min(0, Math.max(CROP_W - crop.sw * scale, crop.x));
+            crop.y = Math.min(0, Math.max(CROP_H - crop.sh * scale, crop.y));
+        }
+
+        function drawCrop(context, ratio) {
+            context.setTransform(ratio, 0, 0, ratio, 0, 0);
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, CROP_W, CROP_H);
+            context.imageSmoothingQuality = 'high';
+            const scale = crop.base * crop.zoom;
+            context.drawImage(crop.src, crop.x, crop.y, crop.sw * scale, crop.sh * scale);
+        }
+
+        function redrawCrop() {
+            clampCrop();
+            drawCrop(cropContext, 2);
+        }
+
+        function startCrop(image) {
+            const sw = image.naturalWidth, sh = image.naturalHeight;
+            const base = Math.max(CROP_W / sw, CROP_H / sh);
+            // Centred, nudged up a little so the face (usually in the upper half) stays in frame.
+            crop = { src: image, sw, sh, base, zoom: 1, x: (CROP_W - sw * base) / 2, y: (CROP_H - sh * base) / 2.6 };
+            cropZoom.value = 1;
+            redrawCrop();
+            cropDialog.showModal();
+            cropCanvas.focus({ preventScroll: true });
+        }
+
+        function openPhoto(file) {
+            photoError.textContent = '';
             const url = URL.createObjectURL(file);
             const image = new Image();
             image.onload = function() {
-                if (photoInput.files[0] !== file) { URL.revokeObjectURL(url); return; }
-                const { minWidth, maxWidth, minHeight, maxHeight } = photo.dataset;
-                const width = image.naturalWidth, height = image.naturalHeight;
-                if (width < +minWidth || width > +maxWidth || height < +minHeight || height > +maxHeight) {
-                    URL.revokeObjectURL(url);
-                    resetPhoto(@json(__('The photo must be 290–300 px wide and 440–450 px tall. This one is :size.')).replace(':size', `${width}×${height}`));
-                    return;
-                }
-                photoError.textContent = '';
-                showPhoto(url);
+                if (cropSource) URL.revokeObjectURL(cropSource.src);
+                cropSource = image;
+                startCrop(image);
             };
             image.onerror = function() {
                 URL.revokeObjectURL(url);
-                if (photoInput.files[0] === file) resetPhoto(@json(__('This file is not a photo we can read.')));
+                setInputFile(acceptedPhoto);
+                photoError.textContent = @json(__('This file is not a photo we can read.'));
             };
             image.src = url;
         }
 
+        function checkPhoto() {
+            const file = photoInput.files[0];
+            if (!file) { setInputFile(acceptedPhoto); return; }  // picker cancelled: keep what was there
+            if (!canSetFiles) {
+                // Very old browsers: send the file as chosen; the server still checks the size.
+                if (file.size > Number(photo.dataset.maxKb) * 1024) {
+                    resetPhoto(@json(__('This photo is too large. Use one up to :size KB.', ['size' => \App\Rules\MaxImageSize::KB])));
+                    return;
+                }
+                showPhoto(URL.createObjectURL(file));
+                return;
+            }
+            setInputFile(acceptedPhoto);  // until the crop is confirmed
+            openPhoto(file);
+        }
+
+        cropZoom.addEventListener('input', function() {
+            if (!crop) return;
+            const oldScale = crop.base * crop.zoom;
+            const cx = (CROP_W / 2 - crop.x) / oldScale, cy = (CROP_H / 2 - crop.y) / oldScale;
+            crop.zoom = parseFloat(cropZoom.value);
+            const newScale = crop.base * crop.zoom;
+            crop.x = CROP_W / 2 - cx * newScale;
+            crop.y = CROP_H / 2 - cy * newScale;
+            redrawCrop();
+        });
+
+        let drag = null;
+        cropCanvas.addEventListener('pointerdown', function(event) {
+            if (!crop) return;
+            drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            cropCanvas.setPointerCapture(event.pointerId);
+        });
+        cropCanvas.addEventListener('pointermove', function(event) {
+            if (!drag || drag.id !== event.pointerId) return;
+            const k = CROP_W / cropCanvas.getBoundingClientRect().width;
+            crop.x += (event.clientX - drag.x) * k;
+            crop.y += (event.clientY - drag.y) * k;
+            drag.x = event.clientX; drag.y = event.clientY;
+            redrawCrop();
+        });
+        ['pointerup', 'pointercancel'].forEach(type => cropCanvas.addEventListener(type, () => { drag = null; }));
+        cropCanvas.addEventListener('keydown', function(event) {
+            const moves = { ArrowLeft: [10, 0], ArrowRight: [-10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] };
+            if (!crop || !moves[event.key]) return;
+            event.preventDefault();
+            crop.x += moves[event.key][0];
+            crop.y += moves[event.key][1];
+            redrawCrop();
+        });
+
+        cropDialog.querySelectorAll('[data-crop-cancel]').forEach(button => button.addEventListener('click', () => cropDialog.close()));
+
+        cropDialog.querySelector('[data-crop-use]').addEventListener('click', function() {
+            const out = document.createElement('canvas');
+            out.width = CROP_W;
+            out.height = CROP_H;
+            drawCrop(out.getContext('2d'), 1);
+            // Lower the JPEG quality step by step until the file is under the size limit.
+            (function encode(quality) {
+                out.toBlob(function(blob) {
+                    if (!blob) { photoError.textContent = @json(__('This photo could not be prepared. Try another one.')); cropDialog.close(); return; }
+                    if (blob.size > CROP_MAX_BYTES && quality > 0.5) { encode(quality - 0.08); return; }
+                    acceptedPhoto = new File([blob], 'photo.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+                    setInputFile(acceptedPhoto);
+                    photoError.textContent = '';
+                    showPhoto(URL.createObjectURL(blob));
+                    cropDialog.close();
+                }, 'image/jpeg', quality);
+            })(0.92);
+        });
+
         photoInput.addEventListener('change', checkPhoto);
         photoActions.querySelector('[data-photo-undo]').addEventListener('click', () => resetPhoto());
+        photoActions.querySelector('[data-photo-adjust]').addEventListener('click', () => { if (cropSource) startCrop(cropSource); });
+        photoActions.querySelector('[data-photo-adjust]').hidden = !canSetFiles;
 
         ['dragenter', 'dragover'].forEach(type => photo.addEventListener(type, (event) => {
             event.preventDefault();

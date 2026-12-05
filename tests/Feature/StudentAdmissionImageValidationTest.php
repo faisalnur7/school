@@ -6,6 +6,7 @@ use App\Models\AcademicSession;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
+use App\Rules\MaxImageSize;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
@@ -49,12 +50,12 @@ class StudentAdmissionImageValidationTest extends TestCase
         ], $overrides);
     }
 
-    public function test_admission_accepts_image_within_allowed_dimensions(): void
+    public function test_admission_accepts_image_of_any_dimensions(): void
     {
         $response = $this->withoutMiddleware()->post(
             route('students.admission.store'),
             $this->admissionPayload([
-                'image' => UploadedFile::fake()->image('student.jpg', 295, 445),
+                'image' => UploadedFile::fake()->image('student.jpg', 591, 708),
             ])
         );
 
@@ -67,12 +68,12 @@ class StudentAdmissionImageValidationTest extends TestCase
         $this->assertNotNull(Student::first()?->image);
     }
 
-    public function test_admission_rejects_image_outside_allowed_dimensions(): void
+    public function test_admission_rejects_image_over_size_limit(): void
     {
         $response = $this->withoutMiddleware()->post(
             route('students.admission.store'),
             $this->admissionPayload([
-                'image' => UploadedFile::fake()->image('student.jpg', 280, 445),
+                'image' => UploadedFile::fake()->image('student.jpg', 300, 450)->size(MaxImageSize::KB + 1),
             ])
         );
 
