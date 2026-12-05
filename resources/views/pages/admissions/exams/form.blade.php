@@ -106,6 +106,9 @@
 </div>
 @endsection
 @section('scripts')
+{{-- Only this page uses summernote. --}}
+<link rel="stylesheet" href="{{ asset('assets/plugins/summernote/summernote-bs4.min.css') }}">
+<script src="{{ asset('assets/plugins/summernote/summernote-bs4.min.js') }}"></script>
 <style>#admissionInstructions + .note-editor .note-editable ul{list-style-type:disc!important;padding-left:2rem!important}#admissionInstructions + .note-editor .note-editable ol{list-style-type:decimal!important;padding-left:2rem!important}#admissionInstructions + .note-editor .note-editable li{display:list-item!important}</style>
 <script>
 $(document).ready(function(){var editor=$('#admissionInstructions');if(!editor.length||typeof $.fn.summernote!=='function'||editor.next('.note-editor').length)return;editor.summernote({height:220,minHeight:180,toolbar:[['style',['style']],['font',['bold','italic','underline','clear']],['para',['ul','ol','paragraph']],['insert',['link']],['view',['fullscreen','codeview']]]});});

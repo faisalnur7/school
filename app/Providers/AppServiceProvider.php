@@ -24,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // A queue worker is one long process; read the school settings fresh for each job.
+        \Illuminate\Support\Facades\Queue::before(fn () => \App\Models\SchoolSetting::forgetCurrent());
+
         RateLimiter::for('student-login', fn ($request) => Limit::perMinute(8)->by(strtolower((string) $request->input('login')).'|'.$request->ip()));
 
         View::composer(['layouts.partials._top-nav', 'layouts.partials._header', 'components.partials._header'], function ($view) {

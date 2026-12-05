@@ -17,8 +17,33 @@ class SchoolSetting extends Model
         'transfer_certificate_template', 'testimonial_template',
     ];
 
+    private const CURRENT_KEY = 'school-setting.current';
+
+    /**
+     * The school's settings row. Layouts, headers and reports ask for it several times per page,
+     * so it is read once per request (held in the container, which is new for every request and
+     * test) and each caller gets its own copy to change freely. Saving or deleting it, and each
+     * queued job, clears the copy (see AppServiceProvider).
+     */
     public static function current(): self
     {
-        return static::firstOrNew(['id' => 1]);
+        $app = app();
+
+        if (! $app->bound(self::CURRENT_KEY)) {
+            $app->instance(self::CURRENT_KEY, static::firstOrNew(['id' => 1]));
+        }
+
+        return clone $app->make(self::CURRENT_KEY);
+    }
+
+    public static function forgetCurrent(): void
+    {
+        app()->forgetInstance(self::CURRENT_KEY);
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => static::forgetCurrent());
+        static::deleted(fn () => static::forgetCurrent());
     }
 }

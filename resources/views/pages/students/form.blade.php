@@ -14,11 +14,13 @@
     $names = fn ($items) => $items->pluck('name_en', 'id');
     $places = fn ($items) => $items->mapWithKeys(fn ($item) => [$item->id => $item->name . ' - ' . $item->bn_name]);
     $professionOptions = $professions->pluck('name', 'id');
-    $placeOptions = [
+    // Districts, police stations and post offices start with only what the selected parent needs
+    // (App\Support\AddressOptions); scripts/common/load_location loads the rest when a parent changes.
+    $placeOptionsFor = fn (string $kind) => [
         'division_id' => [__('Division'), $places($divisions)],
-        'district_id' => [__('District'), $places($districts)],
-        'police_station_id' => [__('Police Station'), $places($policeStations)],
-        'post_office_id' => [__('Post Office'), $places($postOffices)],
+        'district_id' => [__('District'), $places($addressOptions[$kind]['districts'])],
+        'police_station_id' => [__('Police Station'), $places($addressOptions[$kind]['policeStations'])],
+        'post_office_id' => [__('Post Office'), $places($addressOptions[$kind]['postOffices'])],
     ];
 
     $guardianType = (int) old('guardian_type', $student?->guardian_type ?? 1);
@@ -166,7 +168,7 @@
                             </div>
                             <div id="{{ $kind }}_address_section">
                                 <div class="ds-form-grid ds-form-grid--pairs">
-                                    @foreach($placeOptions as $suffix => [$placeLabel, $placeList])
+                                    @foreach($placeOptionsFor($kind) as $suffix => [$placeLabel, $placeList])
                                         @include('pages.students._field', ['name' => $kind . '_' . $suffix, 'label' => $placeLabel, 'options' => $placeList, 'empty' => $placeLabel, 'value' => $student?->{$kind . '_' . $suffix}])
                                     @endforeach
                                     @include('pages.students._field', ['name' => $kind . '_address', 'label' => __('Village, road, house'), 'type' => 'textarea', 'value' => $student?->{$kind . '_address'}, 'class' => 'ds-field--full'])
