@@ -21,7 +21,12 @@ class TransportController extends Controller
     {
         $feeCategory = FeeCategory::where('is_transport', 1)->first();
 
-        $query = Transport::with(['student', 'academicSession', 'feeCategory'])
+        $query = Transport::with([
+                'student', 'academicSession', 'feeCategory',
+                'studentAcademicInformation.schoolClass',
+                'studentAcademicInformation.section',
+                'studentAcademicInformation.group',
+            ])
             ->join('students', 'students.id', '=', 'transports.student_id')
             ->select('transports.*')
             ->orderBy('students.full_name_en');

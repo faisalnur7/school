@@ -35,11 +35,20 @@ class Asset extends Model
 
     public function getIssuedQuantityAttribute(): int
     {
+        // Use issues already loaded (with('issues')) instead of a SUM query per asset.
+        if ($this->relationLoaded('issues')) {
+            return (int) $this->issues->where('status', 'issued')->sum('quantity');
+        }
+
         return (int) $this->issues()->where('status', 'issued')->sum('quantity');
     }
 
     public function getReturnedQuantityAttribute(): int
     {
+        if ($this->relationLoaded('issues')) {
+            return (int) $this->issues->where('status', 'returned')->sum('quantity');
+        }
+
         return (int) $this->issues()->where('status', 'returned')->sum('quantity');
     }
 

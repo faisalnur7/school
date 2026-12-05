@@ -962,8 +962,9 @@ class ReportsController extends Controller
     {
         // inventory_received_amount is a model accessor (sale paid amount + valid due items),
         // not a column, so it has to be summed in PHP rather than with SQL SUM().
+        // inventorySale.items: the sale's paid_amount sums its items.
         return (float) Payment::with([
-                'inventorySale',
+                'inventorySale.items',
                 'inventoryDueItems.inventorySaleItem.inventoryItem.category',
             ])
             ->whereDate('payment_date', '<', $date->toDateString())
