@@ -162,4 +162,16 @@ class StudentFormTest extends TestCase
             ->assertOk()
             ->assertSee('action="' . route('students.store') . '"', false);
     }
+
+    public function test_uploads_come_first_on_narrow_screens_and_save_stays_in_reach(): void
+    {
+        $response = $this->actingAs($this->user)->get(route('students.create'))->assertOk();
+
+        // The side column (photo, documents) moves above the fields when the columns stack.
+        $response->assertSee('class="ds-split ds-split--side-first"', false);
+        // One sticky bar holds both save buttons.
+        $response->assertSeeInOrder(['class="ds-form-bar"', 'value="another"', __('Save student'), '</form>'], false);
+        // "Same as present address" sits in the permanent address heading, before its fields.
+        $response->assertSeeInOrder(['id="permanentHeading"', 'id="same_address"', 'id="permanent_address_section"'], false);
+    }
 }

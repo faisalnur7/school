@@ -3506,7 +3506,7 @@ html[data-theme='dark'] .ds-step__dot { background: var(--c-surface-muted); colo
 /* layouts' global form rule gives some input types 40px and a white background but skips tel/url/search; keep every field in a form section the same. */
 .ds-section .ds-input:not(textarea) { min-height: 40px; height: 40px; }
 .ds-section .ds-input { background: var(--c-surface); border-color: var(--c-border); color: var(--c-text); }
-.ds-section textarea.ds-input { min-height: 84px; padding: var(--sp-2) var(--sp-3); }
+.ds-section textarea.ds-input { min-height: 64px; padding: var(--sp-2) var(--sp-3); }
 .ds-field__label b { color: var(--c-danger); font-weight: var(--fw-bold); }
 
 /* Segmented choice: radio inputs shown as a joined button group. */
@@ -3571,13 +3571,15 @@ html[data-theme='dark'] body .content-wrapper .ds-doc__error.ds-doc__error { col
 .ds-alert-inline { margin: 0; padding: 10px var(--sp-3); border-radius: var(--r-sm); background: var(--c-danger-soft); color: var(--c-danger); font-size: var(--fs-sm); line-height: 1.45; }
 .ds-rules { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--c-text-muted); }
 
-/* Permanent address while "same as present" is ticked (scripts/common/load_location). */
-.student-address-synced .ds-input, .student-address-synced .select2-selection { background: var(--c-surface-muted) !important; color: var(--c-text-muted); }
+/* Permanent address while "same as present" is ticked (scripts/common/load_location): its copied fields are hidden, and still sent. */
+.student-address-synced { display: none; }
+.ds-same-note { display: none; font-size: var(--fs-sm); color: var(--c-text-muted); }
+.student-address-synced + .ds-same-note { display: block; }
 
 /* Photo picker: a 2:3 drop area that becomes the preview. */
 .ds-photo {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1);
-    width: 100%; max-width: 220px; aspect-ratio: 2 / 3; margin: 0 auto var(--sp-3); padding: var(--sp-3);
+    width: 100%; max-width: 170px; aspect-ratio: 2 / 3; margin: 0 auto var(--sp-3); padding: var(--sp-3);
     border: 2px dashed var(--c-slate-300); border-radius: var(--r-md); background: var(--c-surface-muted);
     color: var(--c-text-muted); font-size: var(--fs-sm); text-align: center; cursor: pointer; overflow: hidden;
 }
@@ -3610,6 +3612,52 @@ html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
 .ds-doc__actions { display: flex; flex: 0 0 auto; gap: 6px; margin-left: auto; }
 .ds-doc input[type='file']:focus-visible + .ds-btn, .ds-photo__actions input[type='file']:focus-visible + .ds-btn { box-shadow: 0 0 0 3px var(--c-focus); }
 .ds-doc-note { margin: 0; padding: 10px var(--sp-3); font-size: var(--fs-xs); color: var(--c-text-muted); background: var(--c-surface-muted); }
+
+/* A sub-heading with a control on its right, e.g. "Permanent address  [ ] Same as present address". */
+.ds-subhead-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px var(--sp-3); margin-bottom: var(--sp-2); }
+.ds-subhead-row .ds-subhead { margin: 0; }
+.ds-subhead-row .ds-check-row { min-height: 24px; margin: 0; font-weight: var(--fw-regular); }
+
+/* Photo picker with its rules: stacked in the side column, side by side when the columns stack (below). */
+.ds-photo-row { display: flex; flex-direction: column; align-items: center; }
+.ds-photo-row__info { width: 100%; }
+
+/* Save bar that stays at the bottom of the screen on a long form. */
+.ds-form-bar {
+    position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2);
+    margin-top: var(--sp-1); padding: 10px var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-md) var(--r-md) 0 0;
+    background: var(--c-surface); box-shadow: 0 -6px 16px rgba(15, 23, 42, .08);
+}
+.ds-form-bar__note { margin-right: auto; font-size: var(--fs-xs); color: var(--c-text-muted); }
+/* The layout's overflow-x: hidden on body and .content-wrapper makes them scroll boxes, so sticky would never stick; clip hides the same overflow without that. */
+body:has(.ds-form-bar), body:has(.ds-form-bar) .content-wrapper { overflow-x: clip !important; }
+
+/* Side column first when a .ds-split--side-first stacks (main 560px + side 320px + gap no longer fit). */
+.ds-split--side-first { container-type: inline-size; }
+@container (max-width: 895.98px) {
+    .ds-split--side-first > .ds-split__side { order: -1; }
+    .ds-split--side-first > .ds-split__side > .ds-card:last-child { margin-bottom: 0; }
+    .ds-photo-row { flex-direction: row; align-items: flex-start; gap: var(--sp-3); }
+    .ds-photo-row .ds-photo { flex: 0 0 104px; max-width: 104px; margin: 0; padding: var(--sp-2); font-size: var(--fs-xs); }
+    .ds-photo-row .ds-photo__actions { justify-content: flex-start; margin-bottom: var(--sp-2); }
+}
+/* Wide enough when stacked: the photo and the documents sit side by side in the one card. */
+@container (min-width: 640px) and (max-width: 895.98px) {
+    .ds-split--side-first > .ds-split__side > .ds-card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+    .ds-split--side-first > .ds-split__side > .ds-card > .ds-section { border-bottom: 0; }
+    .ds-split--side-first > .ds-split__side > .ds-card > .ds-section + .ds-section { border-left: 1px solid var(--c-border); }
+}
+
+@media (max-width: 575.98px) {
+    /* Short fields (selects, phone, NID) two to a row on phones; long ones (.ds-phone-full) keep the full width. */
+    .ds-form-grid--pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-2); }
+    .ds-form-grid--pairs > .ds-phone-full { grid-column: 1 / -1; }
+    .ds-form-bar { padding: var(--sp-2) var(--sp-3); }
+    .ds-form-bar__note { display: none; }
+    .ds-form-bar { flex-wrap: nowrap; }
+    .ds-form-bar .ds-btn { flex: 1 1 0; justify-content: center; padding-inline: var(--sp-2); white-space: nowrap; }
+}
+@media (max-width: 767.98px) { .ds-hide-phone { display: none !important; } }
 
 @media (max-width: 767.98px) {
     .ds-pipeline__step, .ds-step { flex-basis: 50%; border-bottom: 1px solid var(--c-border); }
