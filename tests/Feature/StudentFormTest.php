@@ -6,6 +6,7 @@ use App\Models\AcademicSession;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
+use App\Rules\MaxImageSize;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -107,6 +108,18 @@ class StudentFormTest extends TestCase
         Storage::disk('local')->assertExists($student->father_nid_file);
         $this->actingAs($this->user)->get(route('students.document', [$student->id, 'father_nid_file']))->assertOk();
         $this->actingAs($this->user)->get(route('students.document', [$student->id, 'full_name_en']))->assertNotFound();
+    }
+
+    public function test_photos_of_documents_have_the_image_limit_but_pdfs_can_be_larger(): void
+    {
+        $this->actingAs($this->user)->post(route('students.admission.store'), $this->payload([
+            'father_nid_file' => UploadedFile::fake()->image('nid.jpg')->size(MaxImageSize::KB + 1),
+        ]))->assertSessionHasErrors('father_nid_file');
+
+        $this->actingAs($this->user)->post(route('students.admission.store'), $this->payload([
+            'father_nid_file' => UploadedFile::fake()->image('nid.jpg')->size(MaxImageSize::KB),
+            'birth_certificate_file' => UploadedFile::fake()->create('birth.pdf', 1800, 'application/pdf'),
+        ]))->assertSessionHasNoErrors();
     }
 
     public function test_updating_replaces_and_removes_scans(): void

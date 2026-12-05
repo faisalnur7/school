@@ -892,7 +892,7 @@ class AdmissionController extends Controller
         abort_unless($exam->classSettings->contains('school_class_id', (int) $data['school_class_id']), 422, 'This class is not configured for the active exam.');
         if ($request->hasFile('image')) {
             $image = $request->file('image');
-            $filename = time() . '_' . Str::random(12) . '.' . $image->getClientOriginalExtension();
+            $filename = time() . '_' . Str::random(12) . '.' . $image->extension();
             $image->move(public_path('uploads/admission-drafts'), $filename);
             $data['image'] = 'uploads/admission-drafts/' . $filename;
         }

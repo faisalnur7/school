@@ -276,7 +276,7 @@ function validateAndPreviewPhoto(input) {
     const error = document.getElementById('employeePhotoError');
     const file = input.files && input.files[0];
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    const maxBytes = 2 * 1024 * 1024;
+    const maxBytes = {{ \App\Rules\MaxImageSize::KB }} * 1024;
     error.textContent = '';
     input.setCustomValidity('');
     if (!file) {
@@ -284,7 +284,7 @@ function validateAndPreviewPhoto(input) {
         return;
     }
     if (!allowedTypes.includes(file.type) || file.size > maxBytes) {
-        const reason = !allowedTypes.includes(file.type) ? 'Only JPEG, PNG, or WebP images are allowed.' : 'The photo must be 2 MB or smaller.';
+        const reason = !allowedTypes.includes(file.type) ? 'Only JPEG, PNG, or WebP images are allowed.' : 'The photo must be {{ \App\Rules\MaxImageSize::KB }} KB or smaller.';
         error.textContent = reason;
         input.setCustomValidity(reason);
         input.value = '';
@@ -298,15 +298,17 @@ function validateQualificationDocument(input) {
     const file = input.files && input.files[0];
     const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
     const allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
-    const maxBytes = 2 * 1024 * 1024;
     const extension = file ? file.name.split('.').pop().toLowerCase() : '';
+    const isPdf = file && (file.type === 'application/pdf' || extension === 'pdf');
+    // PDFs up to 2 MB; photos up to the image limit.
+    const maxBytes = isPdf ? 2 * 1024 * 1024 : {{ \App\Rules\MaxImageSize::KB }} * 1024;
     error.textContent = '';
     input.setCustomValidity('');
     if (!file) return;
     if ((!allowedTypes.includes(file.type) && !allowedExtensions.includes(extension)) || file.size > maxBytes) {
         const reason = ((!allowedTypes.includes(file.type) && !allowedExtensions.includes(extension)))
             ? 'Only PDF, JPEG, PNG, or WebP files are allowed.'
-            : 'The certificate or document must be 2 MB or smaller.';
+            : (isPdf ? 'The PDF must be 2 MB or smaller.' : 'The photo must be {{ \App\Rules\MaxImageSize::KB }} KB or smaller.');
         error.textContent = reason;
         input.setCustomValidity(reason);
         input.value = '';

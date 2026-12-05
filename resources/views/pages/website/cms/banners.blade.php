@@ -94,7 +94,7 @@
                                             </div>
                                             <div class="col-md-6">
                                                 <div class="form-group mb-2">
-                                                    <label class="text-xs font-weight-bold">New Image <small>(max 3MB)</small></label>
+                                                    <label class="text-xs font-weight-bold">New Image <small>(max {{ \App\Rules\MaxImageSize::KB }} KB)</small></label>
                                                     <input type="file" name="image" class="form-control form-control-sm" accept="image/*">
                                                 </div>
                                             </div>
@@ -158,7 +158,7 @@
                             <textarea id="cms-banners-subtitle" name="subtitle" rows="2" class="form-control" placeholder="A short tagline for this slide..."></textarea>
                         </div>
                         <div class="form-group">
-                            <label class="font-weight-bold">Image <small class="text-muted">(max 3MB, 1440×560px recommended)</small></label>
+                            <label class="font-weight-bold">Image <small class="text-muted">(max {{ \App\Rules\MaxImageSize::KB }} KB, 1440×560px recommended)</small></label>
                             <div class="custom-file">
                                 <input type="file" name="image" class="custom-file-input" id="bannerImage" accept="image/*">
                                 <label class="custom-file-label" for="bannerImage">Choose image</label>

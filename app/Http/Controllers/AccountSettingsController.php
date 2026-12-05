@@ -92,7 +92,7 @@ class AccountSettingsController extends Controller
             if (! is_dir(public_path($path))) {
                 mkdir(public_path($path), 0775, true);
             }
-            $filename = 'profile_'.$user->id.'_'.time().'.'.$file->getClientOriginalExtension();
+            $filename = 'profile_'.$user->id.'_'.time().'.'.$file->extension();
             $file->move(public_path($path), $filename);
             $user->image = $path.'/'.$filename;
         }

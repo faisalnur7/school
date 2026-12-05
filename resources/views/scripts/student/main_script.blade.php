@@ -199,6 +199,7 @@
         // ============= DOCUMENTS =============
 
         const maxDocumentKb = {{ \App\Models\Student::DOCUMENT_MAX_KB }};
+        const maxImageKb = {{ \App\Rules\MaxImageSize::KB }};
         const documentText = {
             none: @json(__('Not uploaded')),
             saved: @json(__('Uploaded')),
@@ -207,6 +208,7 @@
             undo: @json(__('Undo')),
             type: @json(__('Use a PDF, JPG or PNG file.')),
             size: @json(__('This file is too large. Use one up to :size MB.', ['size' => \App\Models\Student::DOCUMENT_MAX_KB / 1024])),
+            imageSize: @json(__('This photo could not be made smaller than :size KB. Use a smaller one.', ['size' => \App\Rules\MaxImageSize::KB])),
             preparing: @json(__('Preparing the photo…')),
             reading: @json(__('Reading the document…')),
             filled: @json(__('Filled in: :fields. Check them against the document.')),
@@ -226,7 +228,7 @@
         const isPdf = (file) => /\.pdf$/i.test(file.name);
 
         // Phone photos are several MB; a smaller JPEG is still sharp enough to read.
-        async function shrinkPhoto(file, maxSide) {
+        async function shrinkPhoto(file, maxSide, quality = 0.88) {
             const image = await createImageBitmap(file);
             const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
             const canvas = document.createElement('canvas');
@@ -238,17 +240,31 @@
             context.fillRect(0, 0, canvas.width, canvas.height);
             context.drawImage(image, 0, 0, canvas.width, canvas.height);
             image.close();
-            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
             if (!blob) throw new Error('Could not convert the photo');
             return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
         }
+
+        // Photos are stored at most maxImageKb in size: the largest and sharpest version that fits, or null if none does.
+        async function fitPhoto(file) {
+            for (const side of [2000, 1600, 1300, 1000]) {
+                for (const quality of [0.85, 0.72, 0.6]) {
+                    const smaller = await shrinkPhoto(file, side, quality);
+                    if (smaller.size <= maxImageKb * 1024) return smaller;
+                }
+            }
+            return null;
+        }
+
+        // The photo as chosen, by the smaller copy that is stored: the scan reads the sharper original.
+        const originals = new WeakMap();
 
         async function readDocument(file, type) {
             const body = new FormData();
             body.append('_token', document.querySelector('#studentForm [name="_token"]').value);
             body.append('type', type);
             try {
-                body.append('file', isPdf(file) ? file : await shrinkPhoto(file, 1600));
+                body.append('file', isPdf(file) ? file : await shrinkPhoto(originals.get(file) ?? file, 1600));
             } catch (e) {
                 return { message: documentText.unreadable };
             }
@@ -426,18 +442,24 @@
                 error.textContent = '';
                 reading.delete(row);
 
-                if (file && file.size > maxDocumentKb * 1024 && /\.(jpe?g|png)$/i.test(file.name)) {
+                if (file && file.size > maxImageKb * 1024 && /\.(jpe?g|png)$/i.test(file.name)) {
                     meta.textContent = documentText.preparing;
                     reading.add(row);
-                    const smaller = await shrinkPhoto(file, 2400).catch(() => null);
+                    const smaller = await fitPhoto(file).catch(() => null);
                     if (input.files[0] !== file) return;
                     reading.delete(row);
-                    if (smaller) {
-                        const transfer = new DataTransfer();
-                        transfer.items.add(smaller);
-                        input.files = transfer.files;
-                        file = input.files[0];
+                    if (!smaller) {
+                        error.textContent = documentText.imageSize;
+                        input.value = '';
+                        render();
+                        scan();
+                        return;
                     }
+                    originals.set(smaller, file);
+                    const transfer = new DataTransfer();
+                    transfer.items.add(smaller);
+                    input.files = transfer.files;
+                    file = input.files[0];
                 }
 
                 if (file && !/\.(pdf|jpe?g|png)$/i.test(file.name)) {

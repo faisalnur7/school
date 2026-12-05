@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Website;
 
+use App\Rules\MaxImageSize;
 use App\Http\Controllers\Controller;
 use App\Models\GalleryItem;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class GalleryController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'caption' => ['nullable', 'string'],
-            'image' => ['required', 'image', 'max:3072'],
+            'image' => ['required', 'image', 'max:' . MaxImageSize::KB],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
@@ -54,7 +55,7 @@ class GalleryController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'caption' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'max:3072'],
+            'image' => ['nullable', 'image', 'max:' . MaxImageSize::KB],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
