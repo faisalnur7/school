@@ -188,6 +188,7 @@
         let acceptedPhoto = null;  // the cropped File now in the input
         let cropSource = null;     // the original image, for "Adjust crop"
         let crop = null;
+        let cropBackground = '';   // '' keeps the photo's own background; otherwise a colour such as #ffffff
 
         function setInputFile(file) {
             const transfer = new DataTransfer();
@@ -203,7 +204,7 @@
 
         function drawCrop(context, ratio) {
             context.setTransform(ratio, 0, 0, ratio, 0, 0);
-            context.fillStyle = '#ffffff';
+            context.fillStyle = cropBackground || '#ffffff';
             context.fillRect(0, 0, CROP_W, CROP_H);
             context.imageSmoothingQuality = 'high';
             const scale = crop.base * crop.zoom;
@@ -219,12 +220,136 @@
             const sw = image.naturalWidth, sh = image.naturalHeight;
             const base = Math.max(CROP_W / sw, CROP_H / sh);
             // Centred, nudged up a little so the face (usually in the upper half) stays in frame.
-            crop = { src: image, sw, sh, base, zoom: 1, x: (CROP_W - sw * base) / 2, y: (CROP_H - sh * base) / 2.6 };
+            crop = { original: image, src: image, sw, sh, base, zoom: 1, x: (CROP_W - sw * base) / 2, y: (CROP_H - sh * base) / 2.6 };
             cropZoom.value = 1;
             redrawCrop();
             cropDialog.showModal();
             cropCanvas.focus({ preventScroll: true });
+            // Keep the background chosen last time: staff usually give every student the same one.
+            if (cropBackground) applyBackground(cropBackground);
         }
+
+        // ---- Background: find the student with MediaPipe's selfie model, in the browser, and put a colour behind them.
+        // The library (about 15 MB with its runtime) loads only the first time a colour is picked; photos never leave the page.
+        const MEDIAPIPE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
+        const SELFIE_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+        const EDGE_FROM = 0.55, EDGE_TO = 0.9;
+        const MASK_MAX_SIDE = 1024;  // the model works at a lower size; its mask is scaled back up, which also softens the edge
+        const bgGroup = cropDialog.querySelector('.ds-crop-bg');
+        const bgSwatches = [...bgGroup.querySelectorAll('[data-bg]')];
+        const bgCustom = bgGroup.querySelector('[data-bg-custom]');
+        const bgStatus = cropDialog.querySelector('[data-bg-status]');
+        const bgHint = bgStatus.textContent;
+        const masks = new WeakMap();  // original image -> mask canvas
+        let segmenter = null;
+
+        function loadSegmenter() {
+            if (!segmenter) {
+                segmenter = import(`${MEDIAPIPE}/vision_bundle.mjs`).then(async ({ FilesetResolver, ImageSegmenter }) => {
+                    const files = await FilesetResolver.forVisionTasks(`${MEDIAPIPE}/wasm`);
+                    return ImageSegmenter.createFromOptions(files, {
+                        baseOptions: { modelAssetPath: SELFIE_MODEL },
+                        runningMode: 'IMAGE',
+                        outputConfidenceMasks: true,
+                        outputCategoryMask: false,
+                    });
+                });
+                segmenter.catch(() => { segmenter = null; });  // let the next try load it again
+            }
+            return segmenter;
+        }
+
+        // A canvas whose alpha is how sure the model is that each pixel is the student (1) rather than background (0).
+        function personMask(model, image) {
+            if (masks.has(image)) return masks.get(image);
+            const width = image.naturalWidth || image.width, height = image.naturalHeight || image.height;
+            const scale = Math.min(1, MASK_MAX_SIDE / Math.max(width, height));
+            const input = document.createElement('canvas');
+            input.width = Math.round(width * scale);
+            input.height = Math.round(height * scale);
+            input.getContext('2d').drawImage(image, 0, 0, input.width, input.height);
+
+            const result = model.segment(input);
+            const mask = result.confidenceMasks[0];
+            const confidence = mask.getAsFloat32Array();
+            const canvas = document.createElement('canvas');
+            canvas.width = mask.width;
+            canvas.height = mask.height;
+            const context = canvas.getContext('2d');
+            const pixels = context.createImageData(mask.width, mask.height);
+            // The model's edge is soft and wide, which lets the old background show through as a coloured fringe.
+            // Fade only between EDGE_FROM and EDGE_TO confidence, so the edge sits a little inside the student and stays smooth.
+            for (let i = 0; i < confidence.length; i++) {
+                const t = Math.min(1, Math.max(0, (confidence[i] - EDGE_FROM) / (EDGE_TO - EDGE_FROM)));
+                pixels.data[i * 4 + 3] = Math.round(t * t * (3 - 2 * t) * 255);
+            }
+            context.putImageData(pixels, 0, 0);
+            result.close();
+            masks.set(image, canvas);
+            return canvas;
+        }
+
+        function withBackground(image, mask, colour) {
+            const width = image.naturalWidth || image.width, height = image.naturalHeight || image.height;
+            const person = document.createElement('canvas');
+            person.width = width;
+            person.height = height;
+            const personContext = person.getContext('2d');
+            personContext.drawImage(image, 0, 0);
+            personContext.globalCompositeOperation = 'destination-in';
+            personContext.imageSmoothingQuality = 'high';
+            personContext.drawImage(mask, 0, 0, width, height);
+
+            const out = document.createElement('canvas');
+            out.width = width;
+            out.height = height;
+            const outContext = out.getContext('2d');
+            outContext.fillStyle = colour;
+            outContext.fillRect(0, 0, width, height);
+            outContext.drawImage(person, 0, 0);
+            return out;
+        }
+
+        function showBackgroundChoice(colour) {
+            const preset = bgSwatches.find(swatch => swatch.dataset.bg === colour);
+            bgSwatches.forEach(swatch => {
+                swatch.classList.toggle('is-active', swatch === preset);
+                swatch.setAttribute('aria-pressed', swatch === preset ? 'true' : 'false');
+            });
+            bgCustom.parentElement.classList.toggle('is-active', !preset);
+            if (!preset) bgCustom.parentElement.style.setProperty('--swatch', colour);
+        }
+
+        async function applyBackground(colour) {
+            cropBackground = colour;
+            showBackgroundChoice(colour);
+            if (!crop) return;
+            if (!colour) { crop.src = crop.original; redrawCrop(); return; }
+
+            const target = crop;
+            bgGroup.classList.add('is-busy');
+            bgStatus.textContent = segmenter ? @json(__('Finding the student…')) : @json(__('Loading the background tool (first time only)…'));
+            try {
+                const model = await loadSegmenter();
+                if (crop !== target || cropBackground !== colour) return;  // a newer photo or colour took over
+                target.src = withBackground(target.original, personMask(model, target.original), colour);
+                redrawCrop();
+                bgStatus.textContent = bgHint;
+            } catch (error) {
+                console.error(error);
+                if (crop !== target) return;
+                bgStatus.textContent = @json(__('The background tool could not load. Check the internet connection and try again.'));
+                cropBackground = '';
+                showBackgroundChoice('');
+                target.src = target.original;
+                redrawCrop();
+            } finally {
+                bgGroup.classList.remove('is-busy');
+            }
+        }
+
+        bgSwatches.forEach(swatch => swatch.addEventListener('click', () => applyBackground(swatch.dataset.bg)));
+        bgCustom.addEventListener('change', () => applyBackground(bgCustom.value));
 
         function openPhoto(file) {
             photoError.textContent = '';

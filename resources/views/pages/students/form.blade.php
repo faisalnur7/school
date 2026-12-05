@@ -292,7 +292,19 @@
             <span>{{ __('Zoom') }}</span>
             <input type="range" min="1" max="4" step="0.01" value="1" data-crop-zoom>
         </label>
-        <p class="ds-crop-dialog__hint">{{ __('Drag to move. Saved as 300 × 450 px.') }}</p>
+        <div class="ds-crop-bg" role="group" aria-labelledby="studentPhotoBgLabel">
+            <span class="ds-crop-bg__label" id="studentPhotoBgLabel">{{ __('Background') }}</span>
+            <div class="ds-crop-bg__swatches">
+                <button type="button" class="ds-crop-swatch ds-crop-swatch--original is-active" data-bg="" aria-pressed="true" title="{{ __('Original') }}" aria-label="{{ __('Original background') }}"></button>
+                @foreach(['#ffffff' => __('White'), '#d6e6f5' => __('Light blue'), '#1f5fbf' => __('Blue'), '#d9dde3' => __('Grey')] as $bgColor => $bgName)
+                    <button type="button" class="ds-crop-swatch" data-bg="{{ $bgColor }}" aria-pressed="false" title="{{ $bgName }}" aria-label="{{ __(':colour background', ['colour' => $bgName]) }}" style="--swatch: {{ $bgColor }}"></button>
+                @endforeach
+                <label class="ds-crop-swatch ds-crop-swatch--custom" title="{{ __('Other colour') }}">
+                    <input type="color" value="#ffffff" data-bg-custom aria-label="{{ __('Other background colour') }}">
+                </label>
+            </div>
+        </div>
+        <p class="ds-crop-dialog__hint" data-bg-status aria-live="polite">{{ __('Drag to move. Saved as 300 × 450 px.') }}</p>
     </div>
     <div class="ds-crop-dialog__foot">
         <button type="button" class="ds-btn ds-btn--secondary" data-crop-cancel>{{ __('Cancel') }}</button>
