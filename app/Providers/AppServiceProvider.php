@@ -31,7 +31,13 @@ class AppServiceProvider extends ServiceProvider
             $meta = $this->buildAdminNavigationMeta($routeName);
 
             $view->with($meta);
-            $view->with('inkySearchEntries', $this->buildInkySearchEntries());
+            // Walks every route, so build it once per request even when
+            // several header partials render on the same page.
+            $attributes = request()->attributes;
+            if (! $attributes->has('inkySearchEntries')) {
+                $attributes->set('inkySearchEntries', $this->buildInkySearchEntries());
+            }
+            $view->with('inkySearchEntries', $attributes->get('inkySearchEntries'));
         });
 
         // Browser-tab title fallback for every admin page that doesn't set @section('title').
