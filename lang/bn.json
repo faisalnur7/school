@@ -17,6 +17,8 @@
     "Esc to close": "বন্ধ করতে Esc চাপুন",
     "Search results will appear here.": "অনুসন্ধানের ফলাফল এখানে দেখাবে।",
     "Try typing a module, page, or action like attendance, student, or reports.": "attendance, student বা reports-এর মতো মডিউল, পৃষ্ঠা বা অ্যাকশন লিখে দেখুন।",
+    "Loading pages…": "পৃষ্ঠাগুলো লোড হচ্ছে…",
+    "Could not load the page list. Close search and try again.": "পৃষ্ঠার তালিকা লোড করা যায়নি। অনুসন্ধান বন্ধ করে আবার চেষ্টা করুন।",
     "No matching pages found.": "মিলছে এমন কোনো পৃষ্ঠা পাওয়া যায়নি।",
     "Try a different module, page, or action.": "অন্য কোনো মডিউল, পৃষ্ঠা বা অ্যাকশন চেষ্টা করুন।",
     "Language": "ভাষা",

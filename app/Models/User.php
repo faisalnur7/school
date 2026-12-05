@@ -164,6 +164,19 @@ class User extends Authenticatable
         return $this->permissionLookup;
     }
 
+    /** @return array<int, string> the role's permission names, lower-cased and sorted */
+    public function permissionNames(): array
+    {
+        if (! $this->role_id) {
+            return [];
+        }
+
+        $names = array_keys($this->permissionLookup());
+        sort($names);
+
+        return $names;
+    }
+
     public function forgetPermissions(): void
     {
         $this->permissionLookup = null;

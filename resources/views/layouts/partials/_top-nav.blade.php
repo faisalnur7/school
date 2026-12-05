@@ -1,5 +1,5 @@
 @php
-    $inkySearchEntries = $inkySearchEntries ?? [];
+    $inkySearchUrl = $inkySearchUrl ?? null;
     $currentLocale = app()->getLocale();
     $currentFlag = $currentLocale === 'bn' ? '🇧🇩' : '🇺🇸';
     $timezone = config('app.timezone', 'Asia/Dhaka');
@@ -150,314 +150,15 @@
 </div>
 </div>
 
-<style>
-    .admin-topnav-hub-toggle {
-        border: 0;
-        background: transparent;
-        cursor: pointer;
-    }
-
-    .admin-topnav-hub-toggle:focus-visible {
-        outline: 2px solid #2563eb;
-        outline-offset: -2px;
-        border-radius: .35rem;
-    }
-
-    .admin-topnav-date {
-        display: none;
-        flex: 0 0 auto;
-        color: #475569;
-        font-size: 0.8rem;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    @media (min-width: 1440px) {
-        .admin-topnav-date { display: block; }
-    }
-
-    html[data-theme='dark'] .admin-topnav-date { color: #a3adba; }
-
-    .topnav-user-avatar {
-        width: 28px !important;
-        height: 28px !important;
-        min-width: 28px;
-        aspect-ratio: 1 / 1;
-        display: block;
-        flex: 0 0 28px;
-        border-radius: 50% !important;
-        object-fit: cover;
-        overflow: hidden;
-    }
-
-    .topnav-user-item,
-    .topnav-user-toggle {
-        flex: 0 0 auto;
-    }
-
-    .topnav-user-toggle {
-        display: flex;
-        align-items: center;
-    }
-
-    .topnav-actions {
-        gap: 0.95rem;
-    }
-
-    .topnav-actions > .nav-item {
-        margin-left: 0 !important;
-        margin-right: 0 !important;
-    }
-
-    .topnav-flag {
-        font-size: 1.05rem;
-        line-height: 1;
-    }
-
-    .topnav-lang-toggle {
-        min-width: 3.1rem;
-        min-height: 38px;
-        padding: 0.4rem 0.72rem !important;
-        border-radius: 999px;
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(239, 246, 255, 0.92) 100%);
-        border: 1px solid rgba(191, 219, 254, 0.9);
-        box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
-        gap: 0.3rem;
-        justify-content: center;
-        backdrop-filter: blur(14px);
-    }
-
-    .topnav-lang-toggle:hover,
-    .topnav-lang-toggle:focus {
-        background: linear-gradient(135deg, rgba(239, 246, 255, 0.98) 0%, rgba(219, 234, 254, 0.96) 100%);
-        border-color: #bfdbfe;
-        box-shadow: 0 14px 28px rgba(37, 99, 235, 0.12);
-    }
-
-    .topnav-lang-toggle::after {
-        display: none;
-    }
-
-    .topnav-lang-toggle__flag {
-        font-size: 1.05rem;
-        line-height: 1;
-    }
-
-    .topnav-lang-toggle__caret {
-        font-size: 0.62rem;
-        color: #64748b;
-    }
-
-    .topnav-lang-menu {
-        min-width: 7rem;
-        padding: 0.45rem;
-        border-radius: 18px;
-        overflow: hidden;
-        background: rgba(255, 255, 255, 0.96);
-        backdrop-filter: blur(16px);
-    }
-
-    .topnav-lang-item {
-        min-height: 2.4rem;
-        justify-content: flex-start;
-        border-radius: 12px;
-        gap: 0.6rem;
-        padding: 0.6rem 0.85rem;
-        transition: background-color .15s ease, transform .15s ease, box-shadow .15s ease;
-    }
-
-    .topnav-lang-item + .topnav-lang-item {
-        margin-top: 0.2rem;
-    }
-
-    .topnav-lang-item:hover,
-    .topnav-lang-item:focus,
-    .topnav-lang-item.active {
-        background: rgba(59, 130, 246, 0.12);
-        box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.12);
-        transform: translateY(-1px);
-    }
-
-    .topnav-lang-item__flag {
-        font-size: 1rem;
-        line-height: 1;
-    }
-
-    .topnav-lang-item__label {
-        color: #0f172a;
-        font-size: 0.86rem;
-        font-weight: 600;
-        line-height: 1;
-        letter-spacing: 0.01em;
-    }
-
-    html[data-theme='dark'] .topnav-lang-toggle {
-        background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.96) 100%);
-        border-color: rgba(96, 165, 250, 0.22);
-        box-shadow: 0 14px 30px rgba(2, 6, 23, 0.45);
-    }
-
-    html[data-theme='dark'] .topnav-lang-toggle:hover,
-    html[data-theme='dark'] .topnav-lang-toggle:focus {
-        background: linear-gradient(135deg, rgba(30, 41, 59, 1) 0%, rgba(15, 23, 42, 0.98) 100%);
-        border-color: rgba(96, 165, 250, 0.5);
-        box-shadow: 0 16px 32px rgba(2, 6, 23, 0.5);
-    }
-
-    html[data-theme='dark'] .topnav-lang-toggle__caret {
-        color: #cbd5e1;
-    }
-
-    html[data-theme='dark'] .topnav-lang-menu {
-        background: rgba(15, 23, 42, 0.99);
-        border-color: rgba(96, 165, 250, 0.18);
-        box-shadow: 0 18px 36px rgba(2, 6, 23, 0.55);
-    }
-
-    html[data-theme='dark'] .topnav-lang-item:hover,
-    html[data-theme='dark'] .topnav-lang-item:focus,
-    html[data-theme='dark'] .topnav-lang-item.active {
-        background: rgba(59, 130, 246, 0.24);
-        box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.24);
-    }
-
-    html[data-theme='dark'] .topnav-lang-item__label {
-        color: #f8fafc;
-    }
-
-    .topnav-user-menu {
-        min-width: 16rem;
-        padding: 0.55rem;
-        border-radius: 1rem;
-        background: rgba(255, 255, 255, 0.98);
-        backdrop-filter: blur(18px);
-        box-shadow: 0 18px 36px rgba(15, 23, 42, 0.12);
-        overflow: hidden;
-    }
-
-    .topnav-user-menu__profile {
-        border-radius: 0.9rem;
-        padding: 0.8rem 0.85rem;
-        margin-bottom: 0.3rem;
-        background: linear-gradient(135deg, rgba(239, 246, 255, 0.8) 0%, rgba(255, 255, 255, 0.96) 100%);
-    }
-
-    .topnav-user-menu__profile:hover,
-    .topnav-user-menu__profile:focus {
-        background: linear-gradient(135deg, rgba(224, 242, 254, 0.95) 0%, rgba(255, 255, 255, 1) 100%);
-    }
-
-    .topnav-user-menu__avatar {
-        width: 3rem;
-        height: 3rem;
-        border: 2px solid rgba(191, 219, 254, 0.8);
-        box-shadow: 0 8px 16px rgba(15, 23, 42, 0.08);
-    }
-
-    .topnav-user-menu__name {
-        margin-bottom: 0.25rem;
-        color: #0f172a;
-        font-size: 0.95rem;
-        font-weight: 700;
-        line-height: 1.15;
-    }
-
-    .topnav-user-menu__role {
-        margin-bottom: 0;
-        color: #64748b;
-        font-size: 0.78rem;
-        line-height: 1.1;
-    }
-
-    .topnav-user-menu__divider {
-        margin: 0.35rem 0;
-        border-top-color: rgba(226, 232, 240, 0.9);
-    }
-
-    .topnav-user-menu__action {
-        border-radius: 0.8rem;
-        padding: 0.75rem 0.85rem;
-        color: #0f172a;
-        font-weight: 600;
-        transition: background-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
-    }
-
-    .topnav-user-menu__action:hover,
-    .topnav-user-menu__action:focus {
-        background: rgba(59, 130, 246, 0.08);
-        color: #0f172a;
-        transform: translateY(-1px);
-    }
-
-    .topnav-user-menu__action--danger:hover,
-    .topnav-user-menu__action--danger:focus {
-        background: rgba(239, 68, 68, 0.1);
-        color: #b91c1c;
-    }
-
-    html[data-theme='dark'] .topnav-user-menu {
-        background: rgba(15, 23, 42, 0.98);
-        box-shadow: 0 20px 40px rgba(2, 6, 23, 0.55);
-        border: 1px solid rgba(51, 65, 85, 0.8);
-    }
-
-    html[data-theme='dark'] .topnav-user-menu__profile {
-        background: linear-gradient(135deg, rgba(30, 41, 59, 0.98) 0%, rgba(15, 23, 42, 0.96) 100%);
-    }
-
-    html[data-theme='dark'] .topnav-user-menu__profile:hover,
-    html[data-theme='dark'] .topnav-user-menu__profile:focus {
-        background: linear-gradient(135deg, rgba(51, 65, 85, 0.98) 0%, rgba(15, 23, 42, 0.98) 100%);
-    }
-
-    html[data-theme='dark'] .topnav-user-menu__avatar {
-        border-color: rgba(96, 165, 250, 0.35);
-    }
-
-    html[data-theme='dark'] .topnav-user-menu__name {
-        color: #f8fafc;
-    }
-
-    html[data-theme='dark'] .topnav-user-menu__role {
-        color: #cbd5e1;
-    }
-
-    html[data-theme='dark'] .topnav-user-menu__divider {
-        border-top-color: rgba(51, 65, 85, 0.85);
-    }
-
-    html[data-theme='dark'] .topnav-user-menu__action {
-        color: #e2e8f0;
-    }
-
-    html[data-theme='dark'] .topnav-user-menu__action:hover,
-    html[data-theme='dark'] .topnav-user-menu__action:focus {
-        background: rgba(59, 130, 246, 0.14);
-        color: #f8fafc;
-    }
-
-    html[data-theme='dark'] .topnav-user-menu__action--danger:hover,
-    html[data-theme='dark'] .topnav-user-menu__action--danger:focus {
-        background: rgba(239, 68, 68, 0.18);
-        color: #fecaca;
-    }
-
-    @media (max-width: 991.98px) {
-        .topnav-actions {
-            gap: 0.7rem;
-        }
-    }
-
-    @media (max-width: 576px) {
-        .topnav-actions {
-            gap: 0.5rem;
-        }
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('assets/css/admin-topnav.css') }}?v={{ @filemtime(public_path('assets/css/admin-topnav.css')) }}">
 
 <script>
     (function () {
-        const entries = @json($inkySearchEntries);
+        // The page list loads when search is first opened (or the button is hovered),
+        // not with every page; the browser caches it under a versioned URL.
+        const entriesUrl = @json($inkySearchUrl);
+        let entries = null;
+        let entriesRequest = null;
         const timezone = @json($timezone);
         const modalSelector = '#inkySearchModal';
         const inputSelector = '#inkySearchInput';
@@ -563,10 +264,49 @@
             }).format(now);
         }
 
+        function loadEntries() {
+            if (entries || !entriesUrl) {
+                return Promise.resolve(entries);
+            }
+
+            if (!entriesRequest) {
+                entriesRequest = fetch(entriesUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                    .then(function (response) {
+                        if (!response.ok) {
+                            throw new Error('HTTP ' + response.status);
+                        }
+                        return response.json();
+                    })
+                    .then(function (data) {
+                        entries = Array.isArray(data) ? data : [];
+                        return entries;
+                    })
+                    .catch(function () {
+                        entriesRequest = null; // let the next open retry
+                        return null;
+                    });
+            }
+
+            return entriesRequest;
+        }
+
         function renderResults(query) {
             const normalizedQuery = normalize(query);
             const $results = $(resultsSelector);
             const $empty = $(emptySelector);
+
+            if (normalizedQuery && entries === null) {
+                $results.empty();
+                renderEmptyState(@js(__('Loading pages…')), '');
+                loadEntries().then(function (loaded) {
+                    if (loaded) {
+                        renderResults($(inputSelector).val());
+                    } else {
+                        renderEmptyState(@js(__('Could not load the page list. Close search and try again.')), '');
+                    }
+                });
+                return;
+            }
 
             if (!normalizedQuery) {
                 $results.empty();
@@ -624,6 +364,9 @@
         $(document).on('click', triggerSelector, function () {
             $(modalSelector).modal('show');
         });
+
+        $(document).on('mouseenter focus', triggerSelector, loadEntries);
+        $(document).on('show.bs.modal', modalSelector, loadEntries);
 
         $(document).on('shown.bs.modal', modalSelector, function () {
             const $input = $(inputSelector);
