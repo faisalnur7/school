@@ -109,7 +109,9 @@ class Subject extends Model
             : collect();
 
         if ($classId) {
-            $config = $this->classConfigs()->where('school_class_id', $classId)->first();
+            $config = $this->relationLoaded('classConfigs')
+                ? $this->classConfigs->firstWhere('school_class_id', $classId)
+                : $this->classConfigs()->where('school_class_id', $classId)->first();
             if ($config && $papers->isEmpty()) {
                 return [
                     'creative_marks' => (float) $config->creative_marks,
@@ -347,6 +349,11 @@ class Subject extends Model
      */
     public function getPapersCountAttribute(): int
     {
+        // Use withCount('papers') when the query loaded it, instead of counting again per subject.
+        if (array_key_exists('papers_count', $this->attributes)) {
+            return (int) $this->attributes['papers_count'];
+        }
+
         return $this->papers()->count();
     }
 

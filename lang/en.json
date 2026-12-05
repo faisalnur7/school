@@ -17,6 +17,8 @@
     "Esc to close": "Esc to close",
     "Search results will appear here.": "Search results will appear here.",
     "Try typing a module, page, or action like attendance, student, or reports.": "Try typing a module, page, or action like attendance, student, or reports.",
+    "Loading pages…": "Loading pages…",
+    "Could not load the page list. Close search and try again.": "Could not load the page list. Close search and try again.",
     "No matching pages found.": "No matching pages found.",
     "Try a different module, page, or action.": "Try a different module, page, or action.",
     "Language": "Language",

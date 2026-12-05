@@ -105,7 +105,12 @@ class SubjectController extends Controller
 
     private function buildClasswiseSubjectData(Request $request): array
     {
-        $query = Subject::with(['classAssignments' => fn ($q) => $q->where('is_active', true)->with(['schoolClass', 'group'])])
+        // classConfigs and papers feed getEffectiveMarksForClass(), called for every row.
+        $query = Subject::with([
+                'classAssignments' => fn ($q) => $q->where('is_active', true)->with(['schoolClass', 'group']),
+                'classConfigs',
+                'papers.classConfigs',
+            ])
             ->withCount('papers');
 
         if ($request->filled('search')) {

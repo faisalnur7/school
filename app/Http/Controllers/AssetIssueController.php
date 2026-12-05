@@ -37,7 +37,7 @@ class AssetIssueController extends Controller
     public function create()
     {
         $departments = Department::all();
-        $assets = Asset::where('status', 'active')->orderBy('name')->get();
+        $assets = Asset::with('issues')->where('status', 'active')->orderBy('name')->get();
         return view('pages.asset-issues.create', compact('assets','departments'));
     }
 
