@@ -259,7 +259,7 @@
                 if (response.ok) return { found: data };
                 return {
                     message: [422, 503].includes(response.status) && data.message ? data.message : documentText.failed,
-                    retry: response.status !== 422,
+                    retry: response.status !== 422 && data.retry !== false,
                 };
             } catch (e) {
                 return { message: documentText.failed, retry: true };
