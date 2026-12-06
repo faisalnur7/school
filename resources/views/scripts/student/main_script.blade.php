@@ -142,16 +142,16 @@
 
         $('#isEthnicMinority, #disableSelect').on('change', toggleYesDetails);
 
-        // ============= SHIFT / VERSION (read-only, from the section) =============
-
-        function showSectionShiftVersion() {
-            const option = $('#sectionSelect option:selected');
-            const parts = [option.attr('data-shift'), option.attr('data-version')].filter(Boolean);
-            $('#sectionSelect_hint').text(@json(__('Shift · version')) + ': ' + (parts.length ? parts.join(' · ') : '—'));
-        }
-
-        $('#sectionSelect').on('change', showSectionShiftVersion);
         toggleYesDetails();
+
+        // ============= SAVE BAR: card at the end of the form, floating style while stuck =============
+
+        const formBar = document.querySelector('.ds-form-bar');
+        if (formBar && 'IntersectionObserver' in window) {
+            // The bar sits at bottom: -1px, so while it is stuck one pixel is always off screen.
+            new IntersectionObserver(([entry]) => formBar.classList.toggle('is-floating', entry.intersectionRatio < 1), { threshold: [1] })
+                .observe(formBar);
+        }
 
         // ============= SAME ADDRESS (edit form) =============
 

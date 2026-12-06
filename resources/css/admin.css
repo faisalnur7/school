@@ -3664,12 +3664,16 @@ html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
 .ds-photo-row { display: flex; flex-direction: column; align-items: center; }
 .ds-photo-row__info { width: 100%; }
 
-/* Save bar that stays at the bottom of the screen on a long form. */
+/* Save bar that stays at the bottom of the screen on a long form. At the end of the form it rests like a card;
+   while it floats over the fields (.is-floating, set by the form's script) it gets square bottom corners and a shadow.
+   bottom: -1px lets the script see when it is stuck. */
 .ds-form-bar {
-    position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2);
-    margin-top: var(--sp-1); padding: 10px var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-md) var(--r-md) 0 0;
-    background: var(--c-surface); box-shadow: 0 -6px 16px rgba(15, 23, 42, .08);
+    position: sticky; bottom: -1px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2);
+    padding: 10px var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-lg);
+    background: var(--c-surface); box-shadow: var(--shadow-card);
+    transition: box-shadow .15s ease, border-radius .15s ease;
 }
+.ds-form-bar.is-floating { border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom-color: transparent; box-shadow: 0 -8px 24px rgba(15, 23, 42, .12); }
 .ds-form-bar__note { margin-right: auto; font-size: var(--fs-xs); color: var(--c-text-muted); }
 /* The layout's overflow-x: hidden on body and .content-wrapper makes them scroll boxes, so sticky would never stick; clip hides the same overflow without that. */
 body:has(.ds-form-bar), body:has(.ds-form-bar) .content-wrapper { overflow-x: clip !important; }

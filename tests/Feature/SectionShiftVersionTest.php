@@ -62,7 +62,7 @@ class SectionShiftVersionTest extends TestCase
         $this->assertSame($day, Section::where('name_en', 'Lily')->value('shift_id'));
     }
 
-    public function test_student_pages_show_the_section_shift_and_version(): void
+    public function test_profile_shows_the_section_shift_and_version_but_the_form_does_not(): void
     {
         $this->section->update(['shift_id' => Shift::where('name', 'Day')->value('id'), 'version_id' => Version::where('name', 'Bangla')->value('id')]);
         $session = AcademicSession::create(['name_en' => '2026', 'name_bn' => '2026', 'status' => 1]);
@@ -70,7 +70,8 @@ class SectionShiftVersionTest extends TestCase
         StudentAcademicInformation::create(['student_id' => $student->id, 'academic_session_id' => $session->id, 'school_class_id' => $this->class->id, 'section_id' => $this->section->id, 'roll' => '3']);
 
         $this->actingAs($this->admin)->get(route('students.show', $student->id))->assertOk()->assertSee('Day')->assertSee('Bangla');
+        // The form no longer repeats shift · version under the section; the profile shows it.
         $this->actingAs($this->admin)->get(route('students.edit', $student->id))->assertOk()
-            ->assertSee('data-shift="Day"', false)->assertSee('data-version="Bangla"', false)->assertSee('id="sectionSelect_hint"', false)->assertSee('Day · Bangla');
+            ->assertDontSee('id="sectionSelect_hint"', false)->assertDontSee('Shift · version')->assertDontSee('data-shift=', false);
     }
 }
