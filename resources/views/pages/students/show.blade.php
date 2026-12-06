@@ -1028,7 +1028,7 @@
                                                             <tr>
                                                                 <th>#</th>
                                                                 <th>Amount</th>
-                                                                <th>Scholarship</th>
+                                                                <th>Scholarship / Free Studentship</th>
                                                                 <th>Paid</th>
                                                                 <th>Due</th>
                                                                 <th>Due Date</th>
@@ -1041,7 +1041,7 @@
                                                                 <tr>
                                                                     <td>{{ $loop->iteration }}</td>
                                                                     <td>৳{{ number_format($fee->amount, 2) }}</td>
-                                                                    <td>৳{{ number_format($fee->scholarship_discount, 2) }}</td>
+                                                                    <td>৳{{ number_format($fee->waiver_amount, 2) }}</td>
                                                                     <td class="text-success">৳{{ number_format($fee->paid_amount, 2) }}</td>
                                                                     <td class="text-danger">৳{{ number_format($fee->due_amount, 2) }}</td>
                                                                     <td>{{ optional($fee->due_date)->format('d M, Y') ?? 'N/A' }}</td>

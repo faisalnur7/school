@@ -30,7 +30,9 @@ class StudentPaymentLedgerService
         $fees = Fee::with(['feeSet'])
             ->where('student_id', $student->id)
             ->whereHas('feeSet', fn($q) => $q->where('academic_session_id', $sessionId))
-            ->where('is_active', 1)
+            // Switched-off fees are not charged, unless money was already taken for them:
+            // then the charge is needed for those payments to balance.
+            ->where(fn ($q) => $q->where('is_active', 1)->orWhere('paid_amount', '>', 0))
             ->orderBy('due_date')
             ->orderBy('created_at')
             ->orderBy('id')
@@ -58,8 +60,21 @@ class StudentPaymentLedgerService
         // ── 4. Build flat transaction list ────────────────────────────────────
         $transactions = collect();
 
+        // Scholarships and free studentships, as fee collection charges them.
+        $waivers = app(FeeWaiverService::class)->forFees($fees);
+
         foreach ($fees as $fee) {
-            $netAmount = (float) $fee->amount - (float) $fee->scholarship_discount;
+            $waiver = $waivers[$fee->id] ?? null;
+            $waived = round((float) ($waiver->scholarship ?? 0) + (float) ($waiver->free_studentship ?? 0), 2);
+            $netAmount = max(0, (float) $fee->amount - (float) $fee->scholarship_discount - $waived);
+            $description = $fee->feeSet?->name ?? 'Fee Invoice';
+            if ($waived > 0) {
+                $description .= ' (' . number_format((float) $fee->amount, 2) . ' less '
+                    . collect([
+                        ($waiver->scholarship ?? 0) > 0 ? 'scholarship ' . number_format($waiver->scholarship, 2) : null,
+                        ($waiver->free_studentship ?? 0) > 0 ? 'free studentship ' . number_format($waiver->free_studentship, 2) : null,
+                    ])->filter()->join(' and ') . ')';
+            }
             $transactions->push([
                 'sort_date'   => $fee->due_date?->format('Y-m-d') ?? '0000-00-00',
                 'date'        => $fee->due_date?->format('d M Y') ?? '—',
@@ -67,7 +82,7 @@ class StudentPaymentLedgerService
                 'month_label' => $fee->due_date?->format('M-Y') ?? '—',
                 'voucher'     => 'FEE-' . str_pad($fee->id, 5, '0', STR_PAD_LEFT),
                 'code'        => 'FEE',
-                'description' => $fee->feeSet?->name ?? 'Fee Invoice',
+                'description' => $description,
                 'dues'        => $netAmount,
                 'received'    => 0.0,
                 'type'        => 'fee_invoice',

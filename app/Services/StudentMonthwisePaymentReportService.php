@@ -31,29 +31,25 @@ class StudentMonthwisePaymentReportService
         $year = $this->sessionYear($session);
         $rows = collect();
 
-        foreach ($student->fees as $fee) {
-            $feeItems = $fee->feeSet?->items ?? collect();
-            $totalBase = (float) $feeItems->sum('amount');
-            if ($totalBase <= 0) {
-                continue;
-            }
+        // Scholarships and free studentships per fee and category, as fee collection charges them.
+        $waiverService = app(FeeWaiverService::class);
+        $waivers = $waiverService->forFees($student->fees);
 
-            $netFeeAmount = max(0, (float) $fee->amount - (float) $fee->scholarship_discount);
+        foreach ($student->fees as $fee) {
             $feePaidAmount = (float) ($fee->paymentItems->sum('amount') ?: $fee->paid_amount);
             $month = $this->monthFor($fee->due_date ?: $fee->created_at, $year);
             if (!$month) {
                 continue;
             }
 
-            foreach ($feeItems as $feeItem) {
-                $category = $feeItem->category;
+            foreach ($waiverService->lines($fee, $waivers[$fee->id] ?? null) as $line) {
+                $category = $line['item']->category;
                 if (!$category) {
                     continue;
                 }
 
-                $share = (float) $feeItem->amount / $totalBase;
-                $amount = round($netFeeAmount * $share, 2);
-                $paid = round($feePaidAmount * $share, 2);
+                $amount = round($line['net'], 2);
+                $paid = round($feePaidAmount * $line['paid_share'], 2);
 
                 if ($amount == 0.0 && $paid == 0.0) {
                     continue;
