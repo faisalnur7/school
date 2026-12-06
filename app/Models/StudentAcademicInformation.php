@@ -22,6 +22,11 @@ class StudentAcademicInformation extends Model
         'previous_academic_information_id',
         'checkout_date',
         'notes',
+        'is_repeater',
+        'is_stipend_holder',
+        'stipend_programme_id',
+        'result_gpa',
+        'result_status',
     ];
 
     protected $casts = [
@@ -32,6 +37,10 @@ class StudentAcademicInformation extends Model
         'group_id'            => 'integer',
         'is_current'          => 'boolean',
         'checkout_date'       => 'date',
+        'is_repeater'         => 'boolean',
+        'is_stipend_holder'   => 'boolean',
+        'stipend_programme_id' => 'integer',
+        'result_gpa'          => 'decimal:2',
     ];
 
     const ACADEMIC_STATUSES = ['active', 'graduated', 'withdrawn', 'transferred', 'expelled', 'dropout'];
@@ -39,7 +48,38 @@ class StudentAcademicInformation extends Model
     const CHECKOUT_STATUSES = ['transferred', 'graduated', 'withdrawn', 'expelled', 'dropout'];
     /** Students who left without finishing; graduates are not counted as leavers. */
     const LEFT_STATUSES = ['transferred', 'withdrawn', 'expelled', 'dropout'];
-    const PROMOTION_STATUSES = ['promoted', 'retained', 'new_admission'];
+    /** transfer_in: joined from another school with a transfer certificate. */
+    const PROMOTION_STATUSES = ['promoted', 'retained', 'new_admission', 'transfer_in'];
+    const PROMOTION_STATUS_LABELS = [
+        'promoted' => 'Promoted',
+        'retained' => 'Retained',
+        'new_admission' => 'New admission',
+        'transfer_in' => 'Transferred in',
+    ];
+    /** How a student joins when added directly (not by promotion). */
+    const JOINING_STATUSES = ['new_admission', 'transfer_in'];
+    const RESULT_STATUSES = ['passed', 'failed', 'absent'];
+
+    /**
+     * Whether a new enrolment should start ticked as a repeater: the student was retained,
+     * or their previous enrolment (the linked one, else the one in the session before) was in the same class.
+     */
+    public static function suggestRepeater(int $studentId, int $sessionId, int $classId, ?int $previousId = null, ?string $promotionStatus = null): bool
+    {
+        if ($promotionStatus === 'retained') {
+            return true;
+        }
+
+        $previous = $previousId ? static::find($previousId) : null;
+        if (! $previous) {
+            $previousSession = AcademicSession::find($sessionId)?->previous();
+            $previous = $previousSession
+                ? static::where('student_id', $studentId)->where('academic_session_id', $previousSession->id)->latest('id')->first()
+                : null;
+        }
+
+        return $previous !== null && (int) $previous->school_class_id === $classId;
+    }
 
     /* =========================
      | Relationships
@@ -48,6 +88,11 @@ class StudentAcademicInformation extends Model
     public function student()
     {
         return $this->belongsTo(Student::class);
+    }
+
+    public function stipendProgramme()
+    {
+        return $this->belongsTo(StipendProgramme::class);
     }
 
     public function academicSession()

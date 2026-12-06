@@ -132,9 +132,10 @@
         function toggleYesDetails() {
             $('#ethnicGroupField').prop('hidden', $('#isEthnicMinority').val() !== '1');
             $('#disabilityTypesField').prop('hidden', $('#disableSelect').val() !== '1');
+            $('#stipendProgrammeField').prop('hidden', $('#isStipendHolder').val() !== '1');
         }
 
-        $('#isEthnicMinority, #disableSelect').on('change', toggleYesDetails);
+        $('#isEthnicMinority, #disableSelect, #isStipendHolder').on('change', toggleYesDetails);
         toggleYesDetails();
 
         // ============= SAME ADDRESS (edit form) =============

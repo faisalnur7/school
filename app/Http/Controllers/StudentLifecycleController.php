@@ -879,6 +879,7 @@ class StudentLifecycleController extends Controller
                         'promotion_status' => $promotionStatus,
                         'is_current' => true,
                         'previous_academic_information_id' => $source->id,
+                        'is_repeater' => StudentAcademicInformation::suggestRepeater($source->student_id, (int) $validated['target_session_id'], (int) $validated['target_class_id'], $source->id, $promotionStatus),
                     ]);
 
                     $newAcademicInfo->loadMissing('student');

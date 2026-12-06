@@ -948,6 +948,22 @@
                                         <span class="student-profile-info-label">Group</span>
                                         <div class="student-profile-info-value">{{ $currentAcademicInfo->group->name_en ?? 'N/A' }}</div>
                                     </div>
+                                    <div class="student-profile-info-item">
+                                        <span class="student-profile-info-label">{{ __('Joined as') }}</span>
+                                        <div class="student-profile-info-value">{{ __(\App\Models\StudentAcademicInformation::PROMOTION_STATUS_LABELS[$currentAcademicInfo->promotion_status] ?? '—') }}</div>
+                                    </div>
+                                    <div class="student-profile-info-item">
+                                        <span class="student-profile-info-label">{{ __('Repeater') }}</span>
+                                        <div class="student-profile-info-value">{{ $currentAcademicInfo->is_repeater ? __('Yes') : __('No') }}</div>
+                                    </div>
+                                    <div class="student-profile-info-item">
+                                        <span class="student-profile-info-label">{{ __('Stipend holder') }}</span>
+                                        <div class="student-profile-info-value">{{ $currentAcademicInfo->is_stipend_holder ? __('Yes') . ($currentAcademicInfo->stipendProgramme ? ' · ' . $currentAcademicInfo->stipendProgramme->label() : '') : __('No') }}</div>
+                                    </div>
+                                    <div class="student-profile-info-item">
+                                        <span class="student-profile-info-label">{{ __('Year-end result') }}</span>
+                                        <div class="student-profile-info-value">{{ $currentAcademicInfo->result_status ? __(ucfirst($currentAcademicInfo->result_status)) : '—' }}{{ $currentAcademicInfo->result_gpa !== null ? ' · GPA ' . number_format((float) $currentAcademicInfo->result_gpa, 2) : '' }}</div>
+                                    </div>
                                 </div>
                             @endif
 

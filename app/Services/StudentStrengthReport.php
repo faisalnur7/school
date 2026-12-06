@@ -36,7 +36,7 @@ class StudentStrengthReport
         $prev = $previous ? $this->countEnrolments($previous, $asOf) : collect();
         $prevLeft = $previous ? $this->leaversByClass($previous, $asOf) : ['dropout' => collect(), 'other' => collect()];
         $seat = $this->countEnrolments($session, $asOf, ['promoted', 'retained']);
-        $fresh = $this->countEnrolments($session, $asOf, ['new_admission']);
+        $fresh = $this->countEnrolments($session, $asOf, StudentAcademicInformation::JOINING_STATUSES);
         $forms = $this->formsSold($session, $asOf);
         $left = $this->leaversByClass($session, $asOf);
 
@@ -89,9 +89,7 @@ class StudentStrengthReport
     /** The session whose year is one before this one ("2026" before "2027"), if it exists. */
     public function previousSession(AcademicSession $session): ?AcademicSession
     {
-        $year = $session->year() - 1;
-
-        return AcademicSession::whereKeyNot($session->id)->get()->first(fn (AcademicSession $s) => $s->year() === $year);
+        return $session->previous();
     }
 
     private function countEnrolments(AcademicSession $session, CarbonInterface $asOf, ?array $promotionStatuses = null): Collection
