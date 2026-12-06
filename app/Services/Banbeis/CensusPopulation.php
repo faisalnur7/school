@@ -77,7 +77,6 @@ class CensusPopulation
                 'section.shift',
                 'section.version',
                 'group',
-                'stipendProgramme',
             ])
             ->orderBy('id')
             ->get();

@@ -10,7 +10,6 @@ use App\Models\Group;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Shift;
-use App\Models\StipendProgramme;
 use App\Models\Student;
 use App\Services\Banbeis\Reports\ReportRegistry;
 use App\Support\Banbeis\Age;
@@ -52,7 +51,6 @@ class BanbeisReportsTest extends TestCase
         $visual = DisabilityType::create(['name' => 'Visual', 'bn_name' => 'দৃষ্টি', 'sort_order' => 1, 'status' => 'active']);
         $hearing = DisabilityType::create(['name' => 'Hearing', 'bn_name' => 'শ্রবণ', 'sort_order' => 2, 'status' => 'active']);
         DisabilityType::create(['name' => 'Multiple', 'bn_name' => 'বহুমাত্রিক', 'sort_order' => 8, 'status' => 'active']);
-        $pesp = StipendProgramme::create(['name' => 'PESP', 'bn_name' => 'পিইএসপি', 'sort_order' => 1, 'status' => 'active']);
 
         $girl = ['gender' => Student::FEMALE];
         // Six: three boys, three girls.
@@ -61,9 +59,9 @@ class BanbeisReportsTest extends TestCase
         $this->enrolStudent($this->s2026, $this->six, $girl + ['religion' => null, 'date_of_birth' => null, 'is_ethnic_minority' => true, 'ethnic_group_id' => $chakma->id], ['section_id' => $sixB->id]);
         $multi = $this->enrolStudent($this->s2026, $this->six, ['religion' => Student::BUDDHIST, 'is_ethnic_minority' => true, 'disable' => true]);
         $multi->student->disabilityTypes()->attach([$visual->id, $hearing->id]);
-        $oneType = $this->enrolStudent($this->s2026, $this->six, $girl + ['religion' => Student::CHRISTIAN, 'disable' => true], ['section_id' => $sixA->id, 'is_stipend_holder' => true, 'stipend_programme_id' => $pesp->id]);
+        $oneType = $this->enrolStudent($this->s2026, $this->six, $girl + ['religion' => Student::CHRISTIAN, 'disable' => true], ['section_id' => $sixA->id]);
         $oneType->student->disabilityTypes()->attach($visual->id);
-        $this->enrolStudent($this->s2026, $this->six, ['religion' => Student::OTHERS, 'disable' => true], ['section_id' => $sixA->id, 'is_stipend_holder' => true]);
+        $this->enrolStudent($this->s2026, $this->six, ['religion' => Student::OTHERS, 'disable' => true], ['section_id' => $sixA->id]);
         // Nine: one boy, two girls (one without a group, one in an inactive ethnic group).
         $this->enrolStudent($this->s2026, $this->nine, ['date_of_birth' => '2011-05-05'], ['section_id' => $nineA->id, 'group_id' => $this->science->id]);
         $this->enrolStudent($this->s2026, $this->nine, $girl + ['date_of_birth' => '2011-05-05', 'is_ethnic_minority' => true, 'ethnic_group_id' => $marma->id], ['section_id' => $nineA->id]);
@@ -253,7 +251,7 @@ class BanbeisReportsTest extends TestCase
     public function test_every_report_builds_for_a_session_with_no_one_in_its_subset(): void
     {
         $empty = $this->makeSession('2030');
-        $this->enrolStudent($empty, $this->six); // one plain student: no disability, repeat, stipend or exam
+        $this->enrolStudent($empty, $this->six); // one plain student: no disability or repeat
 
         foreach (ReportRegistry::all() as $number => $report) {
             $expected = in_array($number, [1, 2, 4, 5, 6], true) ? 1 : 0;

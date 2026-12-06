@@ -50,7 +50,6 @@ class StudentEditEnrolmentTest extends TestCase
             'student_id' => $this->student->id, 'academic_session_id' => $this->lastYear->id,
             'school_class_id' => $this->six->id, 'section_id' => $this->sixA->id, 'roll' => '4',
             'academic_status' => 'promoted', 'promotion_status' => 'new_admission', 'is_current' => false,
-            'is_stipend_holder' => false, 'result_status' => 'passed',
         ]);
         $this->current = StudentAcademicInformation::create([
             'student_id' => $this->student->id, 'academic_session_id' => $this->thisYear->id,
@@ -71,7 +70,6 @@ class StudentEditEnrolmentTest extends TestCase
             'school_class_id' => $this->seven->id,
             'section_id' => $this->sevenB->id,
             'roll' => '12',
-            'is_stipend_holder' => 0,
         ], $overrides);
     }
 
@@ -92,7 +90,6 @@ class StudentEditEnrolmentTest extends TestCase
         $this->assertSame($this->six->id, (int) $old->school_class_id);
         $this->assertSame($this->sixA->id, (int) $old->section_id);
         $this->assertSame('4', (string) $old->roll);
-        $this->assertSame('passed', $old->result_status);
 
         $current = $this->current->fresh();
         $this->assertSame($this->sevenB->id, (int) $current->section_id);

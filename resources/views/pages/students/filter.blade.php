@@ -166,15 +166,6 @@
                         <option value="0" @selected(request('is_repeater') === '0')>{{ __('No') }}</option>
                     </select>
                 </div>
-
-                <div class="students-filter-group">
-                    <label for="students-is_stipend_holder-filter">{{ __('Stipend holder') }}</label>
-                    <select name="is_stipend_holder" id="students-is_stipend_holder-filter" class="form-control students-filter-select">
-                        <option value="">{{ __('Any') }}</option>
-                        <option value="1" @selected(request('is_stipend_holder') === '1')>{{ __('Yes') }}</option>
-                        <option value="0" @selected(request('is_stipend_holder') === '0')>{{ __('No') }}</option>
-                    </select>
-                </div>
             </div>
 
         </div>
