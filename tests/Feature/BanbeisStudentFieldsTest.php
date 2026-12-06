@@ -167,6 +167,7 @@ class BanbeisStudentFieldsTest extends TestCase
         $html = $this->actingAs($this->admin)->get(route('students.create'))->assertOk()->getContent();
 
         $this->assertLessThan(strpos($html, 'name="academic_session_id"'), strpos($html, 'name="admission_date"'));
+        $this->assertStringContainsString('ds-form-grid--one-row', $html, 'Class placement sits on one row on desktop');
         $this->assertStringContainsString('name="admission_date" value="' . now()->toDateString() . '"', $html);
 
         // Editing shows the saved date, and a student without one is not given today's date.

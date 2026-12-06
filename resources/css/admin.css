@@ -3506,6 +3506,15 @@ html[data-theme='dark'] .ds-step__dot { background: var(--c-surface-muted); colo
 /* Only fields take a cell. Browser extensions (password managers, autofill) can insert their own element into the
    row when a field is clicked, which would push the next field along and leave a gap; take those out of the flow. */
 .ds-form-grid > :not(.ds-field) { position: absolute !important; }
+/* A short set of fields (the student form's class placement) on one row when the section is wide enough for
+   each to stay readable (about 130px); a narrower section, such as beside the photo column, wraps as usual. */
+.ds-section:has(> .ds-form-grid--one-row) { container-type: inline-size; }
+@container (min-width: 700px) and (max-width: 979.98px) {
+    .ds-form-grid--one-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (min-width: 980px) {
+    .ds-form-grid--one-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
 /* layouts' global form rule gives some input types 40px and a white background but skips tel/url/search; keep every field in a form section the same. */
 .ds-section .ds-input:not(textarea) { min-height: 40px; height: 40px; }
 .ds-section .ds-input { background: var(--c-surface); border-color: var(--c-border); color: var(--c-text); }

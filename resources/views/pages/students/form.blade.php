@@ -101,7 +101,7 @@
                     <h2 class="ds-section__title">{{ __('Class placement') }}</h2>
                     @unless($isEdit)<span class="ds-section__note">{{ __('Student ID and roll are filled in automatically') }}</span>@endunless
                 </div>
-                <div class="ds-form-grid ds-form-grid--pairs">
+                <div class="ds-form-grid ds-form-grid--pairs ds-form-grid--one-row">
                     {{-- A new student starts as admitted today; editing keeps the saved date, even an empty one. --}}
                     @include('pages.students._field', ['name' => 'admission_date', 'label' => __('Admission date'), 'type' => 'date', 'value' => $isEdit ? $student?->admission_date?->format('Y-m-d') : now()->toDateString()])
                     @include('pages.students._field', ['name' => 'academic_session_id', 'id' => 'academicSessionSelect', 'label' => __('Academic session'), 'options' => $names($academicSessions), 'empty' => __('Select session'), 'value' => $academic?->academic_session_id, 'required' => true])
