@@ -85,7 +85,11 @@
             ['Blood Group',     $student->blood_group_text],
             ['Religion',        $student->religion_text],
             ['Birth Cert No',   $student->birth_certificate_number ?? '—'],
-            ['Disability',      $student->disable ? 'Yes' : 'No'],
+            ['Disability',      $student->disable ? 'Yes' . ($student->disabilityTypes->isNotEmpty() ? ' (' . $student->disabilityTypes->pluck('name')->implode(', ') . ')' : '') : 'No'],
+            ['Nationality',     $student->nationality ?: '—'],
+            ['Ethnic Minority', $student->is_ethnic_minority ? 'Yes' . ($student->ethnicGroup ? ' (' . $student->ethnicGroup->name . ')' : '') : 'No'],
+            ['Admission No',    $student->admission_no ?: '—'],
+            ['Admission Date',  optional($student->admission_date)->format('d M Y') ?? '—'],
         ] as [$lbl, $val])
         <div class="row-item"><span class="lbl">{{ $lbl }}</span><span class="val">{{ $val }}</span></div>
         @endforeach
@@ -97,8 +101,14 @@
             ['Session',   $ai?->academicSession?->name_en ?? '—'],
             ['Class',     $ai?->schoolClass?->name_en ?? '—'],
             ['Section',   $ai?->section?->name_en ?? '—'],
+            ['Shift',     $ai?->section?->shift?->name ?? '—'],
+            ['Version',   $ai?->section?->version?->name ?? '—'],
             ['Group',     $ai?->group?->name_en ?? '—'],
             ['Roll',      $ai?->roll ?? '—'],
+            ['Joined As', $ai ? (\App\Models\StudentAcademicInformation::PROMOTION_STATUS_LABELS[$ai->promotion_status] ?? '—') : '—'],
+            ['Repeater',  $ai?->is_repeater ? 'Yes' : 'No'],
+            ['Stipend',   $ai?->is_stipend_holder ? 'Yes' . ($ai->stipendProgramme ? ' (' . $ai->stipendProgramme->name . ')' : '') : 'No'],
+            ['Result',    $ai?->result_status ? ucfirst($ai->result_status) . ($ai->result_gpa !== null ? ' · GPA ' . number_format((float) $ai->result_gpa, 2) : '') : '—'],
         ] as [$lbl, $val])
         <div class="row-item"><span class="lbl">{{ $lbl }}</span><span class="val">{{ $val }}</span></div>
         @endforeach
@@ -130,9 +140,10 @@
             ['Guardian Profession', $student->guardianProfession?->name ?? '—'],
             ['Guardian Phone',      $student->guardian_phone ?? '—'],
             ['Guardian Email',      $student->guardian_email ?? '—'],
-            ['Present Address',     $student->present_address ?? '—'],
-            ['Permanent Address',   $student->permanent_address ?? '—'],
-            ['Annual Income',       $student->annual_income ?? '—'],
+            ['Present Address',     collect([$student->present_address, $student->present_village, $student->present_union_ward])->filter()->implode(', ') ?: '—'],
+            ['Permanent Address',   collect([$student->permanent_address, $student->permanent_village, $student->permanent_union_ward])->filter()->implode(', ') ?: '—'],
+            ['Monthly Income',      $student->monthlyIncomeRange?->name ? 'Tk ' . $student->monthlyIncomeRange->name : '—'],
+            ...(filled($student->annual_income) ? [['Annual Income (old)', $student->annual_income]] : []),
         ] as [$lbl, $val])
         <div class="row-item"><span class="lbl">{{ $lbl }}</span><span class="val">{{ $val }}</span></div>
         @endforeach

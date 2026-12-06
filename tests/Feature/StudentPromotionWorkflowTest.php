@@ -304,6 +304,38 @@ class StudentPromotionWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_retained_student_is_marked_as_repeater_and_promoted_student_is_not(): void
+    {
+        $scenario = $this->buildScenario([
+            ['name' => 'Alpha Student', 'cid' => 'CID-001', 'totals' => [80, 80]],
+            ['name' => 'Beta Student', 'cid' => 'CID-002', 'totals' => [20, 20]],
+        ]);
+        $row = fn (int $index) => [
+            'selected' => 1,
+            'source_academic_information_id' => $scenario['students'][$index]['academic_info']->id,
+            'student_id' => $scenario['students'][$index]['student']->id,
+            'target_section_id' => $scenario['section']->id,
+            'target_group_id' => null,
+            'target_roll' => $index + 1,
+        ];
+        $targetRecord = fn (int $index) => StudentAcademicInformation::query()
+            ->where('student_id', $scenario['students'][$index]['student']->id)
+            ->where('academic_session_id', $scenario['targetSession']->id)
+            ->firstOrFail();
+
+        $this->withoutMiddleware()->actingAs($scenario['user'])
+            ->post(route('students.promote.store'), $this->promotionPostPayload($scenario, [$row(0)], ['promotion_mode' => 'custom']))
+            ->assertRedirect();
+        $this->withoutMiddleware()->actingAs($scenario['user'])
+            ->post(route('students.promote.store'), $this->promotionPostPayload($scenario, [$row(1)], ['promotion_mode' => 'custom', 'target_class_id' => $scenario['sourceClass']->id]))
+            ->assertRedirect();
+
+        $this->assertSame('promoted', $targetRecord(0)->promotion_status);
+        $this->assertFalse($targetRecord(0)->is_repeater);
+        $this->assertSame('retained', $targetRecord(1)->promotion_status);
+        $this->assertTrue($targetRecord(1)->is_repeater);
+    }
+
     public function test_merit_mode_assigns_sequential_target_rolls(): void
     {
         $scenario = $this->buildScenario([

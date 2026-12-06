@@ -24,6 +24,18 @@ class Student extends Model
         'blood_group',
         'disable',
 
+        // ================= BANBEIS =================
+        'admission_no',
+        'admission_date',
+        'nationality',
+        'is_ethnic_minority',
+        'ethnic_group_id',
+        'monthly_income_range_id',
+        'present_union_ward',
+        'present_village',
+        'permanent_union_ward',
+        'permanent_village',
+
         // ================= FATHER =================
         'father_name',
         'father_nid_number',
@@ -84,6 +96,8 @@ class Student extends Model
         'religion' => 'integer',
         'blood_group' => 'integer',
         'disable' => 'boolean',
+        'admission_date' => 'date',
+        'is_ethnic_minority' => 'boolean',
     ];
 
     const A_POSITIVE = 1;
@@ -131,13 +145,38 @@ class Student extends Model
     const HINDU = 2;
     const CHRISTIAN = 3;
     const BUDDHIST = 4;
+    const OTHERS = 5;
 
     const RELIGIONS = [
         self::ISLAM => 'Islam',
         self::HINDU => 'Hindu',
         self::CHRISTIAN => 'Christian',
         self::BUDDHIST => 'Buddhist',
+        self::OTHERS => 'Others',
     ];
+
+    /**
+     * Rules for the birth registration number, already passed through BanglaDigits::toAscii:
+     * optional, 17 digits and not used by another student. A number a student already had
+     * before this rule existed is left alone while it is not changed (students:check-birth-reg lists those).
+     */
+    public static function birthRegistrationRules(?self $student = null, ?string $submitted = null): array
+    {
+        // Compared after the same clean-up, so a stored "1234-56" or Bangla digits still count as unchanged.
+        if ($student && $submitted !== null && $submitted === \App\Support\BanglaDigits::toAscii($student->getOriginal('birth_certificate_number'))) {
+            return ['nullable', 'string', 'max:255'];
+        }
+
+        return ['nullable', 'digits:17', \Illuminate\Validation\Rule::unique('students', 'birth_certificate_number')->ignore($student?->id)];
+    }
+
+    public static function birthRegistrationMessages(): array
+    {
+        return [
+            'birth_certificate_number.digits' => __('Birth registration number must be 17 digits'),
+            'birth_certificate_number.unique' => __('This birth registration number is already used by another student'),
+        ];
+    }
 
     public static function religionTokenFromId(?int $religion): string
     {
@@ -146,6 +185,7 @@ class Student extends Model
             self::HINDU => 'hindu',
             self::CHRISTIAN => 'christian',
             self::BUDDHIST => 'buddhist',
+            self::OTHERS => 'other',
             default => 'other',
         };
     }
@@ -159,6 +199,7 @@ class Student extends Model
             'hindu', 'hinduism' => self::HINDU,
             'christian', 'christianity' => self::CHRISTIAN,
             'buddhist', 'buddhism' => self::BUDDHIST,
+            'other', 'others' => self::OTHERS,
             default => null,
         };
     }
@@ -256,6 +297,21 @@ class Student extends Model
     public function postOffice()
     {
         return $this->belongsTo(PostOffice::class);
+    }
+
+    public function ethnicGroup()
+    {
+        return $this->belongsTo(EthnicGroup::class);
+    }
+
+    public function monthlyIncomeRange()
+    {
+        return $this->belongsTo(IncomeRange::class, 'monthly_income_range_id');
+    }
+
+    public function disabilityTypes()
+    {
+        return $this->belongsToMany(DisabilityType::class, 'student_disability_type')->withTimestamps();
     }
 
     public function academicInformations()

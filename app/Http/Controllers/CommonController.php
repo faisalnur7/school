@@ -19,7 +19,8 @@ class CommonController extends Controller
     public function load_section_groups(Request $request)
     {
         return [
-            'sections' => Section::where('school_class_id', $request->school_class_id)->get(),
+            // shift / version are included so the student form can show them beside the section.
+            'sections' => Section::with('shift', 'version')->where('school_class_id', $request->school_class_id)->get(),
         ];
     }
 

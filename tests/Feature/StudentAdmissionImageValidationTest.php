@@ -43,7 +43,7 @@ class StudentAdmissionImageValidationTest extends TestCase
             'section_id' => $section->id,
             'group_id' => null,
             'roll' => null,
-            'gender' => null,
+            'gender' => 1,
             'religion' => null,
             'blood_group' => null,
             'disable' => 0,

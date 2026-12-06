@@ -54,6 +54,8 @@
                                 <label for="sections-create-name-bn">Name (Bangla)</label>
                                 <input id="sections-create-name-bn" type="text" name="name_bn" class="form-control" required>
                             </div>
+
+                            @include('pages.sections._shift_version', ['section' => null])
             </div>
 
             <div class="card-footer bg-light border-top py-2 px-3">

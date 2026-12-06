@@ -44,6 +44,21 @@
             'permanent_address' => ['permanent_address', __('Permanent address')],
         ]],
     ] : [];
+    // BANBEIS lists: active items, plus whatever this student already has (it may have been deactivated since).
+    $ethnicGroupOptions = \App\Models\EthnicGroup::forDropdown($student?->ethnic_group_id)->mapWithKeys(fn ($item) => [$item->id => $item->label()]);
+    $incomeRangeOptions = \App\Models\IncomeRange::forDropdown($student?->monthly_income_range_id)->mapWithKeys(fn ($item) => [$item->id => $item->label()]);
+    $savedDisabilityTypeIds = $student ? $student->disabilityTypes->pluck('id')->all() : [];
+    $disabilityTypeOptions = \App\Models\DisabilityType::forDropdown($savedDisabilityTypeIds);
+    $checkedDisabilityTypeIds = array_map('intval', (array) old('disability_type_ids', $savedDisabilityTypeIds));
+    $isDisabled = (int) old('disable', (int) ($student?->disable ?? 0)) === 1;
+    $isEthnicMinority = (int) old('is_ethnic_minority', (int) ($student?->is_ethnic_minority ?? 0)) === 1;
+    $stipendProgrammeOptions = \App\Models\StipendProgramme::forDropdown($academic?->stipend_programme_id)->mapWithKeys(fn ($item) => [$item->id => $item->label()]);
+    $isStipendHolder = (int) old('is_stipend_holder', (int) ($academic?->is_stipend_holder ?? 0)) === 1;
+    $isRepeater = (bool) old('is_repeater', $academic?->is_repeater ?? false);
+    // Shift and version come from the section; each option carries them so the form can show them.
+    $sections->loadMissing('shift', 'version');
+    $sectionOptionAttrs = $sections->mapWithKeys(fn ($section) => [$section->id => ['data-shift' => $section->shift?->label() ?? '', 'data-version' => $section->version?->label() ?? '']])->all();
+    $selectedSection = $sections->firstWhere('id', (int) old('section_id', $academic?->section_id));
     // The scans are served by a route that needs one of these permissions.
     $canViewDocuments = (bool) auth()->user()?->hasAnyPermission(['view_students', 'view_card_add_student']);
 @endphp
@@ -92,11 +107,33 @@
                 <div class="ds-form-grid ds-form-grid--pairs">
                     @include('pages.students._field', ['name' => 'academic_session_id', 'id' => 'academicSessionSelect', 'label' => __('Academic session'), 'options' => $names($academicSessions), 'empty' => __('Select session'), 'value' => $academic?->academic_session_id, 'required' => true])
                     @include('pages.students._field', ['name' => 'school_class_id', 'id' => 'classSelect', 'label' => __('Class'), 'options' => $names($classes), 'empty' => __('Select class'), 'value' => $academic?->school_class_id, 'required' => true])
-                    @include('pages.students._field', ['name' => 'section_id', 'id' => 'sectionSelect', 'label' => __('Section'), 'options' => $names($sections), 'empty' => __('Select section'), 'value' => $academic?->section_id, 'required' => true])
+                    @include('pages.students._field', ['name' => 'section_id', 'id' => 'sectionSelect', 'label' => __('Section'), 'options' => $names($sections), 'optionAttrs' => $sectionOptionAttrs, 'empty' => __('Select section'), 'value' => $academic?->section_id, 'required' => true, 'hint' => __('Shift · version') . ': ' . ($selectedSection?->shiftVersionLabel() ?? '—')])
                     @include('pages.students._field', ['name' => 'group_id', 'id' => 'groupSelect', 'label' => __('Group'), 'options' => $names($groups), 'empty' => __('No group'), 'value' => $academic?->group_id])
                     @include('pages.students._field', ['name' => 'roll', 'label' => __('Roll number'), 'value' => $academic?->roll, 'attrs' => ['readonly' => $isEdit ? null : 'readonly']])
                     @include('pages.students._field', ['name' => 'student_cid', 'label' => __('Student ID'), 'value' => $student?->student_cid ?? ($nextStudentCid ?? ''), 'attrs' => ['readonly' => $isEdit ? null : 'readonly']])
                 </div>
+            </section>
+
+            <section class="ds-section">
+                <div class="ds-section__head">
+                    <h2 class="ds-section__title">{{ __("This year's record") }}</h2>
+                    <span class="ds-section__note">{{ __('For the selected session') }}</span>
+                </div>
+                <div class="ds-form-grid ds-form-grid--pairs">
+                    @unless($isEdit)
+                        @include('pages.students._field', ['name' => 'promotion_status', 'label' => __('Joined as'), 'options' => collect(\App\Models\StudentAcademicInformation::JOINING_STATUSES)->mapWithKeys(fn ($status) => [$status => __(\App\Models\StudentAcademicInformation::PROMOTION_STATUS_LABELS[$status])]), 'value' => 'new_admission'])
+                    @endunless
+                    @include('pages.students._field', ['name' => 'is_stipend_holder', 'id' => 'isStipendHolder', 'label' => __('Stipend holder'), 'options' => [0 => __('No'), 1 => __('Yes')], 'value' => (int) ($academic?->is_stipend_holder ?? 0)])
+                    <div id="stipendProgrammeField" class="ds-field" @unless($isStipendHolder) hidden @endunless>
+                        @include('pages.students._field', ['name' => 'stipend_programme_id', 'label' => __('Stipend programme'), 'options' => $stipendProgrammeOptions, 'empty' => __('Select programme'), 'value' => $academic?->stipend_programme_id, 'required' => true, 'disabled' => ! $isStipendHolder])
+                    </div>
+                    @include('pages.students._field', ['name' => 'result_gpa', 'label' => __('Year-end GPA'), 'type' => 'number', 'value' => $academic?->result_gpa, 'attrs' => ['step' => '0.01', 'min' => '0', 'max' => '5', 'inputmode' => 'decimal']])
+                    @include('pages.students._field', ['name' => 'result_status', 'label' => __('Year-end result'), 'options' => collect(\App\Models\StudentAcademicInformation::RESULT_STATUSES)->mapWithKeys(fn ($status) => [$status => __(ucfirst($status))]), 'empty' => __('Not yet'), 'value' => $academic?->result_status])
+                </div>
+                <input type="hidden" name="is_repeater" value="0">
+                <label class="ds-check-row" for="isRepeater">
+                    <input type="checkbox" id="isRepeater" name="is_repeater" value="1" @checked($isRepeater)>{{ __('Repeating this class (same class as last year)') }}
+                </label>
             </section>
 
             <section class="ds-section">
@@ -105,11 +142,38 @@
                     @include('pages.students._field', ['name' => 'full_name_en', 'label' => __('Full name (English)'), 'value' => $student?->full_name_en, 'required' => true, 'class' => 'ds-phone-full'])
                     @include('pages.students._field', ['name' => 'full_name_bn', 'label' => __('Full name (Bangla)'), 'value' => $student?->full_name_bn, 'class' => 'ds-phone-full'])
                     @include('pages.students._field', ['name' => 'date_of_birth', 'label' => __('Date of birth'), 'type' => 'date', 'value' => $student?->date_of_birth?->format('Y-m-d')])
-                    @include('pages.students._field', ['name' => 'birth_certificate_number', 'label' => __('Birth certificate number'), 'value' => $student?->birth_certificate_number, 'attrs' => ['inputmode' => 'numeric'], 'class' => 'ds-phone-full'])
+                    @include('pages.students._field', ['name' => 'birth_certificate_number', 'label' => __('Birth certificate number'), 'value' => $student?->birth_certificate_number, 'attrs' => ['inputmode' => 'numeric'], 'hint' => __('17 digits. Bangla digits are fine.'), 'class' => 'ds-phone-full'])
                     @include('pages.students._field', ['name' => 'gender', 'label' => __('Gender'), 'options' => \App\Models\Student::GENDERS, 'empty' => __('Select gender'), 'value' => $student?->gender, 'required' => true])
                     @include('pages.students._field', ['name' => 'religion', 'label' => __('Religion'), 'options' => \App\Models\Student::RELIGIONS, 'empty' => __('Select religion'), 'value' => $student?->religion, 'required' => true])
                     @include('pages.students._field', ['name' => 'blood_group', 'label' => __('Blood group'), 'options' => \App\Models\Student::BLOOD_GROUPS, 'empty' => __('Not known'), 'value' => $student?->blood_group])
-                    @include('pages.students._field', ['name' => 'disable', 'label' => __('Disability'), 'options' => [0 => __('No'), 1 => __('Yes')], 'value' => (int) ($student?->disable ?? 0)])
+                    @include('pages.students._field', ['name' => 'nationality', 'label' => __('Nationality'), 'value' => $student?->nationality ?? 'Bangladeshi'])
+                    @include('pages.students._field', ['name' => 'is_ethnic_minority', 'id' => 'isEthnicMinority', 'label' => __('Ethnic minority'), 'options' => [0 => __('No'), 1 => __('Yes')], 'value' => (int) ($student?->is_ethnic_minority ?? 0)])
+                    <div id="ethnicGroupField" class="ds-field" @unless($isEthnicMinority) hidden @endunless>
+                        @include('pages.students._field', ['name' => 'ethnic_group_id', 'label' => __('Ethnic group'), 'options' => $ethnicGroupOptions, 'empty' => __('Select ethnic group'), 'value' => $student?->ethnic_group_id, 'required' => true, 'disabled' => ! $isEthnicMinority])
+                    </div>
+                    @include('pages.students._field', ['name' => 'disable', 'id' => 'disableSelect', 'label' => __('Disability'), 'options' => [0 => __('No'), 1 => __('Yes')], 'value' => (int) ($student?->disable ?? 0)])
+                </div>
+                <fieldset id="disabilityTypesField" class="ds-field {{ $errors->has('disability_type_ids') ? 'has-error' : '' }}" data-field="disability_type_ids" style="margin-top: var(--sp-3);" @unless($isDisabled) hidden @endunless>
+                    <legend class="ds-field__label">{{ __('Type of disability') }} <b>*</b></legend>
+                    <div style="display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4);">
+                        @foreach($disabilityTypeOptions as $disabilityType)
+                            <label class="ds-check-row" style="margin: 0;">
+                                <input type="checkbox" name="disability_type_ids[]" value="{{ $disabilityType->id }}" @checked(in_array($disabilityType->id, $checkedDisabilityTypeIds, true))>{{ $disabilityType->label() }}
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('disability_type_ids')<p class="ds-field__error">{{ $message }}</p>@enderror
+                </fieldset>
+            </section>
+
+            <section class="ds-section">
+                <div class="ds-section__head">
+                    <h2 class="ds-section__title">{{ __('Admission record') }}</h2>
+                    <span class="ds-section__note">{{ __('Optional') }}</span>
+                </div>
+                <div class="ds-form-grid ds-form-grid--pairs">
+                    @include('pages.students._field', ['name' => 'admission_no', 'label' => __('Admission number'), 'value' => $student?->admission_no])
+                    @include('pages.students._field', ['name' => 'admission_date', 'label' => __('Admission date'), 'type' => 'date', 'value' => $student?->admission_date?->format('Y-m-d')])
                 </div>
             </section>
 
@@ -130,7 +194,13 @@
                     @endforeach
                 </div>
                 <div class="ds-form-grid ds-form-grid--pairs" style="margin-top: var(--sp-3);">
-                    @include('pages.students._field', ['name' => 'annual_income', 'label' => __('Family annual income'), 'value' => $student?->annual_income])
+                    @include('pages.students._field', ['name' => 'monthly_income_range_id', 'label' => __('Family monthly income (Tk)'), 'options' => $incomeRangeOptions, 'empty' => __('Select income range'), 'value' => $student?->monthly_income_range_id])
+                    @if(filled($student?->annual_income))
+                        <div class="ds-field">
+                            <span class="ds-field__label">{{ __('Family annual income (old record)') }}</span>
+                            <div class="ds-input" style="display: flex; align-items: center;" aria-readonly="true">{{ $student->annual_income }}</div>
+                        </div>
+                    @endif
                 </div>
             </section>
 
@@ -171,7 +241,9 @@
                                     @foreach($placeOptionsFor($kind) as $suffix => [$placeLabel, $placeList])
                                         @include('pages.students._field', ['name' => $kind . '_' . $suffix, 'label' => $placeLabel, 'options' => $placeList, 'empty' => $placeLabel, 'value' => $student?->{$kind . '_' . $suffix}])
                                     @endforeach
-                                    @include('pages.students._field', ['name' => $kind . '_address', 'label' => __('Village, road, house'), 'type' => 'textarea', 'value' => $student?->{$kind . '_address'}, 'class' => 'ds-field--full'])
+                                    @include('pages.students._field', ['name' => $kind . '_union_ward', 'label' => __('Union / ward'), 'value' => $student?->{$kind . '_union_ward'}])
+                                    @include('pages.students._field', ['name' => $kind . '_village', 'label' => __('Village / area'), 'value' => $student?->{$kind . '_village'}])
+                                    @include('pages.students._field', ['name' => $kind . '_address', 'label' => __('Road, house'), 'type' => 'textarea', 'value' => $student?->{$kind . '_address'}, 'class' => 'ds-field--full'])
                                 </div>
                             </div>
                             @if($kind === 'permanent')

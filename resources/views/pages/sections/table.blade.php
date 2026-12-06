@@ -16,6 +16,8 @@
                     <th>Class</th>
                     <th>Name (EN)</th>
                     <th>Name (BN)</th>
+                    <th>{{ __('Shift') }}</th>
+                    <th>{{ __('Version') }}</th>
                     <th>Status</th>
                     <th width="180">Action</th>
                 </tr>
@@ -28,6 +30,8 @@
                         <td>{{ $section->schoolClass->name_en }}</td>
                         <td>{{ $section->name_en }}</td>
                         <td>{{ $section->name_bn }}</td>
+                        <td>{{ $section->shift?->label() ?? '—' }}</td>
+                        <td>{{ $section->version?->label() ?? '—' }}</td>
                         <td>
                             @if(auth()->user()?->hasPermission('edit_sections'))
                                 <form action="{{ route('sections.toggle-status', $section->id) }}" method="POST">
@@ -59,7 +63,7 @@
 
                 @if ($sections->isEmpty())
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-4">
+                        <td colspan="8" class="text-center text-muted py-4">
                             No sections found
                         </td>
                     </tr>

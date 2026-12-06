@@ -363,6 +363,14 @@ Route::group(['middleware' => ['auth']], function () {
         Route::delete('/{id}/delete', [SchoolClassController::class, 'destroy'])->name('classes.delete');
     });
 
+    // ------------------- Student Lists (BANBEIS lookup lists) -------------------
+    Route::middleware('permission:view_lookup_lists')->get('/lookups/{list?}', [\App\Http\Controllers\LookupListController::class, 'index'])->name('lookups.index');
+    Route::middleware('permission:manage_lookup_lists')->prefix('lookups')->group(function () {
+        Route::post('/{list}', [\App\Http\Controllers\LookupListController::class, 'store'])->name('lookups.store');
+        Route::put('/{list}/{id}', [\App\Http\Controllers\LookupListController::class, 'update'])->whereNumber('id')->name('lookups.update');
+        Route::post('/{list}/{id}/toggle', [\App\Http\Controllers\LookupListController::class, 'toggle'])->whereNumber('id')->name('lookups.toggle');
+    });
+
     Route::middleware('permission:view_sections')->prefix('sections')->group(function () {
         Route::get('/', [SectionController::class, 'index'])->name('sections.index');
     });

@@ -127,11 +127,38 @@
         $('input[name="guardian_type"]').on('change', toggleGuardian);
         toggleGuardian();
 
+        // ============= ETHNIC GROUP / DISABILITY TYPES (only for "Yes") =============
+
+        // A hidden field is also disabled: the browser won't block the submit on a hidden required
+        // field, and the server clears these values when the answer is No.
+        function showYesField(field, shown) {
+            $(field).prop('hidden', !shown).find('select, input, textarea').prop('disabled', !shown);
+        }
+
+        function toggleYesDetails() {
+            showYesField('#ethnicGroupField', $('#isEthnicMinority').val() === '1');
+            showYesField('#disabilityTypesField', $('#disableSelect').val() === '1');
+            showYesField('#stipendProgrammeField', $('#isStipendHolder').val() === '1');
+        }
+
+        $('#isEthnicMinority, #disableSelect, #isStipendHolder').on('change', toggleYesDetails);
+
+        // ============= SHIFT / VERSION (read-only, from the section) =============
+
+        function showSectionShiftVersion() {
+            const option = $('#sectionSelect option:selected');
+            const parts = [option.attr('data-shift'), option.attr('data-version')].filter(Boolean);
+            $('#sectionSelect_hint').text(@json(__('Shift · version')) + ': ' + (parts.length ? parts.join(' · ') : '—'));
+        }
+
+        $('#sectionSelect').on('change', showSectionShiftVersion);
+        toggleYesDetails();
+
         // ============= SAME ADDRESS (edit form) =============
 
         @isset($student)
             @php
-                $addressParts = ['division_id', 'district_id', 'police_station_id', 'post_office_id', 'address'];
+                $addressParts = ['division_id', 'district_id', 'police_station_id', 'post_office_id', 'union_ward', 'village', 'address'];
                 $presentAddress = array_map(fn ($part) => (string) $student->{'present_' . $part}, $addressParts);
                 $permanentAddress = array_map(fn ($part) => (string) $student->{'permanent_' . $part}, $addressParts);
                 $hasPresentAddress = array_filter($presentAddress) !== [];
