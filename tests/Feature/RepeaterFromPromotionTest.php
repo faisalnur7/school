@@ -5,16 +5,17 @@ namespace Tests\Feature;
 use App\Models\AcademicSession;
 use App\Models\SchoolClass;
 use App\Models\Section;
-use App\Models\StipendProgramme;
 use App\Models\Student;
 use App\Models\StudentAcademicInformation;
 use App\Models\User;
 use App\Services\StudentStrengthReport;
 use Database\Seeders\BanbeisLookupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-class RepeaterAndStipendTest extends TestCase
+/** Repeater is set by promotion (kept back in the same class), never by hand on the student form. */
+class RepeaterFromPromotionTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -82,63 +83,54 @@ class RepeaterAndStipendTest extends TestCase
         $this->assertFalse(StudentAcademicInformation::suggestRepeater($this->student()->id, $this->thisYear->id, $this->six->id));
     }
 
-    public function test_user_can_untick_or_tick_repeater_on_the_form(): void
+    public function test_the_student_form_cannot_set_repeater(): void
     {
         $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['is_repeater' => 1]))->assertSessionHasNoErrors();
-        $this->assertTrue(StudentAcademicInformation::firstOrFail()->is_repeater);
+        $enrolment = StudentAcademicInformation::firstOrFail();
+        $this->assertFalse($enrolment->is_repeater, 'A new student with no earlier enrolment is not a repeater');
 
+        // Promotion marked them as a repeater; saving the form must not undo it.
+        $enrolment->update(['is_repeater' => true]);
         $student = Student::firstOrFail();
         $this->actingAs($this->admin)->post(route('students.update', $student->id), $this->payload(['is_repeater' => 0, 'student_cid' => $student->student_cid]))
             ->assertSessionHasNoErrors();
-        $this->assertFalse(StudentAcademicInformation::firstOrFail()->is_repeater);
+        $this->assertTrue($enrolment->fresh()->is_repeater);
     }
 
-    public function test_stipend_programme_required_and_cleared(): void
+    public function test_a_student_added_by_hand_is_a_new_admission(): void
     {
-        $hsp = StipendProgramme::where('name', 'Harmonized Stipend Programme')->value('id');
-
-        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['is_stipend_holder' => 1]))
-            ->assertSessionHasErrors('stipend_programme_id');
-
-        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['is_stipend_holder' => 1, 'stipend_programme_id' => $hsp]))
-            ->assertSessionHasNoErrors();
-        $enrolment = StudentAcademicInformation::firstOrFail();
-        $this->assertTrue($enrolment->is_stipend_holder);
-        $this->assertSame($hsp, $enrolment->stipend_programme_id);
-
-        $student = Student::firstOrFail();
-        $this->actingAs($this->admin)->post(route('students.update', $student->id), $this->payload(['is_stipend_holder' => 0, 'stipend_programme_id' => $hsp, 'student_cid' => $student->student_cid]))
-            ->assertSessionHasNoErrors();
-        $this->assertFalse($enrolment->fresh()->is_stipend_holder);
-        $this->assertNull($enrolment->fresh()->stipend_programme_id);
-    }
-
-    public function test_result_fields_are_validated_and_saved(): void
-    {
-        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['result_gpa' => '5.50']))
-            ->assertSessionHasErrors('result_gpa');
-        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['result_status' => 'promoted']))
-            ->assertSessionHasErrors('result_status');
-
-        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['result_gpa' => '4.25', 'result_status' => 'passed']))
-            ->assertSessionHasNoErrors();
-        $enrolment = StudentAcademicInformation::firstOrFail();
-        $this->assertSame('4.25', (string) $enrolment->result_gpa);
-        $this->assertSame('passed', $enrolment->result_status);
-    }
-
-    public function test_transfer_in_is_saved_and_counted_as_fresh(): void
-    {
-        $this->assertContains('transfer_in', StudentAcademicInformation::PROMOTION_STATUSES);
-
         $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['promotion_status' => 'transfer_in']))
             ->assertSessionHasNoErrors();
-        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['promotion_status' => 'promoted']))
-            ->assertSessionHasErrors('promotion_status');
 
-        $this->assertSame('transfer_in', StudentAcademicInformation::firstOrFail()->promotion_status);
+        $this->assertSame('new_admission', StudentAcademicInformation::firstOrFail()->promotion_status);
+    }
 
-        $report = app(StudentStrengthReport::class)->build($this->thisYear, now()->addDay());
-        $this->assertSame(1, $report['rows']->firstWhere('class_id', $this->six->id)['fresh']);
+    public function test_the_form_has_no_this_years_record_section(): void
+    {
+        $this->actingAs($this->admin)->post(route('students.store'), $this->payload())->assertSessionHasNoErrors();
+        $student = Student::firstOrFail();
+
+        foreach ([route('students.create'), route('students.edit', $student->id)] as $url) {
+            $this->actingAs($this->admin)->get($url)->assertOk()
+                ->assertDontSee("This year's record")
+                ->assertDontSee('name="promotion_status"', false)
+                ->assertDontSee('name="is_repeater"', false)
+                ->assertDontSee('name="is_stipend_holder"', false)
+                ->assertDontSee('name="result_gpa"', false)
+                ->assertDontSee('name="result_status"', false);
+        }
+
+        $this->actingAs($this->admin)->get(route('students.show', $student->id))->assertOk()
+            ->assertDontSee('Stipend holder')
+            ->assertDontSee('GPA');
+    }
+
+    public function test_stipend_and_result_columns_are_dropped(): void
+    {
+        foreach (['is_stipend_holder', 'stipend_programme_id', 'result_gpa', 'result_status'] as $column) {
+            $this->assertFalse(Schema::hasColumn('student_academic_information', $column), $column);
+        }
+        $this->assertTrue(Schema::hasColumn('student_academic_information', 'is_repeater'));
+        $this->assertFalse(Schema::hasTable('stipend_programmes'));
     }
 }

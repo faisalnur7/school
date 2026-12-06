@@ -107,8 +107,6 @@
             ['Roll',      $ai?->roll ?? '—'],
             ['Joined As', $ai ? (\App\Models\StudentAcademicInformation::PROMOTION_STATUS_LABELS[$ai->promotion_status] ?? '—') : '—'],
             ['Repeater',  $ai?->is_repeater ? 'Yes' : 'No'],
-            ['Stipend',   $ai?->is_stipend_holder ? 'Yes' . ($ai->stipendProgramme ? ' (' . $ai->stipendProgramme->name . ')' : '') : 'No'],
-            ['Result',    $ai?->result_status ? ucfirst($ai->result_status) . ($ai->result_gpa !== null ? ' · GPA ' . number_format((float) $ai->result_gpa, 2) : '') : '—'],
         ] as [$lbl, $val])
         <div class="row-item"><span class="lbl">{{ $lbl }}</span><span class="val">{{ $val }}</span></div>
         @endforeach

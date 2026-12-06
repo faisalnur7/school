@@ -52,9 +52,6 @@
     $checkedDisabilityTypeIds = array_map('intval', (array) old('disability_type_ids', $savedDisabilityTypeIds));
     $isDisabled = (int) old('disable', (int) ($student?->disable ?? 0)) === 1;
     $isEthnicMinority = (int) old('is_ethnic_minority', (int) ($student?->is_ethnic_minority ?? 0)) === 1;
-    $stipendProgrammeOptions = \App\Models\StipendProgramme::forDropdown($academic?->stipend_programme_id)->mapWithKeys(fn ($item) => [$item->id => $item->label()]);
-    $isStipendHolder = (int) old('is_stipend_holder', (int) ($academic?->is_stipend_holder ?? 0)) === 1;
-    $isRepeater = (bool) old('is_repeater', $academic?->is_repeater ?? false);
     // Shift and version come from the section; each option carries them so the form can show them.
     $sections->loadMissing('shift', 'version');
     $sectionOptionAttrs = $sections->mapWithKeys(fn ($section) => [$section->id => ['data-shift' => $section->shift?->label() ?? '', 'data-version' => $section->version?->label() ?? '']])->all();
@@ -112,28 +109,6 @@
                     @include('pages.students._field', ['name' => 'roll', 'label' => __('Roll number'), 'value' => $academic?->roll, 'attrs' => ['readonly' => $isEdit ? null : 'readonly']])
                     @include('pages.students._field', ['name' => 'student_cid', 'label' => __('Student ID'), 'value' => $student?->student_cid ?? ($nextStudentCid ?? ''), 'attrs' => ['readonly' => $isEdit ? null : 'readonly']])
                 </div>
-            </section>
-
-            <section class="ds-section">
-                <div class="ds-section__head">
-                    <h2 class="ds-section__title">{{ __("This year's record") }}</h2>
-                    <span class="ds-section__note">{{ __('For the selected session') }}</span>
-                </div>
-                <div class="ds-form-grid ds-form-grid--pairs">
-                    @unless($isEdit)
-                        @include('pages.students._field', ['name' => 'promotion_status', 'label' => __('Joined as'), 'options' => collect(\App\Models\StudentAcademicInformation::JOINING_STATUSES)->mapWithKeys(fn ($status) => [$status => __(\App\Models\StudentAcademicInformation::PROMOTION_STATUS_LABELS[$status])]), 'value' => 'new_admission'])
-                    @endunless
-                    @include('pages.students._field', ['name' => 'is_stipend_holder', 'id' => 'isStipendHolder', 'label' => __('Stipend holder'), 'options' => [0 => __('No'), 1 => __('Yes')], 'value' => (int) ($academic?->is_stipend_holder ?? 0)])
-                    <div id="stipendProgrammeField" class="ds-field" @unless($isStipendHolder) hidden @endunless>
-                        @include('pages.students._field', ['name' => 'stipend_programme_id', 'label' => __('Stipend programme'), 'options' => $stipendProgrammeOptions, 'empty' => __('Select programme'), 'value' => $academic?->stipend_programme_id, 'required' => true, 'disabled' => ! $isStipendHolder])
-                    </div>
-                    @include('pages.students._field', ['name' => 'result_gpa', 'label' => __('Year-end GPA'), 'type' => 'number', 'value' => $academic?->result_gpa, 'attrs' => ['step' => '0.01', 'min' => '0', 'max' => '5', 'inputmode' => 'decimal']])
-                    @include('pages.students._field', ['name' => 'result_status', 'label' => __('Year-end result'), 'options' => collect(\App\Models\StudentAcademicInformation::RESULT_STATUSES)->mapWithKeys(fn ($status) => [$status => __(ucfirst($status))]), 'empty' => __('Not yet'), 'value' => $academic?->result_status])
-                </div>
-                <input type="hidden" name="is_repeater" value="0">
-                <label class="ds-check-row" for="isRepeater">
-                    <input type="checkbox" id="isRepeater" name="is_repeater" value="1" @checked($isRepeater)>{{ __('Repeating this class (same class as last year)') }}
-                </label>
             </section>
 
             <section class="ds-section">

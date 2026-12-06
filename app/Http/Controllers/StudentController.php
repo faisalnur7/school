@@ -217,10 +217,8 @@ class StudentController extends Controller
             }
         }
 
-        foreach (['is_repeater', 'is_stipend_holder'] as $flag) {
-            if (in_array((string) $request->input($flag), ['0', '1'], true)) {
-                $query->whereHas('academicInformations', fn ($q) => $yearEnrolment($q)->where($flag, (bool) $request->input($flag)));
-            }
+        if (in_array((string) $request->input('is_repeater'), ['0', '1'], true)) {
+            $query->whereHas('academicInformations', fn ($q) => $yearEnrolment($q)->where('is_repeater', (bool) $request->input('is_repeater')));
         }
 
         if ($request->filled('search')) {
@@ -367,8 +365,8 @@ class StudentController extends Controller
                     'section_id'          => $request->section_id,
                     'group_id'            => $request->group_id,
                     'roll'                => $roll,
-                    'promotion_status'    => $validated['promotion_status'],
-                ] + $validated['year'] + [
+                    // Added by hand, so a new admission; promotion creates the promoted and kept-back rows.
+                    'promotion_status'    => 'new_admission',
                     'is_repeater' => StudentAcademicInformation::suggestRepeater($student->id, (int) $request->academic_session_id, (int) $request->school_class_id),
                 ]);
 
@@ -480,7 +478,7 @@ class StudentController extends Controller
                     'section_id'          => $request->section_id,
                     'group_id'            => $request->group_id,
                     'roll'                => $request->roll,
-                ] + $validated['year'];
+                ];
 
                 // ====== Check if class/group/session changed ======
                 $changed = !$latestAcademic
@@ -636,7 +634,6 @@ class StudentController extends Controller
             'academicInformations.section.shift',
             'academicInformations.section.version',
             'academicInformations.group',
-            'academicInformations.stipendProgramme',
             'fees.feeSet',
             'payments',
             'inventorySales.items.inventoryItem.category',
@@ -714,7 +711,6 @@ class StudentController extends Controller
             'academicInformations.section.shift',
             'academicInformations.section.version',
             'academicInformations.group',
-            'academicInformations.stipendProgramme',
             'fathersProfession',
             'ethnicGroup',
             'monthlyIncomeRange',
@@ -910,9 +906,6 @@ class StudentController extends Controller
     /**
      * Validation + separation
      */
-    /** Per-year fields of the enrolment that the student form edits. */
-    private const YEAR_FIELDS = ['is_repeater', 'is_stipend_holder', 'stipend_programme_id', 'result_gpa', 'result_status'];
-
     private function validateData(Request $request, ?Student $student = null): array
     {
         $this->shrinkUploadedImages($request);
@@ -1032,14 +1025,7 @@ class StudentController extends Controller
             'group_id' => 'nullable|integer|exists:groups,id',
             'student_cid' => 'nullable|string|max:50',
             'roll' => 'nullable|string|max:50',
-            'promotion_status' => ['nullable', Rule::in(StudentAcademicInformation::JOINING_STATUSES)],
-            'is_repeater' => 'nullable|boolean',
-            'is_stipend_holder' => 'nullable|boolean',
-            'stipend_programme_id' => 'nullable|required_if:is_stipend_holder,1|integer|exists:stipend_programmes,id',
-            'result_gpa' => 'nullable|numeric|between:0,5',
-            'result_status' => ['nullable', Rule::in(StudentAcademicInformation::RESULT_STATUSES)],
         ], [
-            'stipend_programme_id.required_if' => __('Choose the stipend programme.'),
             ...Student::birthRegistrationMessages(),
             'ethnic_group_id.required_if' => __('Choose the ethnic group.'),
             'disability_type_ids.required_if' => __('Choose at least one type of disability.'),
@@ -1062,31 +1048,15 @@ class StudentController extends Controller
             'group_id',
             'student_cid',
             'roll',
-            ...self::YEAR_FIELDS,
-            'promotion_status',
             'image', // Exclude image as it's handled separately
             // Document scans are stored by store()/update(); the remove_* flags aren't columns.
             ...array_keys(Student::DOCUMENTS),
             ...array_map(fn ($column) => 'remove_' . $column, array_keys(Student::DOCUMENTS)),
         ])->toArray();
 
-        // This year's record: only fields the form sent, so other callers leave them alone.
-        $year = collect($validated)->only(self::YEAR_FIELDS)->all();
-        if (array_key_exists('is_stipend_holder', $year)) {
-            $year['is_stipend_holder'] = (bool) $year['is_stipend_holder'];
-            if (! $year['is_stipend_holder']) {
-                $year['stipend_programme_id'] = null;
-            }
-        }
-        if (array_key_exists('is_repeater', $year)) {
-            $year['is_repeater'] = (bool) $year['is_repeater'];
-        }
-
         return [
             'student' => $studentFields,
             'disability_type_ids' => $disabilityTypeIds,
-            'year' => $year,
-            'promotion_status' => $validated['promotion_status'] ?? 'new_admission',
         ];
     }
 
