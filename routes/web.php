@@ -274,6 +274,12 @@ Route::group(['middleware' => ['auth']], function () {
         Route::get('/admit-cards', [AdmissionController::class, 'admitCards'])->name('admissions.admit-cards');
         Route::get('/results', [AdmissionController::class, 'results'])->name('admissions.results');
         Route::get('/results/pdf', [AdmissionController::class, 'resultsPdf'])->name('admissions.results.pdf');
+        Route::get('/form-sales', [\App\Http\Controllers\AdmissionFormSaleController::class, 'index'])->name('admissions.form-sales');
+        Route::get('/form-sales/{sale}/receipt', [\App\Http\Controllers\AdmissionFormSaleController::class, 'receipt'])->name('admissions.form-sales.receipt');
+    });
+    Route::middleware('permission:sell_admission_forms')->prefix('admissions/form-sales')->group(function () {
+        Route::post('/', [\App\Http\Controllers\AdmissionFormSaleController::class, 'store'])->name('admissions.form-sales.store');
+        Route::post('/{sale}/cancel', [\App\Http\Controllers\AdmissionFormSaleController::class, 'cancel'])->name('admissions.form-sales.cancel');
     });
     Route::middleware('permission:view_admission_exams')->prefix('admissions/exams')->group(function () {
         Route::get('/', [AdmissionController::class, 'exams'])->name('admissions.exams');
@@ -564,6 +570,11 @@ Route::group(['middleware' => ['auth']], function () {
         ->middleware(['permission:view_students,view_card_add_student,create_students,edit_students', 'throttle:20,1'])
         ->name('students.scan-document');
 
+    // Before the /students/{id}/... routes, which would otherwise catch these URLs.
+    Route::middleware('permission:view_student_strength_report')->group(function () {
+        Route::get('/students/strength-report', [\App\Http\Controllers\StudentStrengthReportController::class, 'index'])->name('students.strength-report');
+        Route::get('/students/strength-report/pdf', [\App\Http\Controllers\StudentStrengthReportController::class, 'pdf'])->name('students.strength-report.pdf');
+    });
     Route::middleware('permission:view_students,view_card_add_student')->group(function () {
         Route::get('/students/admission', [\App\Http\Controllers\StudentLifecycleController::class, 'admissionForm'])->name('students.admission');
         Route::post('/students/admission', [\App\Http\Controllers\StudentLifecycleController::class, 'admissionStore'])->name('students.admission.store');

@@ -31,6 +31,7 @@
         ],
         'admissions.hub' => [
             ['label' => __('Admission Exams'), 'route' => 'admissions.exams', 'permission' => 'view_admission_exams', 'match' => ['admissions.exams*']],
+            ['label' => __('Form Sales'), 'route' => 'admissions.form-sales', 'permission' => 'view_admission_management', 'match' => ['admissions.form-sales*']],
             ['label' => __('Applications'), 'route' => 'admissions.applications', 'permission' => 'view_admission_applications', 'match' => ['admissions.applications*']],
             ['label' => __('Admit Cards'), 'route' => 'admissions.admit-cards', 'permission' => 'manage_admission_admit_cards', 'match' => ['admissions.admit-cards*']],
             ['label' => __('Merit and Results'), 'route' => 'admissions.results', 'permission' => 'view_admission_results', 'match' => ['admissions.results*']],
@@ -48,6 +49,7 @@
             ['label' => __('Certificate Hub'), 'route' => 'students.certificates', 'permission' => 'view_card_student_certificates', 'match' => ['students.certificates*']],
             ['label' => __('Student Checkout'), 'route' => 'students.checkout', 'permission' => 'view_card_student_checkout', 'match' => ['students.checkout']],
             ['label' => __('Checked Out List'), 'route' => 'students.checked-out', 'permission' => 'view_card_student_checkout', 'match' => ['students.checked-out']],
+            ['label' => __('Student Strength'), 'route' => 'students.strength-report', 'permission' => 'view_student_strength_report', 'match' => ['students.strength-report*']],
             ['label' => __('Birthdays'), 'route' => 'students.birthdays', 'permission' => 'view_card_student_birthdays', 'match' => ['students.birthdays']],
         ],
         'results.hub' => [

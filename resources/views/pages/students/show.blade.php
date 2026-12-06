@@ -646,6 +646,11 @@
                     <a href="{{ route('students.pdf', $student->id) }}" class="btn btn-outline-secondary">
                         <i class="fas fa-file-pdf mr-1"></i> PDF
                     </a>
+                    @if($currentAcademicInfo?->is_current && $currentAcademicInfo->academic_status === 'active')
+                        <a href="{{ route('students.checkout', ['student_cid' => $student->student_cid, 'type' => 'dropout']) }}" class="btn btn-outline-warning">
+                            <i class="fas fa-user-slash mr-1"></i> Mark as dropout
+                        </a>
+                    @endif
                     <a href="{{ route('students.edit', $student->id) }}" class="btn btn-primary">
                         <i class="fas fa-pen mr-1"></i> Edit Profile
                     </a>

@@ -74,6 +74,7 @@ class PermissionSeeder extends Seeder
                 ['name' => 'view_admission_applications', 'display_name' => 'View Admission Applications'],
                 ['name' => 'view_admission_payments', 'display_name' => 'View Admission Payments'],
                 ['name' => 'verify_admission_payments', 'display_name' => 'Verify Admission Payments'],
+                ['name' => 'sell_admission_forms', 'display_name' => 'Sell Admission Forms'],
                 ['name' => 'manage_admission_admit_cards', 'display_name' => 'Manage Admission Admit Cards'],
                 ['name' => 'enter_admission_marks', 'display_name' => 'Enter Admission Marks'],
                 ['name' => 'view_admission_results', 'display_name' => 'View Admission Results'],
@@ -105,6 +106,7 @@ class PermissionSeeder extends Seeder
                 ['name' => 'view_card_student_checkout', 'display_name' => 'View Student Checkout Card'],
                 ['name' => 'view_card_academic_history', 'display_name' => 'View Academic History Card'],
                 ['name' => 'view_card_student_certificates', 'display_name' => 'View Student Certificates Card'],
+                ['name' => 'view_student_strength_report', 'display_name' => 'View Student Strength Report'],
             ]],
             ['name' => 'Fee Collection', 'sort' => 5, 'permissions' => [
                 ['name' => 'view_fees', 'display_name' => 'View Fee Collection'],

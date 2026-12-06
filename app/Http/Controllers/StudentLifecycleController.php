@@ -23,6 +23,7 @@ use App\Models\Subject;
 use App\Models\SubjectClassAssignment;
 use App\Models\Student;
 use App\Models\StudentAcademicInformation;
+use App\Models\StudentStatusLog;
 use App\Models\StudentSubject;
 use App\Models\CertificateTemplate;
 use App\Services\GradingService;
@@ -33,6 +34,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class StudentLifecycleController extends Controller
@@ -982,17 +984,31 @@ class StudentLifecycleController extends Controller
 
     public function checkoutStore(Request $request, $id)
     {
+        $isDropout = $request->input('checkout_type') === 'dropout';
+
         $request->validate([
-            'checkout_type' => 'required|in:transferred,graduated,withdrawn,expelled',
+            'checkout_type' => ['required', Rule::in(StudentAcademicInformation::CHECKOUT_STATUSES)],
             'checkout_date' => 'required|date',
-            'notes'         => 'nullable|string|max:1000',
+            'last_attended_date' => 'nullable|date|before_or_equal:checkout_date',
+            'notes'         => [$isDropout ? 'required' : 'nullable', 'string', 'max:1000'],
             'immediate_checkout' => 'nullable|boolean',
+        ], [
+            'notes.required' => 'Give a reason for the dropout.',
         ]);
 
         $record = StudentAcademicInformation::where('id', $id)
             ->where('is_current', true)
             ->where('academic_status', 'active')
             ->firstOrFail();
+
+        if ($isDropout) {
+            $switchedOff = DB::transaction(fn () => $this->markDropout($record, $request));
+
+            return redirect()->route('students.checkout')->with(
+                'success',
+                'Student marked as a dropout. ' . $switchedOff . ' unpaid fee(s) due after ' . Carbon::parse($request->checkout_date)->format('d M Y') . ' were switched off; earlier dues stay on record.'
+            );
+        }
 
         $totalDue = Fee::where('student_id', $record->student_id)
             ->where('is_active', 1)
@@ -1017,28 +1033,72 @@ class StudentLifecycleController extends Controller
                     ->update(['is_active' => 0]);
             }
 
-            $record->update([
-                'academic_status' => $request->checkout_type,
-                'is_current'      => false,
-                'checkout_date'   => $request->checkout_date,
-                'notes'           => $request->notes,
-            ]);
-
-            Student::where('id', $record->student_id)->update([
-                'status' => 0,
-            ]);
+            $this->checkOut($record, $request->checkout_type, $request->checkout_date, $request->notes);
         });
 
         return redirect()->route('students.checkout')->with('success', 'Student checked out. Record preserved for history.');
     }
 
+    /**
+     * A dropout stopped attending. Dues up to the dropout date stay owed; unpaid fees
+     * due after it are switched off, and their ids are logged so a restore can switch
+     * the same fees back on. Partly paid fees are left alone. Returns how many were switched off.
+     */
+    private function markDropout(StudentAcademicInformation $record, Request $request): int
+    {
+        $dropoutDate = Carbon::parse($request->checkout_date)->toDateString();
+
+        $feeIds = Fee::where('student_id', $record->student_id)
+            ->where('is_active', 1)
+            ->where('status', '!=', 'paid')
+            ->where(fn ($query) => $query->whereNull('paid_amount')->orWhere('paid_amount', '<=', 0))
+            ->whereNotNull('due_date')
+            ->whereDate('due_date', '>', $dropoutDate)
+            ->pluck('id')
+            ->all();
+
+        if ($feeIds) {
+            Fee::whereIn('id', $feeIds)->update(['is_active' => 0]);
+        }
+
+        $this->checkOut($record, 'dropout', $dropoutDate, $request->notes, $request->input('last_attended_date'), $feeIds);
+
+        return count($feeIds);
+    }
+
+    private function checkOut(StudentAcademicInformation $record, string $status, string $date, ?string $notes, ?string $lastAttended = null, array $feeIds = []): void
+    {
+        $record->update([
+            'academic_status' => $status,
+            'is_current'      => false,
+            'checkout_date'   => $date,
+            'notes'           => $notes,
+        ]);
+
+        Student::where('id', $record->student_id)->update([
+            'status' => 0,
+        ]);
+
+        StudentStatusLog::create([
+            'student_id' => $record->student_id,
+            'student_academic_information_id' => $record->id,
+            'action' => StudentStatusLog::ACTION_CHECKOUT,
+            'status' => $status,
+            'effective_date' => $date,
+            'last_attended_date' => filled($lastAttended) ? $lastAttended : null,
+            'reason' => $notes,
+            'fee_ids' => $feeIds ?: null,
+            'user_id' => auth()->id(),
+        ]);
+    }
+
     public function restoreCheckedOut($id)
     {
-        $studentName = DB::transaction(function () use ($id) {
+        [$studentName, $reactivated, $wasDropout] = DB::transaction(function () use ($id) {
             $record = StudentAcademicInformation::query()
                 ->whereKey($id)
                 ->where('is_current', false)
-                ->whereIn('academic_status', ['transferred', 'graduated', 'withdrawn', 'expelled'])
+                ->whereIn('academic_status', StudentAcademicInformation::CHECKOUT_STATUSES)
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -1058,6 +1118,19 @@ class StudentLifecycleController extends Controller
                 ]);
             }
 
+            $leftWith = $record->academic_status;
+            $reactivated = 0;
+            if ($leftWith === 'dropout') {
+                $feeIds = $record->statusLogs()
+                    ->where('action', StudentStatusLog::ACTION_CHECKOUT)
+                    ->latest('id')
+                    ->value('fee_ids');
+                $feeIds = is_array($feeIds) ? $feeIds : (json_decode((string) $feeIds, true) ?: []);
+                if ($feeIds) {
+                    $reactivated = Fee::whereIn('id', $feeIds)->where('is_active', 0)->update(['is_active' => 1]);
+                }
+            }
+
             $record->update([
                 'academic_status' => 'active',
                 'is_current'      => true,
@@ -1066,20 +1139,33 @@ class StudentLifecycleController extends Controller
 
             $student->update(['status' => 1]);
 
-            return $student->full_name_en ?: $student->full_name_bn ?: $student->student_cid;
+            StudentStatusLog::create([
+                'student_id' => $record->student_id,
+                'student_academic_information_id' => $record->id,
+                'action' => StudentStatusLog::ACTION_RESTORE,
+                'status' => $leftWith,
+                'effective_date' => now()->toDateString(),
+                'fee_ids' => null,
+                'user_id' => auth()->id(),
+            ]);
+
+            return [$student->full_name_en ?: $student->full_name_bn ?: $student->student_cid, $reactivated, $leftWith === 'dropout'];
         });
 
-        return redirect()->route('students.checked-out')->with(
-            'success',
-            "{$studentName} was restored successfully. Existing fee records were left unchanged."
-        );
+        $message = $wasDropout
+            ? "{$studentName} was restored successfully. {$reactivated} fee(s) switched off at dropout were switched back on."
+            : "{$studentName} was restored successfully. Existing fee records were left unchanged.";
+
+        return redirect()->route('students.checked-out')->with('success', $message);
     }
 
     public function checkedOutIndex(Request $request)
     {
-        $records = StudentAcademicInformation::with(['student', 'academicSession', 'schoolClass', 'section', 'group'])
+        $status = in_array($request->input('status'), StudentAcademicInformation::CHECKOUT_STATUSES, true) ? $request->input('status') : 'all';
+
+        $base = StudentAcademicInformation::query()
             ->where('is_current', false)
-            ->whereIn('academic_status', ['transferred', 'graduated', 'withdrawn', 'expelled'])
+            ->whereIn('academic_status', StudentAcademicInformation::CHECKOUT_STATUSES)
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = trim($request->search);
                 $q->whereHas('student', function ($sq) use ($search) {
@@ -1087,13 +1173,21 @@ class StudentLifecycleController extends Controller
                         ->orWhere('full_name_bn', 'like', "%{$search}%")
                         ->orWhere('student_cid', 'like', "%{$search}%");
                 });
-            })
+            });
+
+        $statusCounts = (clone $base)->toBase()
+            ->select('academic_status', DB::raw('COUNT(*) as total'))
+            ->groupBy('academic_status')
+            ->pluck('total', 'academic_status');
+
+        $records = $base->with(['student', 'academicSession', 'schoolClass', 'section', 'group', 'statusLogs' => fn ($q) => $q->where('action', StudentStatusLog::ACTION_CHECKOUT)->latest('id')])
+            ->when($status !== 'all', fn ($q) => $q->where('academic_status', $status))
             ->orderByDesc('checkout_date')
             ->orderByDesc('id')
             ->paginate(25)
             ->withQueryString();
 
-        return view('pages.students.lifecycle.checked-out', compact('records'));
+        return view('pages.students.lifecycle.checked-out', compact('records', 'status', 'statusCounts'));
     }
 
     // ─── E. Academic History ─────────────────────────────────────────────────
@@ -1119,7 +1213,13 @@ class StudentLifecycleController extends Controller
             ->orderByDesc('academic_session_id')
             ->get();
 
-        return view('pages.students.lifecycle.history-show', compact('student', 'records'));
+        $statusLogs = StudentStatusLog::with(['user', 'academicInformation.schoolClass', 'academicInformation.academicSession'])
+            ->where('student_id', $student->id)
+            ->latest('effective_date')
+            ->latest('id')
+            ->get();
+
+        return view('pages.students.lifecycle.history-show', compact('student', 'records', 'statusLogs'));
     }
 
     // ─── F. Certificates ─────────────────────────────────────────────────────
@@ -1177,6 +1277,7 @@ class StudentLifecycleController extends Controller
             'graduated' => 'Promotion to another institution',
             'withdrawn' => 'Guardian request',
             'expelled' => 'Disciplinary action',
+            'dropout' => 'Discontinued studies',
             default => 'No reason provided',
         };
     }

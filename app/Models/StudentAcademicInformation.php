@@ -34,7 +34,11 @@ class StudentAcademicInformation extends Model
         'checkout_date'       => 'date',
     ];
 
-    const ACADEMIC_STATUSES = ['active', 'graduated', 'withdrawn', 'transferred', 'expelled'];
+    const ACADEMIC_STATUSES = ['active', 'graduated', 'withdrawn', 'transferred', 'expelled', 'dropout'];
+    /** Statuses a checkout leaves an enrolment in. */
+    const CHECKOUT_STATUSES = ['transferred', 'graduated', 'withdrawn', 'expelled', 'dropout'];
+    /** Students who left without finishing; graduates are not counted as leavers. */
+    const LEFT_STATUSES = ['transferred', 'withdrawn', 'expelled', 'dropout'];
     const PROMOTION_STATUSES = ['promoted', 'retained', 'new_admission'];
 
     /* =========================
@@ -64,6 +68,11 @@ class StudentAcademicInformation extends Model
     public function group()
     {
         return $this->belongsTo(Group::class);
+    }
+
+    public function statusLogs()
+    {
+        return $this->hasMany(StudentStatusLog::class);
     }
 
     public function previousRecord()
