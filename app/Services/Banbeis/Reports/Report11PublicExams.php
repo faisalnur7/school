@@ -120,6 +120,10 @@ class Report11PublicExams extends AbstractReport
         }
 
         return $this->package($grid, [
+            // A candidate is in Registered, Appeared and Passed at once, so the header shows Registered only.
+            'headline' => $data['column_totals']['registered'] ?? ['boy' => 0, 'girl' => 0, 'total' => 0],
+            'headline_label_en' => 'Registered',
+            'headline_label_bn' => 'নিবন্ধিত',
             'pass_rates' => $passRates,
             'show_row_totals' => false,
             'notice' => $candidates->isEmpty() ? 'No public exam candidates entered for this session' : null,

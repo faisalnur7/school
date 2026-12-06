@@ -123,11 +123,19 @@ abstract class AbstractReport implements BanbeisReport
 
     protected function package(Grid $grid, array $extra = []): array
     {
+        $table = $grid->toArray();
+
         return array_merge([
             'number' => $this->number(),
             'title_en' => $this->titleEn(),
             'title_bn' => $this->titleBn(),
             'reconciles_with_master' => $this->reconciles,
+            // 'all': every class adds up to Report 1; 'listed_classes': only the classes in this report do.
+            'reconciles_scope' => 'all',
+            // The Boy / Girl / Total shown in the page header; a report whose columns overlap picks one.
+            'headline' => $table['grand_total'],
+            'headline_label_en' => null,
+            'headline_label_bn' => null,
             'notice' => null,
             'reference' => null,
             'extra_tables' => [],
@@ -135,6 +143,6 @@ abstract class AbstractReport implements BanbeisReport
             'show_row_totals' => true,
             'field_label_en' => $this->fieldLabelEn(),
             'field_label_bn' => $this->fieldLabelBn(),
-        ], $grid->toArray(), $extra);
+        ], $table, $extra);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Banbeis;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicSession;
+use App\Models\BanbeisSurvey;
 use App\Models\PublicExamCandidate;
 use App\Models\SchoolClass;
 use App\Models\StudentAcademicInformation;
@@ -37,11 +38,22 @@ class PublicExamCandidateController extends Controller
 
     public function save(Request $request)
     {
+        // The page posts all rows as one JSON field: a big class sends ~8 inputs per student, and PHP
+        // silently drops everything past max_input_vars (1000 by default) when they are sent one by one.
+        if ($request->filled('rows_json')) {
+            $decoded = json_decode((string) $request->input('rows_json'), true);
+            if (! is_array($decoded)) {
+                throw ValidationException::withMessages(['rows' => __('The rows could not be read. Reload the page and try again.')]);
+            }
+            $request->merge(['rows' => $decoded]);
+        }
+
         $data = $request->validate([
             'academic_session_id' => ['required', 'integer', 'exists:academic_sessions,id'],
             'exam' => ['required', Rule::in(PublicExamCandidate::EXAMS)],
             'school_class_id' => ['required', 'integer', 'exists:school_classes,id'],
             'rows' => ['array'],
+            'expected_rows' => ['nullable', 'integer', 'min:0'],
             'rows.*.is_registered' => ['nullable', 'boolean'],
             'rows.*.has_appeared' => ['nullable', 'boolean'],
             'rows.*.registration_no' => ['nullable', 'string', 'max:50'],
@@ -54,12 +66,18 @@ class PublicExamCandidateController extends Controller
         $enrolments = $this->enrolments($data['academic_session_id'], $data['school_class_id'], $data['exam'])->keyBy('student_id');
 
         $errors = [];
+        if (isset($data['expected_rows']) && $rows->count() !== (int) $data['expected_rows']) {
+            $errors['rows'] = __('Not every row reached the server, so nothing was saved. Reload the page and try again.');
+        }
         if ($rows->keys()->contains(fn ($studentId) => ! $enrolments->has((int) $studentId))) {
             $errors['rows'] = __('Some students are not in this class and session.');
         }
         foreach ($rows as $studentId => $row) {
             $appeared = ! empty($row['has_appeared']);
             $result = $row['result_status'] ?? null;
+            if ($appeared && empty($row['is_registered'])) {
+                $errors["rows.{$studentId}.has_appeared"] = __('A student must be registered to appear in the exam.');
+            }
             if ($result === 'passed' && ! $appeared) {
                 $errors["rows.{$studentId}.result_status"] = __('A student can only pass after appearing in the exam.');
             } elseif (! $appeared && $result !== null && $result !== 'absent') {
@@ -98,17 +116,22 @@ class PublicExamCandidateController extends Controller
     }
 
     /**
-     * The class's active students in the session, plus anyone already entered for this exam who has
-     * since left (they still count in Report 11, so they stay editable), by section and roll.
+     * Who can be entered for the exam, by section and roll: the class's active students; graduates
+     * (results usually come after they finish); students who left after the survey reference date
+     * (still on the roll that year); and anyone already entered (they count in Report 11).
      */
     private function enrolments(int $sessionId, int $classId, string $exam): Collection
     {
         $entered = PublicExamCandidate::where('academic_session_id', $sessionId)->where('exam', $exam)->select('student_id');
+        $referenceDate = BanbeisSurvey::where('academic_session_id', $sessionId)->value('reference_date');
 
         return StudentAcademicInformation::query()
             ->where('academic_session_id', $sessionId)
             ->where('school_class_id', $classId)
-            ->where(fn ($query) => $query->where('academic_status', 'active')->orWhereIn('student_id', $entered))
+            ->where(fn ($query) => $query->where('academic_status', 'active')
+                ->orWhere('academic_status', 'graduated')
+                ->orWhereIn('student_id', $entered)
+                ->when($referenceDate, fn ($q) => $q->orWhereDate('checkout_date', '>', $referenceDate)))
             ->with(['student:id,student_cid,full_name_en,full_name_bn,gender', 'section:id,name_en,name_bn', 'group:id,name_en,name_bn'])
             ->get()
             ->sortBy([fn ($a, $b) => strcmp((string) $a->section?->name_en, (string) $b->section?->name_en), fn ($a, $b) => (int) $a->roll <=> (int) $b->roll])

@@ -59,6 +59,8 @@
                 <input type="hidden" name="academic_session_id" value="{{ $session->id }}">
                 <input type="hidden" name="exam" value="{{ $exam }}">
                 <input type="hidden" name="school_class_id" value="{{ $class->id }}">
+                <input type="hidden" name="expected_rows" value="{{ $enrolments->count() }}">
+                <input type="hidden" name="rows_json" value="" data-rows-json>
 
                 <div class="ds-table-wrap">
                     <table class="ds-table ds-table--compact" data-no-stack>
@@ -81,14 +83,16 @@
                                     $id = $e->student_id;
                                     $c = $candidates->get($id);
                                     $old = fn ($field, $default = null) => old("rows.{$id}.{$field}", $default);
-                                    $error = $errors->first("rows.{$id}.result_status");
+                                    $error = $errors->first("rows.{$id}.result_status") ?: $errors->first("rows.{$id}.has_appeared");
                                 @endphp
                                 <tr data-row @if($error) style="background: var(--c-danger-soft);" @endif>
                                     <td>
                                         <span style="font-weight: var(--fw-semibold);">{{ $bn && $e->student?->full_name_bn ? $e->student->full_name_bn : $e->student?->full_name_en }}</span>
                                         <span class="ds-sub">
                                             {{ $e->student?->student_cid }}
-                                            @if($e->academic_status !== 'active')
+                                            @if($e->academic_status === 'graduated')
+                                                <span class="ds-tag ds-tag--info">{{ __('Graduated') }}</span>
+                                            @elseif($e->academic_status !== 'active')
                                                 <span class="ds-tag ds-tag--warning">{{ __('Left the school') }}</span>
                                             @endif
                                         </span>
@@ -125,7 +129,7 @@
 
                 @if($enrolments->isNotEmpty())
                     <div class="ds-pager-row" style="justify-content: space-between; flex-wrap: wrap; gap: var(--sp-2);">
-                        <span class="ds-muted" style="font-size: var(--fs-sm);">{{ __('Passed needs Appeared. A student who did not appear can only be Absent or have no result. GPA is kept for passed students.') }}</span>
+                        <span class="ds-muted" style="font-size: var(--fs-sm);">{{ __('Appeared needs Registered, and Passed needs Appeared. A student who did not appear can only be Absent or have no result. GPA is kept for passed students.') }}</span>
                         <span style="display: inline-flex; gap: var(--sp-2);">
                             <button type="button" class="ds-btn ds-btn--secondary" data-mark-all>{{ __('Mark all registered') }}</button>
                             <button type="submit" class="ds-btn ds-btn--primary"><i class="fas fa-save" aria-hidden="true"></i>{{ __('Save') }}</button>
@@ -145,18 +149,40 @@
         if (markAll) markAll.addEventListener('click', function () {
             form.querySelectorAll('[data-registered]').forEach(function (box) { box.checked = true; });
         });
-        // Keep each row consistent while typing: a result of passed/failed means the student appeared;
-        // unticking Appeared clears a passed/failed result.
+        // Keep each row consistent while typing: passed/failed means appeared, appeared means registered;
+        // unticking Registered or Appeared clears what depends on it.
         form.querySelectorAll('[data-row]').forEach(function (row) {
+            var registered = row.querySelector('[data-registered]');
             var appeared = row.querySelector('[data-appeared]');
             var result = row.querySelector('[data-result]');
+            var sat = function () { return result.value === 'passed' || result.value === 'failed'; };
             result.addEventListener('change', function () {
-                if (result.value === 'passed' || result.value === 'failed') appeared.checked = true;
+                if (sat()) { appeared.checked = true; registered.checked = true; }
                 if (result.value === 'absent') appeared.checked = false;
             });
             appeared.addEventListener('change', function () {
-                if (!appeared.checked && (result.value === 'passed' || result.value === 'failed')) result.value = '';
+                if (appeared.checked) registered.checked = true;
+                if (!appeared.checked && sat()) result.value = '';
             });
+            registered.addEventListener('change', function () {
+                if (!registered.checked) { appeared.checked = false; if (sat()) result.value = ''; }
+            });
+        });
+
+        // Send every row as one JSON field, so a big class can't run past PHP's max_input_vars.
+        form.addEventListener('submit', function () {
+            var rows = {};
+            var fields = [];
+            Array.prototype.forEach.call(form.elements, function (el) {
+                var match = el.name && el.name.match(/^rows\[(\d+)\]\[(\w+)\]$/);
+                if (!match) return;
+                rows[match[1]] = rows[match[1]] || {};
+                // Each checkbox follows a hidden "0" with the same name, so it overwrites that value.
+                rows[match[1]][match[2]] = el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value;
+                fields.push(el);
+            });
+            form.querySelector('[data-rows-json]').value = JSON.stringify(rows);
+            fields.forEach(function (el) { el.disabled = true; });
         });
     })();
 </script>

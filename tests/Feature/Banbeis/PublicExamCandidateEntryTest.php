@@ -114,6 +114,58 @@ class PublicExamCandidateEntryTest extends TestCase
         $this->assertSame('passed', PublicExamCandidate::where('student_id', $this->b->student_id)->value('result_status'));
     }
 
+    public function test_rows_can_arrive_as_one_json_field(): void
+    {
+        $this->actingAs($this->admin)->post(route('banbeis.public-exams.save'), [
+            'academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id,
+            'expected_rows' => 2,
+            'rows_json' => json_encode([
+                $this->a->student_id => ['is_registered' => '1', 'registration_no' => '1234', 'has_appeared' => '1', 'result_status' => 'passed', 'gpa' => '5.00'],
+                $this->b->student_id => ['is_registered' => '1', 'registration_no' => '1235'],
+            ]),
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(2, PublicExamCandidate::count());
+        $this->assertSame('passed', PublicExamCandidate::where('student_id', $this->a->student_id)->value('result_status'));
+    }
+
+    public function test_a_save_missing_rows_is_refused_instead_of_partly_saved(): void
+    {
+        // What PHP's max_input_vars does to a big class: the last rows never arrive.
+        $this->actingAs($this->admin)->post(route('banbeis.public-exams.save'), [
+            'academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id,
+            'expected_rows' => 2,
+            'rows' => [$this->a->student_id => ['is_registered' => '1']],
+        ])->assertSessionHasErrors('rows');
+
+        $this->assertSame(0, PublicExamCandidate::count());
+    }
+
+    public function test_appeared_requires_registered(): void
+    {
+        $this->save([$this->a->student_id => ['is_registered' => '0', 'has_appeared' => '1']])
+            ->assertSessionHasErrors('rows.' . $this->a->student_id . '.has_appeared');
+        $this->assertSame(0, PublicExamCandidate::count());
+    }
+
+    public function test_students_who_graduated_or_left_after_the_reference_date_can_be_entered(): void
+    {
+        $graduate = $this->enrolStudent($this->session, $this->ten, ['full_name_en' => 'Graduated Gita']);
+        $this->logStatus($graduate, 'checkout', 'graduated', '2026-12-20');
+        $lateLeaver = $this->enrolStudent($this->session, $this->ten, ['full_name_en' => 'Late Leaver']);
+        $this->logStatus($lateLeaver, 'checkout', 'transferred', '2026-10-01'); // after 15 Sep
+
+        $this->actingAs($this->admin)
+            ->get(route('banbeis.public-exams.index', ['academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id]))
+            ->assertSee('Graduated Gita')
+            ->assertSee('Late Leaver')
+            ->assertDontSee('Left Already'); // left in February, before the reference date
+
+        $this->save([$graduate->student_id => ['is_registered' => '1', 'has_appeared' => '1', 'result_status' => 'passed']])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('passed', PublicExamCandidate::where('student_id', $graduate->student_id)->value('result_status'));
+    }
+
     public function test_staff_without_the_permission_get_403(): void
     {
         $role = Role::create(['name' => 'Viewer']);

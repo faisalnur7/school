@@ -66,6 +66,6 @@ class Report03ByGroup extends AbstractReport
             $grid->add('class:' . $e->school_class_id, $e->group_id && $grid->hasGroup('group:' . $e->group_id) ? 'group:' . $e->group_id : 'missing', $this->genderOf($e), $e->id, $e->school_class_id);
         }
 
-        return $this->package($grid);
+        return $this->package($grid, ['reconciles_scope' => 'listed_classes']);
     }
 }

@@ -92,6 +92,36 @@ class BanbeisReportPagesTest extends TestCase
             ->assertViewHas('items', fn ($items) => $items->count() === 3);
     }
 
+    public function test_report_11_header_counts_registered_candidates_not_the_sum_of_columns(): void
+    {
+        $student = \App\Models\StudentAcademicInformation::first();
+        \App\Models\PublicExamCandidate::create([
+            'student_id' => $student->student_id, 'academic_session_id' => $this->session->id, 'exam' => 'SSC',
+            'is_registered' => true, 'has_appeared' => true, 'result_status' => 'passed',
+        ]);
+
+        $data = \App\Services\Banbeis\Reports\ReportRegistry::get(11)->build($this->session);
+        $this->assertSame(['boy' => 1, 'girl' => 0, 'total' => 1], $data['headline']);
+        $this->assertSame('Registered', $data['headline_label_en']);
+
+        $this->actingAs($this->admin)
+            ->get(route('banbeis.reports.show', ['number' => 11, 'academic_session_id' => $this->session->id]))
+            ->assertSee('Registered · Total <strong>1</strong>', false)
+            ->assertDontSee('<strong>3</strong>', false);
+    }
+
+    public function test_report_3_says_it_adds_up_only_for_the_classes_shown(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('banbeis.reports.show', ['number' => 3, 'academic_session_id' => $this->session->id]))
+            ->assertSee('Adds up to Report 1 for the classes shown.')
+            ->assertDontSee('Adds up to Report 1. Students');
+
+        $this->actingAs($this->admin)
+            ->get(route('banbeis.reports.show', ['number' => 4, 'academic_session_id' => $this->session->id]))
+            ->assertSee('Adds up to Report 1. Students');
+    }
+
     public function test_session_without_survey_shows_a_prompt_instead_of_the_report(): void
     {
         $other = $this->makeSession('2027', withSurvey: false);
