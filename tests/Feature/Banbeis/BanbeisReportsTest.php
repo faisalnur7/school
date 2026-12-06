@@ -185,17 +185,28 @@ class BanbeisReportsTest extends TestCase
         $this->assertSame($this->report(1)['grand_total'], $r6['grand_total']);
     }
 
-    public function test_ages_outside_3_to_23_get_their_own_row_only_when_someone_has_that_age(): void
+    public function test_ages_over_23_get_their_own_row_only_when_someone_has_that_age(): void
     {
         $this->enrolStudent($this->s2026, $this->nine, ['date_of_birth' => '2000-06-01']); // 25 on 1 Jan 2026
-        $this->enrolStudent($this->s2026, $this->six, ['date_of_birth' => '2024-02-01']);  // 1
 
         $keys = array_column($this->report(6)['rows'], 'key');
-        $this->assertSame('age:1', $keys[0]);
-        $this->assertNotContains('age:2', $keys, 'Empty ages outside 3–23 are not shown');
+        $this->assertSame('age:3', $keys[0]);
         $this->assertContains('age:25', $keys);
-        $this->assertNotContains('age:24', $keys);
+        $this->assertNotContains('age:24', $keys, 'Empty ages above 23 are not shown');
         $this->assertSame($this->report(1)['grand_total'], $this->report(6)['grand_total']);
+    }
+
+    public function test_an_age_under_3_goes_to_dob_not_recorded_or_invalid(): void
+    {
+        $this->enrolStudent($this->s2026, $this->six, ['date_of_birth' => '2024-02-01']); // 1 on 1 Jan 2026
+        $this->enrolStudent($this->s2026, $this->six, ['date_of_birth' => '2023-01-01']); // exactly 3: valid
+
+        $r6 = $this->report(6);
+        $keys = array_column($r6['rows'], 'key');
+        $this->assertSame('age:3', $keys[0], 'No rows below 3');
+        $this->assertSame(1, $this->cell($r6, 'age:3', 'class:' . $this->six->id));
+        $this->assertSame(2, $this->cell($r6, 'missing', 'class:' . $this->six->id), 'The 1-year-old joins the girl with no DOB');
+        $this->assertSame($this->report(1)['grand_total'], $r6['grand_total']);
     }
 
     public function test_an_impossible_age_goes_to_dob_not_recorded_or_invalid(): void

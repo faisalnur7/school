@@ -11,7 +11,7 @@ use Carbon\CarbonInterface;
 /**
  * Report 6: completed years of age on the age reference date (rows, always 3–23) by class
  * (column groups) and gender, plus "DOB not recorded or invalid" (no birth date, one after the
- * age reference date, or an age over 100: all typing mistakes).
+ * age reference date, or an age under 3 or over 100: all typing mistakes).
  */
 class Report06ByAge extends AbstractReport
 {
@@ -20,12 +20,13 @@ class Report06ByAge extends AbstractReport
     /** Age rows always shown; students outside this range still get a row of their own. */
     public const FIRST_AGE = 3;
     public const LAST_AGE = 23;
-    /** An age above this can only come from a mistyped birth year. */
+    /** Ages outside this range can only come from a mistyped birth date. */
+    public const MIN_VALID_AGE = 3;
     public const MAX_VALID_AGE = 100;
 
     private static function isValidAge(?int $age): bool
     {
-        return $age !== null && $age >= 0 && $age <= self::MAX_VALID_AGE;
+        return $age !== null && $age >= self::MIN_VALID_AGE && $age <= self::MAX_VALID_AGE;
     }
 
     private ?CarbonInterface $ageDate = null;
@@ -80,7 +81,7 @@ class Report06ByAge extends AbstractReport
 
         $grid = new Grid();
         for ($age = $from; $age <= $to; $age++) {
-            // 3–23 always show; an age outside it only shows when a student has it.
+            // 3–23 always show; an older age only shows when a student has it.
             $grid->row('age:' . $age, "{$age} years", Num::bangla((string) $age) . ' বছর', ['keep' => $age >= self::FIRST_AGE && $age <= self::LAST_AGE]);
         }
         $grid->row('missing', 'DOB not recorded or invalid', 'জন্মতারিখের তথ্য নেই বা ভুল', ['missing' => true]);
