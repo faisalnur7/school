@@ -324,6 +324,7 @@
                 @php
                     $sumGross    = $rows->sum('gross_amount');
                     $sumScholar  = $rows->sum('scholarship');
+                    $sumFreeStudentship = $rows->sum('free_studentship');
                     $sumDiscount = $rows->sum('discount');
                     $sumPaid     = $rows->sum('paid');
                 @endphp
@@ -352,6 +353,15 @@
                             <div class="info-box-content">
                                 <span class="info-box-text">Total Scholarship</span>
                                 <span class="info-box-number">{{ number_format($sumScholar, 2) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="info-box bg-light">
+                            <span class="info-box-icon bg-success"><i class="fas fa-user-graduate"></i></span>
+                            <div class="info-box-content">
+                                <span class="info-box-text">Total Free Studentship</span>
+                                <span class="info-box-number">{{ number_format($sumFreeStudentship, 2) }}</span>
                             </div>
                         </div>
                     </div>
@@ -389,6 +399,7 @@
                                 <th>Group</th>
                                 <th class="text-right">Gross</th>
                                 <th class="text-right">Scholarship</th>
+                                <th class="text-right">Free Studentship</th>
                                 <th class="text-right">Discount</th>
                                 <th class="text-right">Paid</th>
                             </tr>
@@ -412,6 +423,13 @@
                                             —
                                         @endif
                                     </td>
+                                    <td class="text-right text-success font-weight-bold">
+                                        @if($row->free_studentship > 0)
+                                            -{{ number_format($row->free_studentship, 2) }}
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
                                     <td class="text-right text-warning font-weight-bold">
                                         @if($row->discount > 0)
                                             -{{ number_format($row->discount, 2) }} <small class="text-muted">({{ $row->discount_type === 'percent' ? '%' : 'flat' }})</small>
@@ -428,6 +446,7 @@
                                 <td colspan="8">Total ({{ $rows->count() }} records)</td>
                                 <td class="text-right">{{ number_format($sumGross, 2) }}</td>
                                 <td class="text-right text-success">-{{ number_format($sumScholar, 2) }}</td>
+                                <td class="text-right text-success">-{{ number_format($sumFreeStudentship, 2) }}</td>
                                 <td class="text-right text-warning">-{{ number_format($sumDiscount, 2) }}</td>
                                 <td class="text-right text-primary">{{ number_format($sumPaid, 2) }}</td>
                             </tr>

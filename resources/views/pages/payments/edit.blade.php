@@ -264,10 +264,16 @@
                                 <span class="text-muted">Gross Amount:</span>
                                 <span id="paymentGrossAmount" class="mono fw-semibold">{{ number_format($calculatedGross, 2) }} BDT</span>
                             </div>
-                            @if ($payment->scholarship_amount > 0)
+                            @if ($payment->scholarship_received_amount > 0)
                             <div class="d-flex justify-content-between mb-2 compact-summary-row compact-summary-green">
                                 <span class="text-muted">Scholarship:</span>
-                                <span class="mono">-{{ number_format($payment->scholarship_amount, 2) }} BDT</span>
+                                <span class="mono">-{{ number_format($payment->scholarship_received_amount, 2) }} BDT</span>
+                            </div>
+                            @endif
+                            @if ($payment->free_studentship_received_amount > 0)
+                            <div class="d-flex justify-content-between mb-2 compact-summary-row compact-summary-green">
+                                <span class="text-muted">Free Studentship:</span>
+                                <span class="mono">-{{ number_format($payment->free_studentship_received_amount, 2) }} BDT</span>
                             </div>
                             @endif
                             @if ($payment->discount_amount > 0)

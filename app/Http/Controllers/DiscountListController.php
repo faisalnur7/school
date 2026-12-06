@@ -51,13 +51,15 @@ class DiscountListController extends Controller
         }
 
         $query = Payment::with([
+                'items',
                 'student.academicInformations' => fn($q) => $q
                     ->where('academic_session_id', $request->session_id)
                     ->with(['schoolClass', 'section', 'group']),
             ])
             ->where(function($q) {
                 $q->where('discount_amount', '>', 0)
-                  ->orWhere('scholarship_amount', '>', 0);
+                  ->orWhere('scholarship_amount', '>', 0)
+                  ->orWhereHas('items', fn ($items) => $items->where('free_studentship_amount', '>', 0));
             })
             ->whereHas('student.academicInformations', fn($q) =>
                 $q->where('academic_session_id', $request->session_id)
@@ -90,7 +92,8 @@ class DiscountListController extends Controller
                 'section_name'  => $ai?->section?->name_en ?? '—',
                 'group_name'    => $ai?->group?->name_en ?? '—',
                 'gross_amount'  => (float) $p->gross_amount,
-                'scholarship'   => (float) $p->scholarship_amount,
+                'scholarship'   => (float) $p->scholarship_received_amount,
+                'free_studentship' => (float) $p->free_studentship_received_amount,
                 'discount'      => (float) $p->discount_amount,
                 'discount_type' => $p->discount_type,
                 'paid'          => (float) $p->amount,

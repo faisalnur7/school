@@ -88,7 +88,11 @@ class Payment extends Model
             return $amount;
         }
 
-        return round((float) ($this->scholarship_amount ?? 0), 2);
+        // payments.scholarship_amount stores scholarship and free studentship
+        // together, so take the free studentship part out before falling back to it.
+        $freeStudentship = (float) $items->sum(fn ($item) => (float) ($item->free_studentship_amount ?? 0));
+
+        return round(max(0, (float) ($this->scholarship_amount ?? 0) - $freeStudentship), 2);
     }
 
     public function getFreeStudentshipReceivedAmountAttribute(): float

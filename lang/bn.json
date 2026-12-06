@@ -728,4 +728,6 @@
     "All Versions": "সব ভার্সন",
     "Any": "যেকোনো",
     "This student already has an enrolment in that session.": "এই শিক্ষার্থীর ওই সেশনে আগেই একটি ভর্তি তথ্য আছে।"
+    ":name has payment records, so they can’t be deleted. Use Student Checkout instead.": ":name-এর পেমেন্টের রেকর্ড আছে, তাই মুছে ফেলা যাবে না। এর বদলে স্টুডেন্ট চেকআউট ব্যবহার করুন।",
+    "Student deleted.": "শিক্ষার্থী মুছে ফেলা হয়েছে।"
 }
