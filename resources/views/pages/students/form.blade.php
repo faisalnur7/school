@@ -124,7 +124,7 @@
                         @include('pages.students._field', ['name' => 'promotion_status', 'label' => __('Joined as'), 'options' => collect(\App\Models\StudentAcademicInformation::JOINING_STATUSES)->mapWithKeys(fn ($status) => [$status => __(\App\Models\StudentAcademicInformation::PROMOTION_STATUS_LABELS[$status])]), 'value' => 'new_admission'])
                     @endunless
                     @include('pages.students._field', ['name' => 'is_stipend_holder', 'id' => 'isStipendHolder', 'label' => __('Stipend holder'), 'options' => [0 => __('No'), 1 => __('Yes')], 'value' => (int) ($academic?->is_stipend_holder ?? 0)])
-                    <div id="stipendProgrammeField" @unless($isStipendHolder) hidden @endunless>
+                    <div id="stipendProgrammeField" class="ds-field" @unless($isStipendHolder) hidden @endunless>
                         @include('pages.students._field', ['name' => 'stipend_programme_id', 'label' => __('Stipend programme'), 'options' => $stipendProgrammeOptions, 'empty' => __('Select programme'), 'value' => $academic?->stipend_programme_id, 'required' => true])
                     </div>
                     @include('pages.students._field', ['name' => 'result_gpa', 'label' => __('Year-end GPA'), 'type' => 'number', 'value' => $academic?->result_gpa, 'attrs' => ['step' => '0.01', 'min' => '0', 'max' => '5', 'inputmode' => 'decimal']])
@@ -148,7 +148,7 @@
                     @include('pages.students._field', ['name' => 'blood_group', 'label' => __('Blood group'), 'options' => \App\Models\Student::BLOOD_GROUPS, 'empty' => __('Not known'), 'value' => $student?->blood_group])
                     @include('pages.students._field', ['name' => 'nationality', 'label' => __('Nationality'), 'value' => $student?->nationality ?? 'Bangladeshi'])
                     @include('pages.students._field', ['name' => 'is_ethnic_minority', 'id' => 'isEthnicMinority', 'label' => __('Ethnic minority'), 'options' => [0 => __('No'), 1 => __('Yes')], 'value' => (int) ($student?->is_ethnic_minority ?? 0)])
-                    <div id="ethnicGroupField" @unless($isEthnicMinority) hidden @endunless>
+                    <div id="ethnicGroupField" class="ds-field" @unless($isEthnicMinority) hidden @endunless>
                         @include('pages.students._field', ['name' => 'ethnic_group_id', 'label' => __('Ethnic group'), 'options' => $ethnicGroupOptions, 'empty' => __('Select ethnic group'), 'value' => $student?->ethnic_group_id, 'required' => true])
                     </div>
                     @include('pages.students._field', ['name' => 'disable', 'id' => 'disableSelect', 'label' => __('Disability'), 'options' => [0 => __('No'), 1 => __('Yes')], 'value' => (int) ($student?->disable ?? 0)])

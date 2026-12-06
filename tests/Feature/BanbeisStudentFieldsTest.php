@@ -190,4 +190,12 @@ class BanbeisStudentFieldsTest extends TestCase
 
         $this->assertSame('2026-01-05', Student::firstOrFail()->admission_date->toDateString());
     }
+
+    public function test_yes_only_fields_take_a_grid_cell(): void
+    {
+        // .ds-form-grid takes any child that is not a .ds-field out of the flow, so the show/hide wrappers must be fields.
+        $this->actingAs($this->admin)->get(route('students.create'))->assertOk()
+            ->assertSee('id="ethnicGroupField" class="ds-field"', false)
+            ->assertSee('id="stipendProgrammeField" class="ds-field"', false);
+    }
 }
