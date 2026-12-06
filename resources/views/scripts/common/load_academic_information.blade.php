@@ -18,10 +18,7 @@ $(document).ready(function() {
 
                     $.each(response.sections, function(index, section) {
                         let selected = (selectedSection == section.id) ? 'selected' : '';
-                        // Shift and version go on the option; the student form shows them beside the section.
-                        const option = $('<option>', { value: section.id, text: section.name_en })
-                            .attr('data-shift', section.shift ? section.shift.name : '')
-                            .attr('data-version', section.version ? section.version.name : '');
+                        const option = $('<option>', { value: section.id, text: section.name_en });
                         if (selected) option.attr('selected', 'selected');
                         sectionOptions += option.prop('outerHTML');
                     });

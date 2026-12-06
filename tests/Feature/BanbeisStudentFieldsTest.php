@@ -112,9 +112,7 @@ class BanbeisStudentFieldsTest extends TestCase
         $range = IncomeRange::where('name', '10,000–20,000')->value('id');
 
         $this->actingAs($this->admin)->post(route('students.store'), $this->payload([
-            'admission_no' => 'ADM-2026-001',
             'admission_date' => '2026-01-05',
-            'nationality' => '',
             'monthly_income_range_id' => $range,
             'present_union_ward' => 'Ward 4',
             'present_village' => 'Kaptai',
@@ -123,7 +121,6 @@ class BanbeisStudentFieldsTest extends TestCase
         ]))->assertSessionHasNoErrors();
 
         $student = Student::firstOrFail();
-        $this->assertSame('ADM-2026-001', $student->admission_no);
         $this->assertSame('2026-01-05', $student->admission_date->toDateString());
         $this->assertSame('Bangladeshi', $student->nationality);
         $this->assertSame($range, $student->monthly_income_range_id);
@@ -131,12 +128,55 @@ class BanbeisStudentFieldsTest extends TestCase
         $this->assertSame('Ward 2', $student->permanent_union_ward);
     }
 
-    public function test_admission_no_must_be_unique(): void
+    public function test_nationality_is_not_on_the_form_and_saves_as_bangladeshi(): void
     {
-        $this->enrolled(['admission_no' => 'ADM-1']);
+        $this->actingAs($this->admin)->get(route('students.create'))->assertOk()->assertDontSee('name="nationality"', false);
+
+        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['nationality' => 'Indian']))
+            ->assertSessionHasNoErrors();
+        $student = Student::firstOrFail();
+        $this->assertSame('Bangladeshi', $student->nationality, 'The form cannot send another nationality');
+
+        $this->actingAs($this->admin)->get(route('students.edit', $student->id))->assertOk()->assertDontSee('name="nationality"', false);
+
+        // An empty value is filled in on edit; a value saved before keeps its place.
+        $student->forceFill(['nationality' => ''])->save();
+        $this->actingAs($this->admin)->post(route('students.update', $student->id), $this->payload(['student_cid' => $student->student_cid]))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Bangladeshi', $student->fresh()->nationality);
+
+        $student->forceFill(['nationality' => 'Myanmar'])->save();
+        $this->actingAs($this->admin)->post(route('students.update', $student->id), $this->payload(['student_cid' => $student->student_cid, 'nationality' => 'Indian']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Myanmar', $student->fresh()->nationality);
+    }
+
+    public function test_admission_number_is_not_on_the_form_or_saved_from_it(): void
+    {
+        $this->actingAs($this->admin)->get(route('students.create'))->assertOk()
+            ->assertDontSee('name="admission_no"', false)
+            ->assertDontSee('Admission record');
 
         $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['admission_no' => 'ADM-1']))
-            ->assertSessionHasErrors('admission_no');
+            ->assertSessionHasNoErrors();
+        $this->assertNull(Student::firstOrFail()->admission_no);
+    }
+
+    public function test_admission_date_comes_before_the_session_and_starts_as_today(): void
+    {
+        $html = $this->actingAs($this->admin)->get(route('students.create'))->assertOk()->getContent();
+
+        $this->assertLessThan(strpos($html, 'name="academic_session_id"'), strpos($html, 'name="admission_date"'));
+        $this->assertStringContainsString('ds-form-grid--one-row', $html, 'Class placement sits on one row on desktop');
+        $this->assertStringContainsString('name="admission_date" value="' . now()->toDateString() . '"', $html);
+
+        // Editing shows the saved date, and a student without one is not given today's date.
+        $dated = $this->enrolled(['admission_date' => '2026-01-05']);
+        $this->actingAs($this->admin)->get(route('students.edit', $dated->id))->assertOk()
+            ->assertSee('name="admission_date" value="2026-01-05"', false);
+        $undated = $this->enrolled(['student_cid' => 'STD-10']);
+        $this->actingAs($this->admin)->get(route('students.edit', $undated->id))->assertOk()
+            ->assertSee('name="admission_date" value=""', false);
     }
 
     public function test_inactive_ethnic_group_kept_on_edit(): void

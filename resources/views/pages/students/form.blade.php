@@ -52,10 +52,6 @@
     $checkedDisabilityTypeIds = array_map('intval', (array) old('disability_type_ids', $savedDisabilityTypeIds));
     $isDisabled = (int) old('disable', (int) ($student?->disable ?? 0)) === 1;
     $isEthnicMinority = (int) old('is_ethnic_minority', (int) ($student?->is_ethnic_minority ?? 0)) === 1;
-    // Shift and version come from the section; each option carries them so the form can show them.
-    $sections->loadMissing('shift', 'version');
-    $sectionOptionAttrs = $sections->mapWithKeys(fn ($section) => [$section->id => ['data-shift' => $section->shift?->label() ?? '', 'data-version' => $section->version?->label() ?? '']])->all();
-    $selectedSection = $sections->firstWhere('id', (int) old('section_id', $academic?->section_id));
     // The scans are served by a route that needs one of these permissions.
     $canViewDocuments = (bool) auth()->user()?->hasAnyPermission(['view_students', 'view_card_add_student']);
 @endphp
@@ -101,10 +97,12 @@
                     <h2 class="ds-section__title">{{ __('Class placement') }}</h2>
                     @unless($isEdit)<span class="ds-section__note">{{ __('Student ID and roll are filled in automatically') }}</span>@endunless
                 </div>
-                <div class="ds-form-grid ds-form-grid--pairs">
+                <div class="ds-form-grid ds-form-grid--pairs ds-form-grid--one-row">
+                    {{-- A new student starts as admitted today; editing keeps the saved date, even an empty one. --}}
+                    @include('pages.students._field', ['name' => 'admission_date', 'label' => __('Admission date'), 'type' => 'date', 'value' => $isEdit ? $student?->admission_date?->format('Y-m-d') : now()->toDateString()])
                     @include('pages.students._field', ['name' => 'academic_session_id', 'id' => 'academicSessionSelect', 'label' => __('Academic session'), 'options' => $names($academicSessions), 'empty' => __('Select session'), 'value' => $academic?->academic_session_id, 'required' => true])
                     @include('pages.students._field', ['name' => 'school_class_id', 'id' => 'classSelect', 'label' => __('Class'), 'options' => $names($classes), 'empty' => __('Select class'), 'value' => $academic?->school_class_id, 'required' => true])
-                    @include('pages.students._field', ['name' => 'section_id', 'id' => 'sectionSelect', 'label' => __('Section'), 'options' => $names($sections), 'optionAttrs' => $sectionOptionAttrs, 'empty' => __('Select section'), 'value' => $academic?->section_id, 'required' => true, 'hint' => __('Shift · version') . ': ' . ($selectedSection?->shiftVersionLabel() ?? '—')])
+                    @include('pages.students._field', ['name' => 'section_id', 'id' => 'sectionSelect', 'label' => __('Section'), 'options' => $names($sections), 'empty' => __('Select section'), 'value' => $academic?->section_id, 'required' => true])
                     @include('pages.students._field', ['name' => 'group_id', 'id' => 'groupSelect', 'label' => __('Group'), 'options' => $names($groups), 'empty' => __('No group'), 'value' => $academic?->group_id])
                     @include('pages.students._field', ['name' => 'roll', 'label' => __('Roll number'), 'value' => $academic?->roll, 'attrs' => ['readonly' => $isEdit ? null : 'readonly']])
                     @include('pages.students._field', ['name' => 'student_cid', 'label' => __('Student ID'), 'value' => $student?->student_cid ?? ($nextStudentCid ?? ''), 'attrs' => ['readonly' => $isEdit ? null : 'readonly']])
@@ -121,7 +119,6 @@
                     @include('pages.students._field', ['name' => 'gender', 'label' => __('Gender'), 'options' => \App\Models\Student::GENDERS, 'empty' => __('Select gender'), 'value' => $student?->gender, 'required' => true])
                     @include('pages.students._field', ['name' => 'religion', 'label' => __('Religion'), 'options' => \App\Models\Student::RELIGIONS, 'empty' => __('Select religion'), 'value' => $student?->religion, 'required' => true])
                     @include('pages.students._field', ['name' => 'blood_group', 'label' => __('Blood group'), 'options' => \App\Models\Student::BLOOD_GROUPS, 'empty' => __('Not known'), 'value' => $student?->blood_group])
-                    @include('pages.students._field', ['name' => 'nationality', 'label' => __('Nationality'), 'value' => $student?->nationality ?? 'Bangladeshi'])
                     @include('pages.students._field', ['name' => 'is_ethnic_minority', 'id' => 'isEthnicMinority', 'label' => __('Ethnic minority'), 'options' => [0 => __('No'), 1 => __('Yes')], 'value' => (int) ($student?->is_ethnic_minority ?? 0)])
                     <div id="ethnicGroupField" class="ds-field" @unless($isEthnicMinority) hidden @endunless>
                         @include('pages.students._field', ['name' => 'ethnic_group_id', 'label' => __('Ethnic group'), 'options' => $ethnicGroupOptions, 'empty' => __('Select ethnic group'), 'value' => $student?->ethnic_group_id, 'required' => true, 'disabled' => ! $isEthnicMinority])
@@ -139,17 +136,6 @@
                     </div>
                     @error('disability_type_ids')<p class="ds-field__error">{{ $message }}</p>@enderror
                 </fieldset>
-            </section>
-
-            <section class="ds-section">
-                <div class="ds-section__head">
-                    <h2 class="ds-section__title">{{ __('Admission record') }}</h2>
-                    <span class="ds-section__note">{{ __('Optional') }}</span>
-                </div>
-                <div class="ds-form-grid ds-form-grid--pairs">
-                    @include('pages.students._field', ['name' => 'admission_no', 'label' => __('Admission number'), 'value' => $student?->admission_no])
-                    @include('pages.students._field', ['name' => 'admission_date', 'label' => __('Admission date'), 'type' => 'date', 'value' => $student?->admission_date?->format('Y-m-d')])
-                </div>
             </section>
 
             <section class="ds-section">
