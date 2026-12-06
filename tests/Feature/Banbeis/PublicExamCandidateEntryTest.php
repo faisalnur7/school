@@ -97,6 +97,23 @@ class PublicExamCandidateEntryTest extends TestCase
         $this->assertSame(0, PublicExamCandidate::count());
     }
 
+    public function test_a_candidate_who_left_later_stays_on_the_page_and_can_be_edited(): void
+    {
+        $this->save([$this->b->student_id => ['is_registered' => '1', 'registration_no' => '1235']])->assertSessionHasNoErrors();
+        $this->logStatus($this->b->fresh(), 'checkout', 'transferred', '2026-11-01');
+
+        $this->actingAs($this->admin)
+            ->get(route('banbeis.public-exams.index', ['academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id]))
+            ->assertOk()
+            ->assertSee('Babul')
+            ->assertSee('Left the school')
+            ->assertDontSee('Left Already');
+
+        $this->save([$this->b->student_id => ['is_registered' => '1', 'registration_no' => '1235', 'has_appeared' => '1', 'result_status' => 'passed']])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('passed', PublicExamCandidate::where('student_id', $this->b->student_id)->value('result_status'));
+    }
+
     public function test_staff_without_the_permission_get_403(): void
     {
         $role = Role::create(['name' => 'Viewer']);

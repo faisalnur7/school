@@ -817,5 +817,8 @@
     "Expelled": "বহিষ্কৃত",
     "The 11 BANBEIS student tables for the annual survey": "বার্ষিক জরিপের ১১টি ব্যানবেইস শিক্ষার্থী সারণি",
     "Reference dates for each session": "প্রতিটি সেশনের রেফারেন্স তারিখ",
-    "JSC, JDC, SSC and Dakhil registration and results": "জেএসসি, জেডিসি, এসএসসি ও দাখিল নিবন্ধন ও ফলাফল"
+    "JSC, JDC, SSC and Dakhil registration and results": "জেএসসি, জেডিসি, এসএসসি ও দাখিল নিবন্ধন ও ফলাফল",
+    "after the age reference date": "বয়স গণনার তারিখের পরে",
+    "Left the school": "প্রতিষ্ঠান ছেড়ে গেছে",
+    "Some students are not in this class and session.": "কিছু শিক্ষার্থী এই শ্রেণি ও সেশনে নেই।"
 }

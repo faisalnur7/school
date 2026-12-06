@@ -10,7 +10,8 @@ use Carbon\CarbonInterface;
 
 /**
  * Report 6: completed years of age on the age reference date (rows, at least 9–18) by class
- * (column groups) and gender, plus "DOB not recorded".
+ * (column groups) and gender, plus "DOB not recorded or invalid" (no birth date, or one after the
+ * age reference date, which can only be a typing mistake).
  */
 class Report06ByAge extends AbstractReport
 {
@@ -34,9 +35,12 @@ class Report06ByAge extends AbstractReport
         if (! $dob) {
             return __('DOB not recorded');
         }
-        $age = $this->ageDate ? ' (' . Age::completedYears($dob, $this->ageDate) . ')' : '';
+        $age = $this->ageDate ? Age::completedYears($dob, $this->ageDate) : null;
+        if ($age !== null && $age < 0) {
+            return Num::date($dob) . ' (' . __('after the age reference date') . ')';
+        }
 
-        return Num::digits($dob->format('d M Y') . $age);
+        return Num::date($dob) . ($age !== null ? ' (' . Num::digits((string) $age) . ')' : '');
     }
 
     public function drillDown(AcademicSession $session, array $ids): \Illuminate\Support\Collection
@@ -53,7 +57,8 @@ class Report06ByAge extends AbstractReport
 
         $ages = [];
         foreach ($population as $e) {
-            $ages[$e->id] = ($ageDate && $e->student?->date_of_birth) ? Age::completedYears($e->student->date_of_birth, $ageDate) : null;
+            $age = ($ageDate && $e->student?->date_of_birth) ? Age::completedYears($e->student->date_of_birth, $ageDate) : null;
+            $ages[$e->id] = $age !== null && $age >= 0 ? $age : null;
         }
         $known = array_filter($ages, fn ($age) => $age !== null);
         $from = min(9, $known ? min($known) : 9);
@@ -63,7 +68,7 @@ class Report06ByAge extends AbstractReport
         for ($age = $from; $age <= $to; $age++) {
             $grid->row('age:' . $age, "{$age} years", Num::bangla((string) $age) . ' বছর', ['keep' => true]);
         }
-        $grid->row('missing', 'DOB not recorded', 'জন্মতারিখের তথ্য নেই', ['missing' => true]);
+        $grid->row('missing', 'DOB not recorded or invalid', 'জন্মতারিখের তথ্য নেই বা ভুল', ['missing' => true]);
         foreach ($this->classes() as $class) {
             $grid->group('class:' . $class->id, $class->name_en, $class->name_bn ?: $class->name_en, ['keep' => $showEmpty && (int) $class->status === 1]);
         }

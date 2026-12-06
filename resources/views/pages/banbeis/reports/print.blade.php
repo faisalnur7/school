@@ -62,8 +62,8 @@
                     @if($address){{ $address }} · @endif
                     {{ __('EIIN') }}: {{ Num::digits((string) ($school->eiin ?: '—')) }}
                     · {{ __('Session') }} {{ Num::digits($session->name_en) }}
-                    · {{ __('Reference date') }} {{ Num::digits($survey->reference_date->format('d M Y')) }}
-                    · {{ __('Age reference date') }} {{ Num::digits($survey->age_reference_date->format('d M Y')) }}
+                    · {{ __('Reference date') }} {{ Num::date($survey->reference_date) }}
+                    · {{ __('Age reference date') }} {{ Num::date($survey->age_reference_date) }}
                 </div>
                 <h2>{{ __('Report :number', ['number' => Num::digits((string) $data['number'])]) }}: {{ $bn ? $data['title_bn'] : $data['title_en'] }}</h2>
             </div>

@@ -124,7 +124,9 @@ class BanbeisReportPagesTest extends TestCase
             ->get(route('banbeis.reports.show', ['number' => 1, 'academic_session_id' => $this->session->id]))
             ->assertOk()
             ->assertSee('শ্রেণি ও লিঙ্গভিত্তিক শিক্ষার্থী')
-            ->assertSee('১৫ Sep ২০২৬');
+            ->assertSee('১৫ সেপ্টেম্বর ২০২৬')
+            ->assertSee('০১ জানুয়ারি ২০২৬')
+            ->assertDontSee('Sep');
     }
 
     public function test_staff_without_the_permission_get_403(): void

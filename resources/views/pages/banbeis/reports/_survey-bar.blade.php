@@ -15,8 +15,8 @@
     <button class="ds-btn ds-btn--primary" type="submit">{{ __('Show') }}</button>
     @if($survey)
         <span class="ds-toolbar__note">
-            {{ __('Reference date') }} <strong>{{ Num::digits($survey->reference_date->format('d M Y')) }}</strong>
-            · {{ __('Age reference date') }} <strong>{{ Num::digits($survey->age_reference_date->format('d M Y')) }}</strong>
+            {{ __('Reference date') }} <strong>{{ Num::date($survey->reference_date) }}</strong>
+            · {{ __('Age reference date') }} <strong>{{ Num::date($survey->age_reference_date) }}</strong>
             @if(auth()->user()?->hasPermission('manage_banbeis_settings'))
                 · <a href="{{ route('banbeis.surveys.index') }}">{{ __('Change') }}</a>
             @endif

@@ -63,7 +63,7 @@ class Report09PreviousYearLeavers extends AbstractReport
             ->filter(fn ($item, $id) => isset($wanted[$id]))
             ->map(function ($item) {
                 $log = $item['log'];
-                $field = __(ucfirst($log->status)) . ' · ' . $log->effective_date?->format('d M Y');
+                $field = __(ucfirst($log->status)) . ' · ' . \App\Support\Banbeis\Num::date($log->effective_date);
                 if ($log->status === 'dropout') {
                     $field .= ' · ' . ($log->dropoutReason?->label() ?? __('Reason not recorded'));
                 }

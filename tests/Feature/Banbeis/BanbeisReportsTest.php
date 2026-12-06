@@ -174,6 +174,17 @@ class BanbeisReportsTest extends TestCase
         $this->assertSame(1, $this->cell($r6, 'age:15', 'class:' . $this->nine->id, 'girl'), 'Born 31 Dec 2010 is 15');
     }
 
+    public function test_a_birth_date_after_the_age_reference_date_goes_to_dob_not_recorded(): void
+    {
+        $this->enrolStudent($this->s2026, $this->six, ['date_of_birth' => '2026-06-01']); // after 1 Jan 2026: a typing mistake
+
+        $r6 = $this->report(6);
+        $this->assertSame('age:9', $r6['rows'][0]['key'], 'No negative age rows');
+        $this->assertSame(1, $this->cell($r6, 'missing', 'class:' . $this->six->id, 'boy'));
+        $this->assertSame('DOB not recorded or invalid', end($r6['rows'])['label_en']);
+        $this->assertSame($this->report(1)['grand_total'], $r6['grand_total']);
+    }
+
     public function test_report_7_counts_two_types_once_under_multiple(): void
     {
         $r7 = $this->report(7);

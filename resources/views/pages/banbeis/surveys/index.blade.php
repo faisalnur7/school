@@ -48,7 +48,7 @@
                                 <span style="font-weight: var(--fw-semibold);">{{ $session->name_en }}</span>
                                 <span class="ds-sub">
                                     @if($survey)
-                                        {{ __('Reference date') }}: {{ $survey->reference_date->format('d M Y') }}
+                                        {{ __('Reference date') }}: {{ \App\Support\Banbeis\Num::date($survey->reference_date) }}
                                     @else
                                         {{ __('Not set up yet') }}
                                     @endif

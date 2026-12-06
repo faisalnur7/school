@@ -26,7 +26,7 @@ class PublicExamCandidateController extends Controller
         $exam = in_array($request->query('exam'), PublicExamCandidate::EXAMS, true) ? $request->query('exam') : 'SSC';
         $class = $classes->firstWhere('id', $request->integer('school_class_id'));
 
-        $enrolments = $session && $class ? $this->enrolments($session->id, $class->id) : collect();
+        $enrolments = $session && $class ? $this->enrolments($session->id, $class->id, $exam) : collect();
         $candidates = $enrolments->isNotEmpty()
             ? PublicExamCandidate::where('academic_session_id', $session->id)->where('exam', $exam)
                 ->whereIn('student_id', $enrolments->pluck('student_id'))->get()->keyBy('student_id')
@@ -51,11 +51,11 @@ class PublicExamCandidateController extends Controller
         ]);
 
         $rows = collect($data['rows'] ?? []);
-        $enrolments = $this->enrolments($data['academic_session_id'], $data['school_class_id'])->keyBy('student_id');
+        $enrolments = $this->enrolments($data['academic_session_id'], $data['school_class_id'], $data['exam'])->keyBy('student_id');
 
         $errors = [];
         if ($rows->keys()->contains(fn ($studentId) => ! $enrolments->has((int) $studentId))) {
-            $errors['rows'] = __('Some students are not active in this class and session.');
+            $errors['rows'] = __('Some students are not in this class and session.');
         }
         foreach ($rows as $studentId => $row) {
             $appeared = ! empty($row['has_appeared']);
@@ -97,13 +97,18 @@ class PublicExamCandidateController extends Controller
         ])->with('success', __('Public exam candidates saved.'));
     }
 
-    /** The class's active students in the session, by section and roll. */
-    private function enrolments(int $sessionId, int $classId): Collection
+    /**
+     * The class's active students in the session, plus anyone already entered for this exam who has
+     * since left (they still count in Report 11, so they stay editable), by section and roll.
+     */
+    private function enrolments(int $sessionId, int $classId, string $exam): Collection
     {
+        $entered = PublicExamCandidate::where('academic_session_id', $sessionId)->where('exam', $exam)->select('student_id');
+
         return StudentAcademicInformation::query()
             ->where('academic_session_id', $sessionId)
             ->where('school_class_id', $classId)
-            ->where('academic_status', 'active')
+            ->where(fn ($query) => $query->where('academic_status', 'active')->orWhereIn('student_id', $entered))
             ->with(['student:id,student_cid,full_name_en,full_name_bn,gender', 'section:id,name_en,name_bn', 'group:id,name_en,name_bn'])
             ->get()
             ->sortBy([fn ($a, $b) => strcmp((string) $a->section?->name_en, (string) $b->section?->name_en), fn ($a, $b) => (int) $a->roll <=> (int) $b->roll])

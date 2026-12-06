@@ -86,7 +86,12 @@
                                 <tr data-row @if($error) style="background: var(--c-danger-soft);" @endif>
                                     <td>
                                         <span style="font-weight: var(--fw-semibold);">{{ $bn && $e->student?->full_name_bn ? $e->student->full_name_bn : $e->student?->full_name_en }}</span>
-                                        <span class="ds-sub">{{ $e->student?->student_cid }}</span>
+                                        <span class="ds-sub">
+                                            {{ $e->student?->student_cid }}
+                                            @if($e->academic_status !== 'active')
+                                                <span class="ds-tag ds-tag--warning">{{ __('Left the school') }}</span>
+                                            @endif
+                                        </span>
                                     </td>
                                     <td class="ds-nowrap">{{ $e->section ? ($bn && $e->section->name_bn ? $e->section->name_bn : $e->section->name_en) : '—' }} · {{ $e->roll ?: '—' }}</td>
                                     <td>{{ $e->group ? ($bn && $e->group->name_bn ? $e->group->name_bn : $e->group->name_en) : '—' }}</td>
