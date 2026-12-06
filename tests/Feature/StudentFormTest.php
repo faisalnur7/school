@@ -38,6 +38,7 @@ class StudentFormTest extends TestCase
             'academic_session_id' => $session->id,
             'school_class_id' => $class->id,
             'section_id' => $section->id,
+            'gender' => 1,
             'disable' => 0,
         ], $overrides);
     }

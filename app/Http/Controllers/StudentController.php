@@ -822,9 +822,9 @@ class StudentController extends Controller
                 'max:' . MaxImageSize::KB,
             ],
             'date_of_birth' => 'nullable|date',
-            'gender' => 'nullable|integer',
+            'gender' => 'required|integer|in:1,2',
             'birth_certificate_number' => 'nullable|string|max:255',
-            'religion' => 'nullable|integer',
+            'religion' => 'nullable|integer|in:1,2,3,4,5',
             'blood_group' => 'nullable|integer',
             'disable' => 'nullable|boolean',
 

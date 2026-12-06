@@ -131,12 +131,14 @@ class Student extends Model
     const HINDU = 2;
     const CHRISTIAN = 3;
     const BUDDHIST = 4;
+    const OTHERS = 5;
 
     const RELIGIONS = [
         self::ISLAM => 'Islam',
         self::HINDU => 'Hindu',
         self::CHRISTIAN => 'Christian',
         self::BUDDHIST => 'Buddhist',
+        self::OTHERS => 'Others',
     ];
 
     public static function religionTokenFromId(?int $religion): string
@@ -146,6 +148,7 @@ class Student extends Model
             self::HINDU => 'hindu',
             self::CHRISTIAN => 'christian',
             self::BUDDHIST => 'buddhist',
+            self::OTHERS => 'other',
             default => 'other',
         };
     }
@@ -159,6 +162,7 @@ class Student extends Model
             'hindu', 'hinduism' => self::HINDU,
             'christian', 'christianity' => self::CHRISTIAN,
             'buddhist', 'buddhism' => self::BUDDHIST,
+            'other', 'others' => self::OTHERS,
             default => null,
         };
     }
