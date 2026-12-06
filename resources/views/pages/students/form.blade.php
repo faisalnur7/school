@@ -55,6 +55,10 @@
     $stipendProgrammeOptions = \App\Models\StipendProgramme::forDropdown($academic?->stipend_programme_id)->mapWithKeys(fn ($item) => [$item->id => $item->label()]);
     $isStipendHolder = (int) old('is_stipend_holder', (int) ($academic?->is_stipend_holder ?? 0)) === 1;
     $isRepeater = (bool) old('is_repeater', $academic?->is_repeater ?? false);
+    // Shift and version come from the section; each option carries them so the form can show them.
+    $sections->loadMissing('shift', 'version');
+    $sectionOptionAttrs = $sections->mapWithKeys(fn ($section) => [$section->id => ['data-shift' => $section->shift?->label() ?? '', 'data-version' => $section->version?->label() ?? '']])->all();
+    $selectedSection = $sections->firstWhere('id', (int) old('section_id', $academic?->section_id));
     // The scans are served by a route that needs one of these permissions.
     $canViewDocuments = (bool) auth()->user()?->hasAnyPermission(['view_students', 'view_card_add_student']);
 @endphp
@@ -103,7 +107,7 @@
                 <div class="ds-form-grid ds-form-grid--pairs">
                     @include('pages.students._field', ['name' => 'academic_session_id', 'id' => 'academicSessionSelect', 'label' => __('Academic session'), 'options' => $names($academicSessions), 'empty' => __('Select session'), 'value' => $academic?->academic_session_id, 'required' => true])
                     @include('pages.students._field', ['name' => 'school_class_id', 'id' => 'classSelect', 'label' => __('Class'), 'options' => $names($classes), 'empty' => __('Select class'), 'value' => $academic?->school_class_id, 'required' => true])
-                    @include('pages.students._field', ['name' => 'section_id', 'id' => 'sectionSelect', 'label' => __('Section'), 'options' => $names($sections), 'empty' => __('Select section'), 'value' => $academic?->section_id, 'required' => true])
+                    @include('pages.students._field', ['name' => 'section_id', 'id' => 'sectionSelect', 'label' => __('Section'), 'options' => $names($sections), 'optionAttrs' => $sectionOptionAttrs, 'empty' => __('Select section'), 'value' => $academic?->section_id, 'required' => true, 'hint' => __('Shift · version') . ': ' . ($selectedSection?->shiftVersionLabel() ?? '—')])
                     @include('pages.students._field', ['name' => 'group_id', 'id' => 'groupSelect', 'label' => __('Group'), 'options' => $names($groups), 'empty' => __('No group'), 'value' => $academic?->group_id])
                     @include('pages.students._field', ['name' => 'roll', 'label' => __('Roll number'), 'value' => $academic?->roll, 'attrs' => ['readonly' => $isEdit ? null : 'readonly']])
                     @include('pages.students._field', ['name' => 'student_cid', 'label' => __('Student ID'), 'value' => $student?->student_cid ?? ($nextStudentCid ?? ''), 'attrs' => ['readonly' => $isEdit ? null : 'readonly']])

@@ -136,6 +136,16 @@
         }
 
         $('#isEthnicMinority, #disableSelect, #isStipendHolder').on('change', toggleYesDetails);
+
+        // ============= SHIFT / VERSION (read-only, from the section) =============
+
+        function showSectionShiftVersion() {
+            const option = $('#sectionSelect option:selected');
+            const parts = [option.attr('data-shift'), option.attr('data-version')].filter(Boolean);
+            $('#sectionSelect_hint').text(@json(__('Shift · version')) + ': ' + (parts.length ? parts.join(' · ') : '—'));
+        }
+
+        $('#sectionSelect').on('change', showSectionShiftVersion);
         toggleYesDetails();
 
         // ============= SAME ADDRESS (edit form) =============

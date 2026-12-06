@@ -949,6 +949,10 @@
                                         <div class="student-profile-info-value">{{ $currentAcademicInfo->group->name_en ?? 'N/A' }}</div>
                                     </div>
                                     <div class="student-profile-info-item">
+                                        <span class="student-profile-info-label">{{ __('Shift · version') }}</span>
+                                        <div class="student-profile-info-value">{{ $currentAcademicInfo->section?->shiftVersionLabel() ?? '—' }}</div>
+                                    </div>
+                                    <div class="student-profile-info-item">
                                         <span class="student-profile-info-label">{{ __('Joined as') }}</span>
                                         <div class="student-profile-info-value">{{ __(\App\Models\StudentAcademicInformation::PROMOTION_STATUS_LABELS[$currentAcademicInfo->promotion_status] ?? '—') }}</div>
                                     </div>

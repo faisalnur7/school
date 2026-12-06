@@ -101,6 +101,8 @@
             ['Session',   $ai?->academicSession?->name_en ?? '—'],
             ['Class',     $ai?->schoolClass?->name_en ?? '—'],
             ['Section',   $ai?->section?->name_en ?? '—'],
+            ['Shift',     $ai?->section?->shift?->name ?? '—'],
+            ['Version',   $ai?->section?->version?->name ?? '—'],
             ['Group',     $ai?->group?->name_en ?? '—'],
             ['Roll',      $ai?->roll ?? '—'],
             ['Joined As', $ai ? (\App\Models\StudentAcademicInformation::PROMOTION_STATUS_LABELS[$ai->promotion_status] ?? '—') : '—'],

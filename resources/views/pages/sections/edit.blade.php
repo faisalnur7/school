@@ -56,6 +56,8 @@
                                 <input id="sections-edit-name-bn" type="text" name="name_bn" class="form-control" value="{{ $section->name_bn }}"
                                     required>
                             </div>
+
+                            @include('pages.sections._shift_version')
             </div>
 
             <div class="card-footer bg-light border-top py-2 px-3">

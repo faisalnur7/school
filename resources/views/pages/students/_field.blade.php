@@ -1,7 +1,7 @@
 {{--
     One labelled field of the student form.
     $name, $label; optional: $id, $type ('text', 'textarea', 'date'…), $value (the saved value), $required,
-    $options ([value => text], makes it a select) with $empty (text of the blank option), $hint, $attrs, $class.
+    $options ([value => text], makes it a select) with $empty (text of the blank option), $optionAttrs ([value => [attribute => value]]), $hint, $attrs, $class.
 --}}
 @php
     $id = $id ?? $name;
@@ -22,7 +22,7 @@
         <select id="{{ $id }}" name="{{ $name }}" class="{{ $inputClass }}" @required($required) {{ $aria }}>
             @isset($empty)<option value="">{{ $empty }}</option>@endisset
             @foreach($options as $optionValue => $optionText)
-                <option value="{{ $optionValue }}" @selected((string) $current === (string) $optionValue)>{{ $optionText }}</option>
+                <option value="{{ $optionValue }}" @selected((string) $current === (string) $optionValue) {{ new \Illuminate\View\ComponentAttributeBag($optionAttrs[$optionValue] ?? []) }}>{{ $optionText }}</option>
             @endforeach
         </select>
     @elseif($type === 'textarea')

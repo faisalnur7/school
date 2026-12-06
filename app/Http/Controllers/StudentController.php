@@ -569,7 +569,8 @@ class StudentController extends Controller
         $student = Student::with([
             'academicInformations.academicSession',
             'academicInformations.schoolClass',
-            'academicInformations.section',
+            'academicInformations.section.shift',
+            'academicInformations.section.version',
             'academicInformations.group',
             'academicInformations.stipendProgramme',
             'fees.feeSet',
@@ -642,7 +643,8 @@ class StudentController extends Controller
         $student = Student::with([
             'academicInformations.academicSession',
             'academicInformations.schoolClass',
-            'academicInformations.section',
+            'academicInformations.section.shift',
+            'academicInformations.section.version',
             'academicInformations.group',
             'academicInformations.stipendProgramme',
             'fathersProfession',
