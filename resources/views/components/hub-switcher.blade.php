@@ -53,7 +53,6 @@
             ['label' => __('Student Strength'), 'route' => 'students.strength-report', 'permission' => 'view_student_strength_report', 'match' => ['students.strength-report*']],
             ['label' => __('Annual Survey Reports'), 'route' => 'annual-survey.reports.index', 'permission' => 'view_annual_survey_reports', 'match' => ['annual-survey.reports.*']],
             ['label' => __('Annual Survey Settings'), 'route' => 'annual-survey.surveys.index', 'permission' => 'manage_annual_survey_settings', 'match' => ['annual-survey.surveys.*']],
-            ['label' => __('Public Exam Candidates'), 'route' => 'annual-survey.public-exams.index', 'permission' => 'manage_public_exam_results', 'match' => ['annual-survey.public-exams.*']],
             ['label' => __('Birthdays'), 'route' => 'students.birthdays', 'permission' => 'view_card_student_birthdays', 'match' => ['students.birthdays']],
         ],
         'results.hub' => [

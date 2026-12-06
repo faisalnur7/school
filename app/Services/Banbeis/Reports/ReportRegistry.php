@@ -2,7 +2,7 @@
 
 namespace App\Services\Banbeis\Reports;
 
-/** The 11 BANBEIS student reports, by number. */
+/** The 10 BANBEIS student reports, by number. */
 class ReportRegistry
 {
     public const REPORTS = [
@@ -16,7 +16,6 @@ class ReportRegistry
         8 => Report08Repeaters::class,
         9 => Report09PreviousYearLeavers::class,
         10 => Report10Stipends::class,
-        11 => Report11PublicExams::class,
     ];
 
     /** @return array<int, BanbeisReport> */

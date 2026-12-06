@@ -592,11 +592,6 @@ Route::group(['middleware' => ['auth']], function () {
         Route::get('/{number}/cell', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'cell'])->whereNumber('number')->name('cell');
     });
 
-    Route::middleware('permission:manage_public_exam_results')->prefix('annual-survey/public-exams')->name('annual-survey.public-exams.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\Banbeis\PublicExamCandidateController::class, 'index'])->name('index');
-        Route::post('/', [\App\Http\Controllers\Banbeis\PublicExamCandidateController::class, 'save'])->name('save');
-    });
-
     // Before the /students/{id}/... routes, which would otherwise catch these URLs.
     Route::middleware('permission:view_student_strength_report')->group(function () {
         Route::get('/students/strength-report', [\App\Http\Controllers\StudentStrengthReportController::class, 'index'])->name('students.strength-report');

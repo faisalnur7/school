@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
  * column_groups [{key, label_en, label_bn, missing}], cells[row][group][boy|girl|total],
  * row_totals, column_totals, grand_total, class_totals[class id], members[row][group][gender] (ids),
  * reconciles_with_master, notice (English text or null), reference[row] (class totals, subset reports),
- * extra_tables (same shape), pass_rates (Report 11), show_row_totals, field_label_en/bn.
+ * extra_tables (same shape), show_row_totals, field_label_en/bn.
  */
 interface BanbeisReport
 {

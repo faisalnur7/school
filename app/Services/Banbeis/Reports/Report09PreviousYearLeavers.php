@@ -110,6 +110,6 @@ class Report09PreviousYearLeavers extends AbstractReport
 
     private function packageTable(Grid $grid, string $titleEn, string $titleBn): array
     {
-        return array_merge(['title_en' => $titleEn, 'title_bn' => $titleBn, 'show_row_totals' => false, 'notice' => null, 'reference' => null, 'pass_rates' => null], $grid->toArray());
+        return array_merge(['title_en' => $titleEn, 'title_bn' => $titleBn, 'show_row_totals' => false, 'notice' => null, 'reference' => null], $grid->toArray());
     }
 }

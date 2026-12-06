@@ -92,24 +92,6 @@ class BanbeisReportPagesTest extends TestCase
             ->assertViewHas('items', fn ($items) => $items->count() === 3);
     }
 
-    public function test_report_11_header_counts_registered_candidates_not_the_sum_of_columns(): void
-    {
-        $student = \App\Models\StudentAcademicInformation::first();
-        \App\Models\PublicExamCandidate::create([
-            'student_id' => $student->student_id, 'academic_session_id' => $this->session->id, 'exam' => 'SSC',
-            'is_registered' => true, 'has_appeared' => true, 'result_status' => 'passed',
-        ]);
-
-        $data = \App\Services\Banbeis\Reports\ReportRegistry::get(11)->build($this->session);
-        $this->assertSame(['boy' => 1, 'girl' => 0, 'total' => 1], $data['headline']);
-        $this->assertSame('Registered', $data['headline_label_en']);
-
-        $this->actingAs($this->admin)
-            ->get(route('annual-survey.reports.show', ['number' => 11, 'academic_session_id' => $this->session->id]))
-            ->assertSee('Registered · Total <strong>1</strong>', false)
-            ->assertDontSee('<strong>3</strong>', false);
-    }
-
     public function test_report_3_says_it_adds_up_only_for_the_classes_shown(): void
     {
         $this->actingAs($this->admin)
@@ -120,6 +102,16 @@ class BanbeisReportPagesTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('annual-survey.reports.show', ['number' => 4, 'academic_session_id' => $this->session->id]))
             ->assertSee('Adds up to Report 1. Students');
+    }
+
+    public function test_public_exam_entry_and_report_11_are_gone(): void
+    {
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('annual-survey.public-exams.index'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('public_exam_candidates'));
+        $this->actingAs($this->admin)->get('/annual-survey/public-exams')->assertNotFound();
+        $this->actingAs($this->admin)->get(route('annual-survey.reports.show', ['number' => 11, 'academic_session_id' => $this->session->id]))->assertNotFound();
+        $this->actingAs($this->admin)->get(route('students.hub'))->assertDontSee('Public Exam Candidates');
+        $this->actingAs($this->admin)->get(route('annual-survey.reports.index', ['academic_session_id' => $this->session->id]))->assertDontSee('Public exams');
     }
 
     public function test_session_without_survey_shows_a_prompt_instead_of_the_report(): void

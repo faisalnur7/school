@@ -11,7 +11,6 @@ return new class extends Migration
     private const PERMISSIONS = [
         'view_annual_survey_reports' => ['Students', 'View Annual Survey Reports', ['Super Admin', 'Admin']],
         'manage_annual_survey_settings' => ['Students', 'Manage Annual Survey Settings', ['Super Admin', 'Admin']],
-        'manage_public_exam_results' => ['Students', 'Manage Public Exam Candidates', ['Super Admin', 'Admin']],
     ];
 
     public function up(): void

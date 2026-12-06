@@ -26,9 +26,8 @@ class AnnualSurveyNamingTest extends TestCase
             route('annual-survey.reports.index', ['academic_session_id' => $noSurvey->id]),
             route('annual-survey.reports.print', ['academic_session_id' => $session->id]),
             route('annual-survey.reports.cell', ['number' => 1, 'academic_session_id' => $session->id, 'row' => 'class:' . $class->id, 'group' => 'students', 'gender' => 'boy']),
-            route('annual-survey.public-exams.index', ['academic_session_id' => $session->id, 'exam' => 'SSC', 'school_class_id' => $class->id]),
         ];
-        foreach (range(1, 11) as $number) {
+        foreach (range(1, 10) as $number) {
             $urls[] = route('annual-survey.reports.show', ['number' => $number, 'academic_session_id' => $session->id]);
         }
 
@@ -46,9 +45,9 @@ class AnnualSurveyNamingTest extends TestCase
     public function test_permission_names_on_the_roles_page_say_annual_survey(): void
     {
         $this->seed(\Database\Seeders\PermissionSeeder::class);
-        $names = \App\Models\Permission::whereIn('name', ['view_annual_survey_reports', 'manage_annual_survey_settings', 'manage_public_exam_results'])->pluck('display_name');
+        $names = \App\Models\Permission::whereIn('name', ['view_annual_survey_reports', 'manage_annual_survey_settings'])->pluck('display_name');
 
-        $this->assertCount(3, $names);
+        $this->assertCount(2, $names);
         $html = $this->actingAs(\App\Models\User::factory()->create(['is_super_admin' => true]))->get(route('roles.create'))->assertOk()->getContent();
         $this->assertDoesNotMatchRegularExpression('/banbeis/i', $html, 'Roles page');
         $this->assertEmpty($names->filter(fn ($name) => stripos($name, 'banbeis') !== false)->all());

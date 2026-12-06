@@ -18,10 +18,9 @@
         </div>
         <div class="ds-stat-chips">
             @if($data)
-                @php $prefix = $data['headline_label_en'] ? ($bn ? $data['headline_label_bn'] : $data['headline_label_en']) . ' · ' : ''; @endphp
-                <span class="ds-stat-chip">{{ $prefix }}{{ __('Boy') }} <strong>{{ Num::format($data['headline']['boy']) }}</strong></span>
-                <span class="ds-stat-chip">{{ $prefix }}{{ __('Girl') }} <strong>{{ Num::format($data['headline']['girl']) }}</strong></span>
-                <span class="ds-stat-chip ds-stat-chip--success">{{ $prefix }}{{ __('Total') }} <strong>{{ Num::format($data['headline']['total']) }}</strong></span>
+                <span class="ds-stat-chip">{{ __('Boy') }} <strong>{{ Num::format($data['grand_total']['boy']) }}</strong></span>
+                <span class="ds-stat-chip">{{ __('Girl') }} <strong>{{ Num::format($data['grand_total']['girl']) }}</strong></span>
+                <span class="ds-stat-chip ds-stat-chip--success">{{ __('Total') }} <strong>{{ Num::format($data['grand_total']['total']) }}</strong></span>
             @endif
             @if($report->number() > 1)
                 <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ route('annual-survey.reports.show', ['number' => $report->number() - 1] + request()->only('academic_session_id', 'show_empty')) }}" aria-label="{{ __('Previous report') }}"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
@@ -45,7 +44,7 @@
                         · {{ __('Adds up to Report 1. Students with missing details are shown under "Not recorded".') }}
                     @elseif($report->number() === 9)
                         · {{ isset($data['previous_session']) ? __('Leavers of session :session', ['session' => $data['previous_session']]) : '' }}
-                    @elseif($report->number() !== 11)
+                    @else
                         · {{ __('A part of the students in Report 1, so it does not add up to it.') }}
                     @endif
                 </span>
@@ -58,7 +57,7 @@
                 <div class="ds-table__empty"><strong>{{ __($data['notice']) }}</strong></div>
             @else
                 @include('pages.banbeis.reports._grid', [
-                    'data' => $data + ['row_header' => $report->number() === 6 ? __('Age') : ($report->number() === 11 ? __('Exam · Group') : __('Class'))],
+                    'data' => $data + ['row_header' => $report->number() === 6 ? __('Age') : __('Class')],
                     'cellUrl' => fn ($row, $group, $gender) => route('annual-survey.reports.cell', ['number' => $report->number(), 'academic_session_id' => $session->id, 'row' => $row, 'group' => $group, 'gender' => $gender]),
                 ])
             @endif

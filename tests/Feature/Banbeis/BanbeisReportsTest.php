@@ -7,7 +7,6 @@ use App\Models\DisabilityType;
 use App\Models\DropoutReason;
 use App\Models\EthnicGroup;
 use App\Models\Group;
-use App\Models\PublicExamCandidate;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Shift;
@@ -84,10 +83,10 @@ class BanbeisReportsTest extends TestCase
         return $report['cells'][$row][$group][$gender] ?? 0;
     }
 
-    public function test_registry_lists_eleven_reports_with_both_titles(): void
+    public function test_registry_lists_ten_reports_with_both_titles(): void
     {
         $reports = ReportRegistry::all();
-        $this->assertSame(range(1, 11), array_keys($reports));
+        $this->assertSame(range(1, 10), array_keys($reports));
         foreach ($reports as $report) {
             $this->assertNotEmpty($report->titleEn());
             $this->assertNotEmpty($report->titleBn());
@@ -300,29 +299,5 @@ class BanbeisReportsTest extends TestCase
         $this->assertSame(1, $this->cell($reasons, 'missing', 'dropouts', 'girl'));
     }
 
-    public function test_report_11_counts_registered_appeared_passed_and_pass_rate(): void
-    {
-        $enrolments = \App\Models\StudentAcademicInformation::where('school_class_id', $this->nine->id)->with('student')->get();
-        $candidate = fn ($e, array $attrs) => PublicExamCandidate::create(array_merge([
-            'student_id' => $e->student_id, 'academic_session_id' => $this->s2026->id, 'exam' => 'SSC',
-            'group_id' => $e->group_id, 'registration_no' => 'R' . $e->id, 'is_registered' => true,
-        ], $attrs));
-        [$boy, $noGroupGirl, $humanitiesGirl] = $enrolments->all();
-        $candidate($boy, ['has_appeared' => true, 'result_status' => 'passed', 'gpa' => 4.5]);
-        $candidate($noGroupGirl, ['group_id' => $this->science->id, 'has_appeared' => true, 'result_status' => 'failed']);
-        $candidate($humanitiesGirl, ['has_appeared' => false, 'result_status' => 'absent']);
-        $candidate($boy, ['exam' => 'JSC', 'group_id' => null, 'has_appeared' => true, 'result_status' => 'passed']);
 
-        $r11 = $this->report(11);
-        $sci = 'exam:SSC/group:' . $this->science->id;
-        $this->assertSame(['registered', 'appeared', 'passed'], array_column($r11['column_groups'], 'key'));
-        $this->assertSame(['boy' => 1, 'girl' => 1, 'total' => 2], $r11['cells'][$sci]['registered']);
-        $this->assertSame(['boy' => 1, 'girl' => 0, 'total' => 1], $r11['cells'][$sci]['passed']);
-        $this->assertEquals(50.0, $r11['pass_rates'][$sci]);
-        $this->assertSame(1, $this->cell($r11, 'exam:SSC/group:' . $this->humanities->id, 'registered', 'girl'));
-        $this->assertNull($r11['pass_rates']['exam:SSC/group:' . $this->humanities->id], 'Nobody appeared');
-        $this->assertSame(1, $this->cell($r11, 'exam:JSC/group:none', 'passed', 'boy'));
-        $this->assertSame('JSC · No group', collect($r11['rows'])->firstWhere('key', 'exam:JSC/group:none')['label_en']);
-        $this->assertEquals(100.0, $r11['pass_rates']['exam:JSC']);
-    }
 }

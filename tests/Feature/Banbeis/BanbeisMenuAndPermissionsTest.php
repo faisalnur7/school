@@ -13,7 +13,7 @@ class BanbeisMenuAndPermissionsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PERMISSIONS = ['view_annual_survey_reports', 'manage_annual_survey_settings', 'manage_public_exam_results'];
+    private const PERMISSIONS = ['view_annual_survey_reports', 'manage_annual_survey_settings'];
 
     public function test_backfill_gives_admin_and_super_admin_the_three_permissions(): void
     {
@@ -34,7 +34,8 @@ class BanbeisMenuAndPermissionsTest extends TestCase
     {
         $this->seed(\Database\Seeders\PermissionSeeder::class);
 
-        $this->assertSame(3, Permission::whereIn('name', self::PERMISSIONS)->count());
+        $this->assertSame(2, Permission::whereIn('name', self::PERMISSIONS)->count());
+        $this->assertSame(0, Permission::where('name', 'manage_public_exam_results')->count());
     }
 
     public function test_students_hub_shows_banbeis_to_permitted_staff_only(): void
@@ -51,13 +52,13 @@ class BanbeisMenuAndPermissionsTest extends TestCase
         $this->actingAs($clerk)->get(route('students.hub'))->assertOk()->assertDontSee(route('annual-survey.reports.index'), false);
     }
 
-    public function test_hub_switcher_lists_banbeis_pages_on_a_banbeis_page(): void
+    public function test_hub_switcher_lists_annual_survey_pages_on_an_annual_survey_page(): void
     {
         $admin = User::factory()->create(['is_super_admin' => true]);
 
-        $this->actingAs($admin)->get(route('annual-survey.public-exams.index'))
+        $this->actingAs($admin)->get(route('annual-survey.surveys.index'))
             ->assertOk()
-            ->assertSee(route('annual-survey.surveys.index'), false)
-            ->assertSee(route('annual-survey.reports.index'), false);
+            ->assertSee(route('annual-survey.reports.index'), false)
+            ->assertDontSee('/annual-survey/public-exams', false);
     }
 }

@@ -72,7 +72,7 @@
                 <div class="notice">{{ __($data['notice']) }}</div>
             @else
                 @include('pages.banbeis.reports._grid', [
-                    'data' => $data + ['row_header' => $data['number'] === 6 ? __('Age') : ($data['number'] === 11 ? __('Exam · Group') : __('Class'))],
+                    'data' => $data + ['row_header' => $data['number'] === 6 ? __('Age') : __('Class')],
                     'cellUrl' => null,
                 ])
             @endif

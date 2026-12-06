@@ -9,7 +9,6 @@
     $groups = $data['column_groups'];
     $showRowTotals = ($data['show_row_totals'] ?? true) && count($groups) > 1;
     $reference = $data['reference'] ?? null;
-    $passRates = $data['pass_rates'] ?? null;
     $genders = ['boy' => __('Boy'), 'girl' => __('Girl'), 'total' => __('Total')];
     // A number, linked to the students behind it. "*" means every row / every column group.
     $link = function (int $n, string $row, string $group, string $gender) use ($cellUrl) {
@@ -34,9 +33,6 @@
                 @endif
                 @if($reference !== null)
                     <th rowspan="2" class="ds-num ds-bgrid__group">{{ __('Class total') }}<span class="ds-sub">{{ __('for reference') }}</span></th>
-                @endif
-                @if($passRates !== null)
-                    <th rowspan="2" class="ds-num ds-bgrid__group">{{ __('Pass rate') }}</th>
                 @endif
             </tr>
             <tr>
@@ -69,12 +65,9 @@
                     @if($reference !== null)
                         <td class="ds-num ds-muted">{{ Num::format($reference[$row['key']]['total'] ?? 0) }}</td>
                     @endif
-                    @if($passRates !== null)
-                        <td class="ds-num">{{ isset($passRates[$row['key']]) ? Num::format($passRates[$row['key']], 1) . '%' : '—' }}</td>
-                    @endif
                 </tr>
             @empty
-                <tr><td colspan="{{ 1 + count($groups) * 3 + ($showRowTotals ? 3 : 0) + ($reference !== null ? 1 : 0) + ($passRates !== null ? 1 : 0) }}" class="ds-table__empty">{{ __('No students to count here.') }}</td></tr>
+                <tr><td colspan="{{ 1 + count($groups) * 3 + ($showRowTotals ? 3 : 0) + ($reference !== null ? 1 : 0) }}" class="ds-table__empty">{{ __('No students to count here.') }}</td></tr>
             @endforelse
         </tbody>
         @if($data['rows'] && ! collect($data['rows'])->every('subtotal'))
@@ -93,9 +86,6 @@
                     @endif
                     @if($reference !== null)
                         <td class="ds-num">{{ Num::format(collect($data['rows'])->sum(fn ($row) => $reference[$row['key']]['total'] ?? 0)) }}</td>
-                    @endif
-                    @if($passRates !== null)
-                        <td></td>
                     @endif
                 </tr>
             </tfoot>
