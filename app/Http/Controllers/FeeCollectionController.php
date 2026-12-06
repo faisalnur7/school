@@ -914,6 +914,20 @@ class FeeCollectionController extends Controller
                 return response()->json(['message' => 'Payment amount cannot be negative.'], 422);
             }
 
+            // A fee's waiver is recomputed on every instalment, but it is recorded only once:
+            // on later instalments record just the part no earlier payment has recorded yet.
+            $recordedWaivers = PaymentItem::query()
+                ->whereIn('fee_id', $fees->pluck('id')->all())
+                ->selectRaw('fee_id, SUM(scholarship_amount) as scholarship, SUM(free_studentship_amount) as free_studentship')
+                ->groupBy('fee_id')
+                ->get()
+                ->keyBy('fee_id');
+            foreach ($fees as $fee) {
+                $recorded = $recordedWaivers->get($fee->id);
+                $feeScholarshipAmounts[$fee->id] = round(max(0, ($feeScholarshipAmounts[$fee->id] ?? 0) - (float) ($recorded->scholarship ?? 0)), 2);
+                $feeFreeStudentshipAmounts[$fee->id] = round(max(0, ($feeFreeStudentshipAmounts[$fee->id] ?? 0) - (float) ($recorded->free_studentship ?? 0)), 2);
+            }
+
             $paymentMethod = $this->normalizePaymentMethod($request->payment_method);
             $paymentDate = Carbon::parse($request->payment_date)->toDateString();
             $paymentAmount = 0.0;
@@ -939,7 +953,8 @@ class FeeCollectionController extends Controller
                 'student_id'         => $studentId,
                 'amount'             => $paymentAmount,
                 'gross_amount'       => $grossAmount + $inventorySaleTotal + $inventoryDueGrossTotal,
-                'scholarship_amount' => $totalScholarshipDiscount,
+                // Scholarship only; free studentship is kept per fee on the payment items.
+                'scholarship_amount' => round(array_sum($feeScholarshipAmounts), 2),
                 'discount_type'      => $cartDiscount > 0 ? ($request->discount_type ?? 'flat') : null,
                 'discount_amount'    => $cartDiscount,
                 'payment_date'    => $paymentDate,
