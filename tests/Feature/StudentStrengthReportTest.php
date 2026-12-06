@@ -128,7 +128,8 @@ class StudentStrengthReportTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
-        $this->actingAs($admin)->get(route('students.hub'))->assertOk()->assertSee('Student Strength');
+        // The table now lives in Annual Survey Report 10, so the hub no longer links to this page.
+        $this->actingAs($admin)->get(route('students.hub'))->assertOk()->assertDontSee(route('students.strength-report'));
         $this->actingAs($admin)->get(route('reports.hub'))->assertOk()->assertDontSee('Student Strength');
 
         $role = Role::create(['name' => 'Reports Viewer']);
