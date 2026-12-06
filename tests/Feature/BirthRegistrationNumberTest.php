@@ -92,6 +92,17 @@ class BirthRegistrationNumberTest extends TestCase
             ->assertSessionHasErrors('birth_certificate_number');
     }
 
+    public function test_legacy_invalid_number_with_dashes_or_bangla_digits_unchanged_still_saves(): void
+    {
+        $dashed = $this->enrolled('STD-4', '1234-56');
+        $bangla = $this->enrolled('STD-5', '১২৩৪৫');
+
+        $this->actingAs($this->admin)->post(route('students.update', $dashed->id), $this->payload(['birth_certificate_number' => '1234-56', 'student_cid' => 'STD-4']))
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post(route('students.update', $bangla->id), $this->payload(['birth_certificate_number' => '১২৩৪৫', 'student_cid' => 'STD-5']))
+            ->assertSessionHasNoErrors();
+    }
+
     public function test_public_admission_form_rejects_short_number_and_takes_bangla_digits(): void
     {
         $session = AcademicSession::first();

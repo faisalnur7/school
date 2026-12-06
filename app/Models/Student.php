@@ -162,7 +162,8 @@ class Student extends Model
      */
     public static function birthRegistrationRules(?self $student = null, ?string $submitted = null): array
     {
-        if ($student && $submitted !== null && $submitted === $student->getOriginal('birth_certificate_number')) {
+        // Compared after the same clean-up, so a stored "1234-56" or Bangla digits still count as unchanged.
+        if ($student && $submitted !== null && $submitted === \App\Support\BanglaDigits::toAscii($student->getOriginal('birth_certificate_number'))) {
             return ['nullable', 'string', 'max:255'];
         }
 
