@@ -155,6 +155,28 @@ class Student extends Model
         self::OTHERS => 'Others',
     ];
 
+    /**
+     * Rules for the birth registration number, already passed through BanglaDigits::toAscii:
+     * optional, 17 digits and not used by another student. A number a student already had
+     * before this rule existed is left alone while it is not changed (students:check-birth-reg lists those).
+     */
+    public static function birthRegistrationRules(?self $student = null, ?string $submitted = null): array
+    {
+        if ($student && $submitted !== null && $submitted === $student->getOriginal('birth_certificate_number')) {
+            return ['nullable', 'string', 'max:255'];
+        }
+
+        return ['nullable', 'digits:17', \Illuminate\Validation\Rule::unique('students', 'birth_certificate_number')->ignore($student?->id)];
+    }
+
+    public static function birthRegistrationMessages(): array
+    {
+        return [
+            'birth_certificate_number.digits' => __('Birth registration number must be 17 digits'),
+            'birth_certificate_number.unique' => __('This birth registration number is already used by another student'),
+        ];
+    }
+
     public static function religionTokenFromId(?int $religion): string
     {
         return match ((int) $religion) {

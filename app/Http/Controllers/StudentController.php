@@ -7,6 +7,7 @@ use App\Support\ImageCompressor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\BanglaDigits;
 use App\Models\Student;
 use App\Support\AddressOptions;
 use App\Models\AcademicSession;
@@ -822,6 +823,10 @@ class StudentController extends Controller
             }
         }
 
+        if ($request->has('birth_certificate_number')) {
+            $request->merge(['birth_certificate_number' => BanglaDigits::toAscii($request->input('birth_certificate_number'))]);
+        }
+
         $documentRule = ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:' . Student::DOCUMENT_MAX_KB, new MaxImageSize];
 
         $validated = $request->validate([
@@ -836,7 +841,7 @@ class StudentController extends Controller
             ],
             'date_of_birth' => 'nullable|date',
             'gender' => 'required|integer|in:1,2',
-            'birth_certificate_number' => 'nullable|string|max:255',
+            'birth_certificate_number' => Student::birthRegistrationRules($student, $request->input('birth_certificate_number')),
             'religion' => 'nullable|integer|in:1,2,3,4,5',
             'blood_group' => 'nullable|integer',
             'disable' => 'nullable|boolean',
@@ -915,6 +920,7 @@ class StudentController extends Controller
             'student_cid' => 'nullable|string|max:50',
             'roll' => 'nullable|string|max:50',
         ], [
+            ...Student::birthRegistrationMessages(),
             'ethnic_group_id.required_if' => __('Choose the ethnic group.'),
             'disability_type_ids.required_if' => __('Choose at least one type of disability.'),
         ]);

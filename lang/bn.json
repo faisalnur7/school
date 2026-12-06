@@ -695,5 +695,8 @@
     "Choose at least one type of disability.": "অন্তত একটি প্রতিবন্ধিতার ধরন নির্বাচন করুন।",
     "Disability": "প্রতিবন্ধিতা",
     "Yes": "হ্যাঁ",
-    "No": "না"
+    "No": "না",
+    "Birth registration number must be 17 digits": "জন্ম নিবন্ধন নম্বর ১৭ সংখ্যার হতে হবে",
+    "This birth registration number is already used by another student": "এই জন্ম নিবন্ধন নম্বর অন্য একজন শিক্ষার্থীর নামে আছে",
+    "17 digits. Bangla digits are fine.": "১৭ সংখ্যা। বাংলা অঙ্কেও লেখা যাবে।"
 }
