@@ -2,7 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\AcademicSession;
 use App\Models\DisabilityType;
+use App\Models\EthnicGroup;
+use App\Models\IncomeRange;
+use App\Models\SchoolClass;
+use App\Models\Section;
+use App\Models\StudentAcademicInformation;
+use App\Models\User;
 use App\Models\Student;
 use Database\Seeders\BanbeisLookupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,10 +19,41 @@ class BanbeisStudentFieldsTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $admin;
+    private array $placement;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed(BanbeisLookupSeeder::class);
+        $this->admin = User::factory()->create(['is_super_admin' => true]);
+        $session = AcademicSession::create(['name_en' => '2026', 'name_bn' => '2026', 'status' => 1]);
+        $class = SchoolClass::create(['name_en' => 'Class 1', 'name_bn' => 'Class 1', 'status' => 1]);
+        $section = Section::create(['school_class_id' => $class->id, 'name_en' => 'A', 'name_bn' => 'A']);
+        $this->placement = ['academic_session_id' => $session->id, 'school_class_id' => $class->id, 'section_id' => $section->id];
+    }
+
+    private function payload(array $overrides = []): array
+    {
+        return array_merge($this->placement, [
+            'full_name_en' => 'Mong Marma',
+            'gender' => Student::MALE,
+            'religion' => Student::BUDDHIST,
+            'disable' => 0,
+        ], $overrides);
+    }
+
+    private function enrolled(array $attributes = []): Student
+    {
+        $student = Student::create(array_merge(['full_name_en' => 'Old Student', 'student_cid' => 'STD-9', 'gender' => 1, 'religion' => 1, 'status' => 1], $attributes));
+        StudentAcademicInformation::create(['student_id' => $student->id, 'roll' => '1'] + $this->placement);
+
+        return $student;
+    }
+
+    private function group(string $name): int
+    {
+        return EthnicGroup::where('name', $name)->value('id');
     }
 
     public function test_student_has_new_relations_and_defaults(): void
@@ -29,5 +67,127 @@ class BanbeisStudentFieldsTest extends TestCase
         $this->assertSame(1, $student->disabilityTypes()->count());
         $this->assertNull($student->ethnicGroup);
         $this->assertNull($student->monthlyIncomeRange);
+    }
+
+    public function test_ethnic_group_required_when_minority(): void
+    {
+        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['is_ethnic_minority' => 1]))
+            ->assertSessionHasErrors('ethnic_group_id');
+
+        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['is_ethnic_minority' => 1, 'ethnic_group_id' => $this->group('Marma')]))
+            ->assertSessionHasNoErrors();
+        $student = Student::firstOrFail();
+        $this->assertTrue($student->is_ethnic_minority);
+        $this->assertSame('Marma', $student->ethnicGroup->name);
+    }
+
+    public function test_ethnic_group_is_cleared_when_not_minority(): void
+    {
+        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['is_ethnic_minority' => 0, 'ethnic_group_id' => $this->group('Marma')]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull(Student::firstOrFail()->ethnic_group_id);
+    }
+
+    public function test_disability_type_required_when_disabled_and_cleared_when_not(): void
+    {
+        $visual = DisabilityType::where('name', 'Visual')->value('id');
+        $hearing = DisabilityType::where('name', 'Hearing')->value('id');
+
+        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['disable' => 1]))
+            ->assertSessionHasErrors('disability_type_ids');
+
+        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['disable' => 1, 'disability_type_ids' => [$visual, $hearing]]))
+            ->assertSessionHasNoErrors();
+        $student = Student::firstOrFail();
+        $this->assertSame(2, $student->disabilityTypes()->count());
+
+        $this->actingAs($this->admin)->post(route('students.update', $student->id), $this->payload(['disable' => 0, 'disability_type_ids' => [$visual], 'student_cid' => $student->student_cid]))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(0, $student->disabilityTypes()->count());
+    }
+
+    public function test_new_personal_address_and_income_fields_are_saved(): void
+    {
+        $range = IncomeRange::where('name', '10,000–20,000')->value('id');
+
+        $this->actingAs($this->admin)->post(route('students.store'), $this->payload([
+            'admission_no' => 'ADM-2026-001',
+            'admission_date' => '2026-01-05',
+            'nationality' => '',
+            'monthly_income_range_id' => $range,
+            'present_union_ward' => 'Ward 4',
+            'present_village' => 'Kaptai',
+            'permanent_union_ward' => 'Ward 2',
+            'permanent_village' => 'Rajasthali',
+        ]))->assertSessionHasNoErrors();
+
+        $student = Student::firstOrFail();
+        $this->assertSame('ADM-2026-001', $student->admission_no);
+        $this->assertSame('2026-01-05', $student->admission_date->toDateString());
+        $this->assertSame('Bangladeshi', $student->nationality);
+        $this->assertSame($range, $student->monthly_income_range_id);
+        $this->assertSame('Kaptai', $student->present_village);
+        $this->assertSame('Ward 2', $student->permanent_union_ward);
+    }
+
+    public function test_admission_no_must_be_unique(): void
+    {
+        $this->enrolled(['admission_no' => 'ADM-1']);
+
+        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['admission_no' => 'ADM-1']))
+            ->assertSessionHasErrors('admission_no');
+    }
+
+    public function test_inactive_ethnic_group_kept_on_edit(): void
+    {
+        $tripura = $this->group('Tripura');
+        $student = $this->enrolled(['is_ethnic_minority' => true, 'ethnic_group_id' => $tripura]);
+        EthnicGroup::whereKey($tripura)->update(['status' => 'inactive']);
+
+        $this->actingAs($this->admin)->get(route('students.edit', $student->id))
+            ->assertOk()
+            ->assertSee('<option value="' . $tripura . '" selected', false);
+
+        $this->actingAs($this->admin)->post(route('students.update', $student->id), $this->payload(['is_ethnic_minority' => 1, 'ethnic_group_id' => $tripura, 'student_cid' => $student->student_cid]))
+            ->assertSessionHasNoErrors();
+        $this->assertSame($tripura, $student->fresh()->ethnic_group_id);
+    }
+
+    public function test_old_student_without_new_fields_still_saves(): void
+    {
+        $student = $this->enrolled(['annual_income' => '2 lakh']);
+
+        $this->actingAs($this->admin)->post(route('students.update', $student->id), $this->payload(['full_name_en' => 'Old Student', 'student_cid' => $student->student_cid]))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('students.index'));
+        $this->assertSame('2 lakh', $student->fresh()->annual_income);
+    }
+
+    public function test_show_and_pdf_render_new_fields(): void
+    {
+        $student = $this->enrolled([
+            'is_ethnic_minority' => true,
+            'ethnic_group_id' => $this->group('Garo'),
+            'present_village' => 'Haluaghat',
+            'admission_no' => 'ADM-77',
+            'disable' => true,
+            'annual_income' => '2 lakh',
+        ]);
+        $student->disabilityTypes()->attach(DisabilityType::where('name', 'Speech')->value('id'));
+
+        $this->actingAs($this->admin)->get(route('students.show', $student->id))
+            ->assertOk()->assertSee('Garo')->assertSee('Haluaghat')->assertSee('ADM-77')->assertSee('Speech');
+        $this->actingAs($this->admin)->get(route('students.edit', $student->id))
+            ->assertOk()->assertSee('2 lakh', false)->assertDontSee('name="annual_income"', false);
+        $this->actingAs($this->admin)->get(route('students.pdf', $student->id))->assertOk();
+    }
+
+    public function test_admission_date_in_day_month_year_is_read_correctly(): void
+    {
+        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['admission_date' => '05/01/2026']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('2026-01-05', Student::firstOrFail()->admission_date->toDateString());
     }
 }

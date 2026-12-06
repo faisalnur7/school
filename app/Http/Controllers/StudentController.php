@@ -6,6 +6,7 @@ use App\Rules\MaxImageSize;
 use App\Support\ImageCompressor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use App\Models\Student;
 use App\Support\AddressOptions;
 use App\Models\AcademicSession;
@@ -301,6 +302,7 @@ class StudentController extends Controller
                 // ====== Create Student ======
                 $validated['student']['student_cid'] = Student::generateNextCid();
                 $student = Student::create($validated['student']);
+                $student->disabilityTypes()->sync($validated['disability_type_ids']);
                 app(StudentMobileAccountService::class)->createOrReset($student);
 
                 // ====== Document scans (private disk; they need the student's id) ======
@@ -386,8 +388,8 @@ class StudentController extends Controller
 
     public function update(Request $request, $id)
     {
-        $validated = $this->validateData($request);
         $student = Student::findOrFail($id);
+        $validated = $this->validateData($request, $student);
         $storedDocuments = [];
         $replacedDocuments = [];
 
@@ -422,6 +424,7 @@ class StudentController extends Controller
 
                 // ====== Update Student ======
                 $student->update($validated['student']);
+                $student->disabilityTypes()->sync($validated['disability_type_ids']);
 
                 // ====== Get Old Academic Info ======
                 $oldAcademic = $student->academicInformations()->first();
@@ -570,6 +573,9 @@ class StudentController extends Controller
             'inventorySales.payment',
             'inventorySales.createdBy',
             'fathersProfession',
+            'ethnicGroup',
+            'monthlyIncomeRange',
+            'disabilityTypes',
             'mothersProfession',
             'guardianProfession',
             'presentDivision',
@@ -634,6 +640,9 @@ class StudentController extends Controller
             'academicInformations.section',
             'academicInformations.group',
             'fathersProfession',
+            'ethnicGroup',
+            'monthlyIncomeRange',
+            'disabilityTypes',
             'mothersProfession',
             'guardianProfession',
         ])->findOrFail($id);
@@ -790,17 +799,21 @@ class StudentController extends Controller
     /**
      * Validation + separation
      */
-    private function validateData(Request $request): array
+    private function validateData(Request $request, ?Student $student = null): array
     {
         $this->shrinkUploadedImages($request);
 
-        if ($request->filled('date_of_birth')) {
-            $dob = trim((string) $request->date_of_birth);
+        // The date pickers show and send dd/mm/yyyy.
+        foreach (['date_of_birth', 'admission_date'] as $dateField) {
+            if (! $request->filled($dateField)) {
+                continue;
+            }
+            $typed = trim((string) $request->input($dateField));
 
             foreach (['d/m/Y', 'd-m-Y'] as $format) {
                 try {
                     $request->merge([
-                        'date_of_birth' => Carbon::createFromFormat($format, $dob)->format('Y-m-d')
+                        $dateField => Carbon::createFromFormat($format, $typed)->format('Y-m-d')
                     ]);
                     break;
                 } catch (\Throwable $e) {
@@ -827,6 +840,20 @@ class StudentController extends Controller
             'religion' => 'nullable|integer|in:1,2,3,4,5',
             'blood_group' => 'nullable|integer',
             'disable' => 'nullable|boolean',
+            'disability_type_ids' => 'nullable|array|required_if:disable,1',
+            'disability_type_ids.*' => 'integer|exists:disability_types,id',
+
+            // ================= BANBEIS =================
+            'admission_no' => ['nullable', 'string', 'max:50', Rule::unique('students', 'admission_no')->ignore($student?->id)],
+            'admission_date' => 'nullable|date',
+            'nationality' => 'nullable|string|max:100',
+            'is_ethnic_minority' => 'nullable|boolean',
+            'ethnic_group_id' => 'nullable|required_if:is_ethnic_minority,1|integer|exists:ethnic_groups,id',
+            'monthly_income_range_id' => 'nullable|integer|exists:income_ranges,id',
+            'present_union_ward' => 'nullable|string|max:150',
+            'present_village' => 'nullable|string|max:150',
+            'permanent_union_ward' => 'nullable|string|max:150',
+            'permanent_village' => 'nullable|string|max:150',
 
             // ================= FATHER =================
             'father_name'            => 'nullable|string|max:255',
@@ -841,9 +868,6 @@ class StudentController extends Controller
             'mothers_profession_id'  => 'nullable|integer|exists:professions,id',
             'mother_phone'           => 'nullable|string|max:50',
             'mother_email'           => 'nullable|email|max:255',
-
-            // ================= INCOME =================
-            'annual_income' => 'nullable|string|max:255',
 
             // ================= PRESENT ADDRESS =================
             'present_address' => 'nullable|string',
@@ -890,10 +914,22 @@ class StudentController extends Controller
             'group_id' => 'nullable|integer|exists:groups,id',
             'student_cid' => 'nullable|string|max:50',
             'roll' => 'nullable|string|max:50',
+        ], [
+            'ethnic_group_id.required_if' => __('Choose the ethnic group.'),
+            'disability_type_ids.required_if' => __('Choose at least one type of disability.'),
         ]);
+
+        // No/Yes answers clear the details that only belong to "Yes".
+        $validated['nationality'] = filled($validated['nationality'] ?? null) ? $validated['nationality'] : 'Bangladeshi';
+        $validated['is_ethnic_minority'] = (bool) ($validated['is_ethnic_minority'] ?? false);
+        if (! $validated['is_ethnic_minority']) {
+            $validated['ethnic_group_id'] = null;
+        }
+        $disabilityTypeIds = ! empty($validated['disable']) ? array_map('intval', $validated['disability_type_ids'] ?? []) : [];
 
         // Separate student fields
         $studentFields = collect($validated)->except([
+            'disability_type_ids',
             'academic_session_id',
             'school_class_id',
             'section_id',
@@ -908,6 +944,7 @@ class StudentController extends Controller
 
         return [
             'student' => $studentFields,
+            'disability_type_ids' => $disabilityTypeIds,
         ];
     }
 

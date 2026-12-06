@@ -127,11 +127,21 @@
         $('input[name="guardian_type"]').on('change', toggleGuardian);
         toggleGuardian();
 
+        // ============= ETHNIC GROUP / DISABILITY TYPES (only for "Yes") =============
+
+        function toggleYesDetails() {
+            $('#ethnicGroupField').prop('hidden', $('#isEthnicMinority').val() !== '1');
+            $('#disabilityTypesField').prop('hidden', $('#disableSelect').val() !== '1');
+        }
+
+        $('#isEthnicMinority, #disableSelect').on('change', toggleYesDetails);
+        toggleYesDetails();
+
         // ============= SAME ADDRESS (edit form) =============
 
         @isset($student)
             @php
-                $addressParts = ['division_id', 'district_id', 'police_station_id', 'post_office_id', 'address'];
+                $addressParts = ['division_id', 'district_id', 'police_station_id', 'post_office_id', 'union_ward', 'village', 'address'];
                 $presentAddress = array_map(fn ($part) => (string) $student->{'present_' . $part}, $addressParts);
                 $permanentAddress = array_map(fn ($part) => (string) $student->{'permanent_' . $part}, $addressParts);
                 $hasPresentAddress = array_filter($presentAddress) !== [];

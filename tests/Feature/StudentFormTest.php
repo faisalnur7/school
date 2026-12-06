@@ -67,7 +67,7 @@ class StudentFormTest extends TestCase
         foreach (['present_address', 'permanent_address', 'guardian_address'] as $name) {
             $response->assertSee('<textarea id="' . $name . '"', false);
         }
-        foreach (['previous_school', 'previous_class_appeared', 'tc_number', 'annual_income'] as $name) {
+        foreach (['previous_school', 'previous_class_appeared', 'tc_number', 'nationality', 'admission_no', 'present_union_ward', 'present_village', 'permanent_village'] as $name) {
             $response->assertSee('<input id="' . $name . '" type="text"', false);
         }
         foreach (array_keys(Student::DOCUMENTS) as $column) {

@@ -750,6 +750,26 @@
                                     <span class="student-profile-info-label">CID</span>
                                     <div class="student-profile-info-value">{{ $student->student_cid ?? 'N/A' }}</div>
                                 </div>
+                                <div class="student-profile-info-item">
+                                    <span class="student-profile-info-label">{{ __('Admission number') }}</span>
+                                    <div class="student-profile-info-value">{{ $student->admission_no ?: '—' }}</div>
+                                </div>
+                                <div class="student-profile-info-item">
+                                    <span class="student-profile-info-label">{{ __('Admission date') }}</span>
+                                    <div class="student-profile-info-value">{{ $student->admission_date?->format('d M Y') ?? '—' }}</div>
+                                </div>
+                                <div class="student-profile-info-item">
+                                    <span class="student-profile-info-label">{{ __('Nationality') }}</span>
+                                    <div class="student-profile-info-value">{{ $student->nationality ?: '—' }}</div>
+                                </div>
+                                <div class="student-profile-info-item">
+                                    <span class="student-profile-info-label">{{ __('Ethnic minority') }}</span>
+                                    <div class="student-profile-info-value">{{ $student->is_ethnic_minority ? __('Yes') . ($student->ethnicGroup ? ' · ' . $student->ethnicGroup->label() : '') : __('No') }}</div>
+                                </div>
+                                <div class="student-profile-info-item">
+                                    <span class="student-profile-info-label">{{ __('Disability') }}</span>
+                                    <div class="student-profile-info-value">{{ $student->disable ? __('Yes') . ($student->disabilityTypes->isNotEmpty() ? ' · ' . $student->disabilityTypes->map->label()->implode(', ') : '') : __('No') }}</div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -827,6 +847,16 @@
                                         <span class="student-profile-info-label">Guardian Address</span>
                                         <div class="student-profile-info-value">{{ $student->guardian_address ?? 'N/A' }}</div>
                                     </div>
+                                    <div class="student-profile-info-item">
+                                        <span class="student-profile-info-label">{{ __('Family monthly income (Tk)') }}</span>
+                                        <div class="student-profile-info-value">{{ $student->monthlyIncomeRange?->label() ?? '—' }}</div>
+                                    </div>
+                                    @if(filled($student->annual_income))
+                                        <div class="student-profile-info-item">
+                                            <span class="student-profile-info-label">{{ __('Family annual income (old record)') }}</span>
+                                            <div class="student-profile-info-value">{{ $student->annual_income }}</div>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -849,6 +879,14 @@
                                 <div class="student-profile-info-item">
                                     <span class="student-profile-info-label">Permanent Address</span>
                                     <div class="student-profile-info-value">{{ $student->permanent_address ?? 'N/A' }}</div>
+                                </div>
+                                <div class="student-profile-info-item">
+                                    <span class="student-profile-info-label">{{ __('Present union / ward, village') }}</span>
+                                    <div class="student-profile-info-value">{{ collect([$student->present_union_ward, $student->present_village])->filter()->implode(', ') ?: '—' }}</div>
+                                </div>
+                                <div class="student-profile-info-item">
+                                    <span class="student-profile-info-label">{{ __('Permanent union / ward, village') }}</span>
+                                    <div class="student-profile-info-value">{{ collect([$student->permanent_union_ward, $student->permanent_village])->filter()->implode(', ') ?: '—' }}</div>
                                 </div>
                                 <div class="student-profile-info-item">
                                     <span class="student-profile-info-label">Present Location</span>
