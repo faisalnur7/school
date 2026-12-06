@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    // The login page reads the school settings, so the tables must exist.
+    use RefreshDatabase;
+
     /**
      * The root URL is the dashboard, which needs a login: guests are sent to a working login page.
      */
