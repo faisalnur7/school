@@ -10,12 +10,7 @@ use App\Models\AdmissionApplicationDraft;
 use App\Models\AdmissionConversion;
 use App\Models\AdmissionExam;
 use App\Models\AdmissionExamClassSetting;
-use App\Models\Account;
-use App\Models\HandCash;
-use App\Models\Income;
-use App\Models\IncomeCategory;
 use App\Models\SchoolClass;
-use App\Models\Transaction;
 use App\Models\Division;
 use App\Models\FeeSet;
 use App\Models\Group;
@@ -24,7 +19,7 @@ use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentAcademicInformation;
 use App\Services\AdmissionConversionService;
-use App\Services\JournalService;
+use App\Services\AdmissionFormIncomeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -304,53 +299,20 @@ class AdmissionController extends Controller
         $discountAmount = (int) ($data['discount_amount'] ?? 0);
         $amount = round($grossAmount - $discountAmount, 2);
 
-        $cash = HandCash::where('is_active', true)->first();
+        $incomes = app(AdmissionFormIncomeService::class);
+        $cash = $incomes->activeHandCash();
         if (! $cash) {
-            return back()->withErrors(['payment' => 'No active Hand Cash account. Create one under Accounts → Hand Cash first.']);
+            return back()->withErrors(['payment' => AdmissionFormIncomeService::NO_HAND_CASH_MESSAGE]);
         }
 
-        DB::transaction(function () use ($application, $data, $grossAmount, $discountAmount, $amount, $cash) {
-            $category = IncomeCategory::firstOrCreate(
-                ['slug' => 'admission-form'],
-                ['name' => 'Admission Form', 'is_active' => true]
-            );
-            $income = Income::create([
-                'income_category_id' => $category->id,
-                'title' => 'Admission form payment - ' . $application->application_number,
-                'amount' => $amount,
-                'income_date' => now()->format('Y-m-d'),
-                'payment_method' => 'Cash',
-                'reference_no' => $data['payment_reference'] ?? null,
-                'description' => $data['remarks'] ?? null,
-                'recorded_by' => auth()->id(),
-                'account_type' => HandCash::class,
-                'account_id' => $cash->id,
-            ]);
-
-            Transaction::create([
-                'reference_no' => Transaction::generateReference(),
-                'type' => 'income',
-                'income_category_id' => $category->id,
-                'amount' => $amount,
-                'description' => $data['remarks'] ?? 'Admission form payment.',
-                'transaction_date' => now()->format('Y-m-d'),
-                'payment_method' => 'Cash',
-                'reference_note' => $data['payment_reference'] ?? null,
-                'transactionable_type' => Income::class,
-                'transactionable_id' => $income->id,
-                'recorded_by' => auth()->id(),
-            ]);
-
-            JournalService::postSafe(
-                now()->toDateString(),
-                $income->title,
-                [
-                    ['account_id' => Account::resolveForSource(HandCash::class, $cash->id), 'debit' => $amount, 'credit' => 0],
-                    ['account_id' => Account::resolveForSource(IncomeCategory::class, $category->id), 'debit' => 0, 'credit' => $amount],
-                ],
-                Income::class,
-                $income->id,
-                auth()->id()
+        DB::transaction(function () use ($application, $data, $grossAmount, $discountAmount, $amount, $cash, $incomes) {
+            $incomes->record(
+                $cash,
+                'Admission form payment - ' . $application->application_number,
+                $amount,
+                $data['payment_reference'] ?? null,
+                $data['remarks'] ?? null,
+                $data['remarks'] ?? 'Admission form payment.',
             );
 
             $application->payment()->updateOrCreate([], [
@@ -1134,6 +1096,7 @@ class AdmissionController extends Controller
     {
         return [
             ['icon' => 'fa-calendar-alt', 'title' => 'Admission Exams', 'subtitle' => 'Create exams and classwise pass marks', 'route' => 'admissions.exams', 'permission' => 'view_admission_exams', 'from' => '#0f766e', 'to' => '#0d9488'],
+            ['icon' => 'fa-receipt', 'title' => 'Form Sales', 'subtitle' => 'Sell paper admission forms at the counter', 'route' => 'admissions.form-sales', 'permission' => 'view_admission_management', 'from' => '#b45309', 'to' => '#92400e'],
             ['icon' => 'fa-file-alt', 'title' => 'Applications', 'subtitle' => 'Review every submitted application', 'route' => 'admissions.applications', 'permission' => 'view_admission_applications', 'from' => '#2563eb', 'to' => '#1d4ed8'],
             ['icon' => 'fa-id-card', 'title' => 'Admit Cards', 'subtitle' => 'Generate and print paid applicants cards', 'route' => 'admissions.admit-cards', 'permission' => 'manage_admission_admit_cards', 'from' => '#7c3aed', 'to' => '#6d28d9'],
             ['icon' => 'fa-pen', 'title' => 'Merit and Results', 'subtitle' => 'Enter marks and view passed or failed lists', 'route' => 'admissions.results', 'permission' => 'view_admission_results', 'from' => '#dc2626', 'to' => '#b91c1c'],

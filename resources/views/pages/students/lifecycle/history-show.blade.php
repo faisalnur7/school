@@ -42,6 +42,7 @@
                         'withdrawn'   => 'bg-yellow-100 text-yellow-700',
                         'transferred' => 'bg-orange-100 text-orange-700',
                         'expelled'    => 'bg-red-100 text-red-700',
+                        'dropout'     => 'bg-amber-100 text-amber-800',
                     ];
                     $promoColors = [
                         'new_admission' => 'bg-cyan-100 text-cyan-700',
@@ -81,6 +82,34 @@
     <div class="bg-white rounded-2xl shadow p-8 text-center text-slate-400">
         <i class="fas fa-folder-open text-4xl mb-3 opacity-40"></i>
         <p>No academic records found for this student.</p>
+    </div>
+    @endif
+
+    @if($statusLogs->isNotEmpty())
+    <div class="bg-white rounded-2xl shadow p-5 mt-4">
+        <h4 class="text-base font-semibold text-slate-800 mb-3">Status history</h4>
+        <ol class="list-unstyled mb-0 border-l-2 border-slate-200 pl-4">
+            @foreach($statusLogs as $log)
+            @php $isRestore = $log->action === \App\Models\StudentStatusLog::ACTION_RESTORE; @endphp
+            <li class="mb-3">
+                <div class="text-xs text-slate-500">
+                    {{ $log->effective_date->format('d M Y') }}
+                    · {{ $log->academicInformation?->academicSession?->name_en }} {{ $log->academicInformation?->schoolClass?->name_en }}
+                    @if($log->user) · by {{ $log->user->name }} @endif
+                </div>
+                <div class="text-sm">
+                    @if($isRestore)
+                        <strong class="text-green-700">Restored</strong> after {{ $log->status }}.
+                    @else
+                        <strong class="{{ $log->status === 'dropout' ? 'text-amber-800' : 'text-slate-800' }}">{{ ucfirst($log->status) }}</strong>
+                        @if($log->reason) — {{ $log->reason }}@endif
+                        @if($log->last_attended_date) (last attended {{ $log->last_attended_date->format('d M Y') }})@endif
+                        @if(! empty($log->fee_ids)) · {{ count($log->fee_ids) }} fee(s) switched off @endif
+                    @endif
+                </div>
+            </li>
+            @endforeach
+        </ol>
     </div>
     @endif
 </div>
