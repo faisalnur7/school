@@ -9,7 +9,7 @@ use App\Support\Banbeis\Num;
 use Carbon\CarbonInterface;
 
 /**
- * Report 6: completed years of age on the age reference date (rows, always 3–23) by class
+ * Report 6: completed years of age on the age reference date (rows, always 3–20) by class
  * (column groups) and gender, plus "DOB not recorded or invalid" (no birth date, one after the
  * age reference date, or an age under 3 or over 100: all typing mistakes).
  */
@@ -19,7 +19,7 @@ class Report06ByAge extends AbstractReport
 
     /** Age rows always shown; students outside this range still get a row of their own. */
     public const FIRST_AGE = 3;
-    public const LAST_AGE = 23;
+    public const LAST_AGE = 20;
     /** Ages outside this range can only come from a mistyped birth date. */
     public const MIN_VALID_AGE = 3;
     public const MAX_VALID_AGE = 100;
@@ -81,7 +81,7 @@ class Report06ByAge extends AbstractReport
 
         $grid = new Grid();
         for ($age = $from; $age <= $to; $age++) {
-            // 3–23 always show; an older age only shows when a student has it.
+            // 3–20 always show; an older age only shows when a student has it.
             $grid->row('age:' . $age, "{$age} years", Num::bangla((string) $age) . ' বছর', ['keep' => $age >= self::FIRST_AGE && $age <= self::LAST_AGE]);
         }
         $grid->row('missing', 'DOB not recorded or invalid', 'জন্মতারিখের তথ্য নেই বা ভুল', ['missing' => true]);

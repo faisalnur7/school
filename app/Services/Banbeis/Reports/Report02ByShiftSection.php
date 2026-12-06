@@ -7,7 +7,8 @@ use App\Models\StudentAcademicInformation;
 
 /**
  * Report 2: class → shift → section, with a subtotal row per class. A section without a shift
- * goes under "Shift not set"; a student without a section under "No section".
+ * shows as just "Class · Section" (schools without shifts never see them); a student without a
+ * section goes under a highlighted "No section".
  */
 class Report02ByShiftSection extends AbstractReport
 {
@@ -25,10 +26,10 @@ class Report02ByShiftSection extends AbstractReport
 
     protected function fieldValue(StudentAcademicInformation $e): string
     {
-        return implode(' · ', [
-            $e->section?->shift?->label() ?? __('Shift not set'),
+        return collect([
+            $e->section?->shift?->label(),
             $e->section ? self::labelOf($e->section->name_en, $e->section->name_bn) : __('No section'),
-        ]);
+        ])->filter()->implode(' · ');
     }
 
     public function build(AcademicSession $session, bool $showEmpty = false): array
@@ -55,9 +56,9 @@ class Report02ByShiftSection extends AbstractReport
                 $shift = $section?->shift;
                 $key = sprintf('class:%d/shift:%s/section:%s', $class->id, $shift?->id ?? 'none', $section?->id ?? 'none');
                 $grid->row($key,
-                    implode(' · ', [$classEn, $shift?->name ?? 'Shift not set', $section?->name_en ?? 'No section']),
-                    implode(' · ', [$classBn, $shift ? ($shift->bn_name ?: $shift->name) : 'শিফট নির্ধারিত নেই', $section ? ($section->name_bn ?: $section->name_en) : 'শাখা নেই']),
-                    ['level' => 1, 'class_id' => $class->id, 'missing' => ! $shift || ! $section],
+                    collect([$classEn, $shift?->name, $section?->name_en ?? 'No section'])->filter()->implode(' · '),
+                    collect([$classBn, $shift ? ($shift->bn_name ?: $shift->name) : null, $section ? ($section->name_bn ?: $section->name_en) : 'শাখা নেই'])->filter()->implode(' · '),
+                    ['level' => 1, 'class_id' => $class->id, 'missing' => ! $section],
                 );
                 foreach ($items as $e) {
                     $grid->add($key, 'students', $this->genderOf($e), $e->id, $e->school_class_id);

@@ -4659,5 +4659,19 @@ html[data-theme='dark'] .select2-container--default .select2-selection__placehol
 .ds-bgrid tr.ds-bgrid__subtotal td { background: var(--c-surface-muted); font-weight: var(--fw-semibold); }
 .ds-bgrid td.ds-bgrid__indent { padding-left: var(--sp-5); }
 .ds-bgrid tfoot td { font-weight: var(--fw-semibold); border-top: 2px solid var(--c-border); }
+/* The row label column (class, age, reason) stays in place when a wide grid scrolls sideways.
+   Highlighted cells layer their tint over the surface colour, so nothing shows through. */
+.ds-bgrid th:first-child,
+.ds-bgrid td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--c-surface);
+    box-shadow: inset -1px 0 0 var(--c-border);
+}
+.ds-bgrid thead th:first-child { z-index: 2; background: var(--c-surface-muted); }
+.ds-bgrid tr.ds-bgrid__missing td:first-child { background: linear-gradient(var(--c-warning-soft), var(--c-warning-soft)), var(--c-surface); }
+.ds-bgrid tr.ds-bgrid__subtotal td:first-child,
+.ds-bgrid tfoot td:first-child { background: linear-gradient(var(--c-surface-muted), var(--c-surface-muted)), var(--c-surface); }
 .ds-bgrid td a { color: var(--c-primary); text-decoration: none; }
 .ds-bgrid td a:hover { text-decoration: underline; }

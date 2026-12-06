@@ -136,8 +136,14 @@ class BanbeisReportsTest extends TestCase
 
         $r2 = $this->report(2);
         $labels = array_column($r2['rows'], 'label_en', 'key');
-        $this->assertContains('Six · Shift not set · B', $labels);
-        $this->assertContains('Six · Shift not set · No section', $labels);
+        $this->assertContains('Six · B', $labels, 'A section without a shift shows no shift at all');
+        $this->assertContains('Six · No section', $labels);
+        $this->assertContains('Six · Morning · A', $labels);
+        $this->assertStringNotContainsString('Shift not set', implode('|', $labels));
+        $this->assertStringNotContainsString('শিফট নির্ধারিত নেই', implode('|', array_column($r2['rows'], 'label_bn')));
+        $byLabel = collect($r2['rows'])->keyBy('label_en');
+        $this->assertFalse($byLabel['Six · B']['missing'], 'No shift is not a gap to highlight');
+        $this->assertTrue($byLabel['Six · No section']['missing']);
         $this->assertSame(['boy' => 3, 'girl' => 3, 'total' => 6], $r2['cells'][$six]['students'], 'Class subtotal row');
 
         $r6 = $this->report(6);
@@ -168,7 +174,7 @@ class BanbeisReportsTest extends TestCase
         $r6 = $this->report(6);
         $ages = array_column($r6['rows'], 'key');
         $ageRows = array_values(array_filter($ages, fn ($key) => $key !== 'missing'));
-        $this->assertSame(array_map(fn ($age) => "age:{$age}", range(3, 23)), $ageRows, 'Always 3 to 23 years');
+        $this->assertSame(array_map(fn ($age) => "age:{$age}", range(3, 20)), $ageRows, 'Always 3 to 20 years');
         $this->assertSame(1, $this->cell($r6, 'age:13', 'class:' . $this->six->id, 'girl'), 'Born 1 Jan 2013 is 13 on 1 Jan 2026');
         $this->assertSame(1, $this->cell($r6, 'age:15', 'class:' . $this->nine->id, 'girl'), 'Born 31 Dec 2010 is 15');
     }
@@ -184,14 +190,15 @@ class BanbeisReportsTest extends TestCase
         $this->assertSame($this->report(1)['grand_total'], $r6['grand_total']);
     }
 
-    public function test_ages_over_23_get_their_own_row_only_when_someone_has_that_age(): void
+    public function test_ages_over_20_get_their_own_row_only_when_someone_has_that_age(): void
     {
         $this->enrolStudent($this->s2026, $this->nine, ['date_of_birth' => '2000-06-01']); // 25 on 1 Jan 2026
 
         $keys = array_column($this->report(6)['rows'], 'key');
         $this->assertSame('age:3', $keys[0]);
         $this->assertContains('age:25', $keys);
-        $this->assertNotContains('age:24', $keys, 'Empty ages above 23 are not shown');
+        $this->assertNotContains('age:21', $keys, 'Empty ages above 20 are not shown');
+        $this->assertNotContains('age:24', $keys);
         $this->assertSame($this->report(1)['grand_total'], $this->report(6)['grand_total']);
     }
 
@@ -213,9 +220,18 @@ class BanbeisReportsTest extends TestCase
         $this->enrolStudent($this->s2026, $this->six, ['date_of_birth' => '0008-05-01']); // birth year typed wrong
 
         $r6 = $this->report(6);
-        $this->assertSame('age:23', collect($r6['rows'])->reject(fn ($row) => $row['missing'])->last()['key']);
+        $this->assertSame('age:20', collect($r6['rows'])->reject(fn ($row) => $row['missing'])->last()['key']);
         $this->assertSame(2, $this->cell($r6, 'missing', 'class:' . $this->six->id));
         $this->assertSame($this->report(1)['grand_total'], $r6['grand_total']);
+    }
+
+    public function test_report_2_drill_down_shows_only_the_section_when_there_is_no_shift(): void
+    {
+        $r2 = $this->report(2);
+        $row = collect($r2['rows'])->firstWhere('label_en', 'Six · B')['key'];
+        $ids = $r2['members'][$row]['students']['girl'];
+
+        $this->assertSame(['B'], \App\Services\Banbeis\Reports\ReportRegistry::get(2)->drillDown($this->s2026, $ids)->pluck('field')->all());
     }
 
     public function test_report_7_counts_two_types_once_under_multiple(): void

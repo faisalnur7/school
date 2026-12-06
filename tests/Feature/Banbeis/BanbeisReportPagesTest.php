@@ -114,6 +114,16 @@ class BanbeisReportPagesTest extends TestCase
         $this->actingAs($this->admin)->get(route('annual-survey.reports.index', ['academic_session_id' => $this->session->id]))->assertDontSee('Public exams');
     }
 
+    public function test_the_row_label_column_stays_in_place_when_the_grid_scrolls_sideways(): void
+    {
+        $css = file_get_contents(resource_path('css/admin.css'));
+        $this->assertMatchesRegularExpression('/\.ds-bgrid th:first-child,\s*\.ds-bgrid td:first-child\s*\{[^}]*position:\s*sticky;[^}]*left:\s*0/s', $css);
+
+        $this->actingAs($this->admin)
+            ->get(route('annual-survey.reports.show', ['number' => 6, 'academic_session_id' => $this->session->id]))
+            ->assertSee('ds-bgrid', false);
+    }
+
     public function test_session_without_survey_shows_a_prompt_instead_of_the_report(): void
     {
         $other = $this->makeSession('2027', withSurvey: false);
