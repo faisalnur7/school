@@ -7,7 +7,6 @@ use App\Models\DropoutReason;
 use App\Models\EthnicGroup;
 use App\Models\IncomeRange;
 use App\Models\Shift;
-use App\Models\StipendProgramme;
 use App\Models\Version;
 
 /** The admin-editable lists shown on the Student Lists page, keyed by URL slug. */
@@ -18,7 +17,6 @@ class LookupLists
         'disability-types' => ['model' => DisabilityType::class, 'title' => 'Disability Types'],
         'shifts' => ['model' => Shift::class, 'title' => 'Shifts'],
         'versions' => ['model' => Version::class, 'title' => 'Versions'],
-        'stipend-programmes' => ['model' => StipendProgramme::class, 'title' => 'Stipend Programmes'],
         'dropout-reasons' => ['model' => DropoutReason::class, 'title' => 'Dropout Reasons'],
         'income-ranges' => ['model' => IncomeRange::class, 'title' => 'Monthly Income Ranges'],
     ];

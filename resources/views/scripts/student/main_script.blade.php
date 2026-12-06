@@ -138,10 +138,9 @@
         function toggleYesDetails() {
             showYesField('#ethnicGroupField', $('#isEthnicMinority').val() === '1');
             showYesField('#disabilityTypesField', $('#disableSelect').val() === '1');
-            showYesField('#stipendProgrammeField', $('#isStipendHolder').val() === '1');
         }
 
-        $('#isEthnicMinority, #disableSelect, #isStipendHolder').on('change', toggleYesDetails);
+        $('#isEthnicMinority, #disableSelect').on('change', toggleYesDetails);
 
         // ============= SHIFT / VERSION (read-only, from the section) =============
 
