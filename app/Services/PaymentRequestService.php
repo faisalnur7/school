@@ -60,6 +60,11 @@ class PaymentRequestService
                 ->keyBy('id');
 
             $currentAcademic = $student->latestAcademicInformation()->with(['academicSession', 'schoolClass', 'section'])->first();
+            // Ask for what fee collection will charge: the fee less scholarships and free studentships.
+            $waivers = app(FeeWaiverService::class)->forStudent(
+                $student,
+                $fees->filter(fn ($fee) => (int) $fee->student_id === (int) $student->id)->values()
+            );
             $items = [];
             $total = 0.0;
 
@@ -69,7 +74,7 @@ class PaymentRequestService
                     throw ValidationException::withMessages(['fees' => 'One or more selected fees are invalid.']);
                 }
 
-                $due = max(0, round((float) $fee->due_amount, 2));
+                $due = max(0, round((float) $waivers[$fee->id]->due, 2));
                 if (! $fee->is_active || ! in_array($fee->status, ['pending', 'partial'], true) || $due <= 0) {
                     throw ValidationException::withMessages(['fees' => 'One or more selected fees are no longer payable.']);
                 }
