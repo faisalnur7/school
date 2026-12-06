@@ -24,6 +24,7 @@
             ['label' => __('Classes'), 'route' => 'classes.index', 'permission' => 'view_card_classes', 'match' => ['classes.*']],
             ['label' => __('Sections'), 'route' => 'sections.index', 'permission' => 'view_card_sections', 'match' => ['sections.*']],
             ['label' => __('Groups'), 'route' => 'groups.index', 'permission' => 'view_card_groups', 'match' => ['groups.*']],
+            ['label' => __('Student Lists'), 'route' => 'lookups.index', 'permission' => 'view_lookup_lists', 'match' => ['lookups.*']],
             ['label' => __('Subjects'), 'route' => 'subjects.index', 'permission' => 'view_card_subjects', 'match' => ['subjects.*']],
             ['label' => __('Class Rooms'), 'route' => 'classrooms.index', 'permission' => 'view_card_class_rooms', 'match' => ['classrooms.*']],
             ['label' => __('Class Routine'), 'route' => 'routines.index', 'permission' => 'view_card_class_routine', 'match' => ['routines.*']],

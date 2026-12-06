@@ -219,6 +219,10 @@
 
             // Copy textarea
             $("textarea[name='permanent_address']").val(presentAddress);
+            // Union/ward and village (only on forms that have them)
+            ['union_ward', 'village'].forEach(function(part) {
+                $(`input[name='permanent_${part}']`).val($(`input[name='present_${part}']`).val());
+            });
 
             // Lock permanent address fields visually but keep them submit-able
             $("#permanent_address_section")
@@ -258,7 +262,7 @@
         });
 
         // Real-time sync when "Same Address" is checked
-        $("select[name^='present_'], textarea[name='present_address']").on('change keyup', function() {
+        $("select[name^='present_'], textarea[name='present_address'], input[name='present_union_ward'], input[name='present_village']").on('change keyup', function() {
             if ($("#same_address").is(':checked')) {
                 const fieldName = $(this).attr('name');
                 const permanentFieldName = fieldName.replace('present_', 'permanent_');
@@ -288,7 +292,7 @@
                         permanentField.val(selectedValue);
                         if (window.refreshSelect2) refreshSelect2(permanentField);
                     }
-                } else if ($(this).is('textarea')) {
+                } else if ($(this).is('textarea, input')) {
                     permanentField.val($(this).val());
                 }
             }

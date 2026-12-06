@@ -6,6 +6,8 @@ use App\Rules\MaxImageSize;
 use App\Support\ImageCompressor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use App\Support\BanglaDigits;
 use App\Models\Student;
 use App\Support\AddressOptions;
 use App\Models\AcademicSession;
@@ -22,6 +24,7 @@ use App\Models\SchoolSetting;
 use App\Models\StudentAcademicInformation;
 use App\Models\Transport;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Collection;
 use Carbon\Carbon;
@@ -190,6 +193,34 @@ class StudentController extends Controller
             $query->where('gender', $request->gender);
         }
 
+        if ($request->filled('religion')) {
+            $query->where('religion', (int) $request->religion);
+        }
+
+        foreach (['is_ethnic_minority', 'disable'] as $flag) {
+            if (in_array((string) $request->input($flag), ['0', '1'], true)) {
+                $query->where($flag, (bool) $request->input($flag));
+            }
+        }
+
+        // Per-year filters look at the enrolment in the chosen session, else the current one.
+        $yearEnrolment = fn ($q) => $request->filled('academic_session_id')
+            ? $q->where('academic_session_id', $request->academic_session_id)
+            : $q->where('is_current', true);
+
+        foreach (['shift_id', 'version_id'] as $sectionField) {
+            if ($request->filled($sectionField)) {
+                $query->whereHas('academicInformations', fn ($q) => $yearEnrolment($q)
+                    ->whereHas('section', fn ($sq) => $sq->where($sectionField, (int) $request->input($sectionField))));
+            }
+        }
+
+        foreach (['is_repeater', 'is_stipend_holder'] as $flag) {
+            if (in_array((string) $request->input($flag), ['0', '1'], true)) {
+                $query->whereHas('academicInformations', fn ($q) => $yearEnrolment($q)->where($flag, (bool) $request->input($flag)));
+            }
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
@@ -301,6 +332,7 @@ class StudentController extends Controller
                 // ====== Create Student ======
                 $validated['student']['student_cid'] = Student::generateNextCid();
                 $student = Student::create($validated['student']);
+                $student->disabilityTypes()->sync($validated['disability_type_ids']);
                 app(StudentMobileAccountService::class)->createOrReset($student);
 
                 // ====== Document scans (private disk; they need the student's id) ======
@@ -333,6 +365,9 @@ class StudentController extends Controller
                     'section_id'          => $request->section_id,
                     'group_id'            => $request->group_id,
                     'roll'                => $roll,
+                    'promotion_status'    => $validated['promotion_status'],
+                ] + $validated['year'] + [
+                    'is_repeater' => StudentAcademicInformation::suggestRepeater($student->id, (int) $request->academic_session_id, (int) $request->school_class_id),
                 ]);
 
                 // ====== Apply Fee Sets with Due Dates ======
@@ -386,13 +421,25 @@ class StudentController extends Controller
 
     public function update(Request $request, $id)
     {
-        $validated = $this->validateData($request);
         $student = Student::findOrFail($id);
+        $validated = $this->validateData($request, $student);
+        $latestAcademic = $student->latestAcademicInformation()->first();
+
+        // Another year's enrolment already uses the chosen session: one enrolment per session.
+        if ($request->filled('academic_session_id') && $student->academicInformations()
+            ->where('academic_session_id', $request->academic_session_id)
+            ->when($latestAcademic, fn ($q) => $q->whereKeyNot($latestAcademic->id))
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'academic_session_id' => __('This student already has an enrolment in that session.'),
+            ]);
+        }
+
         $storedDocuments = [];
         $replacedDocuments = [];
 
         try {
-            DB::transaction(function () use ($validated, $request, $student, &$storedDocuments, &$replacedDocuments) {
+            DB::transaction(function () use ($validated, $request, $student, $latestAcademic, &$storedDocuments, &$replacedDocuments) {
 
                 // ====== Handle Image Upload ======
                 if ($request->hasFile('image')) {
@@ -422,31 +469,36 @@ class StudentController extends Controller
 
                 // ====== Update Student ======
                 $student->update($validated['student']);
+                $student->disabilityTypes()->sync($validated['disability_type_ids']);
 
-                // ====== Get Old Academic Info ======
-                $oldAcademic = $student->academicInformations()->first();
-
-                // ====== Update Academic Info ======
-                $student->academicInformations()->updateOrCreate(
-                    ['student_id' => $student->id],
-                    [
-                        'academic_session_id' => $request->academic_session_id,
-                        'school_class_id'     => $request->school_class_id,
-                        'section_id'          => $request->section_id,
-                        'group_id'            => $request->group_id,
-                        'roll'                => $request->roll,
-                    ]
-                );
+                // ====== Update the enrolment the edit form shows (the latest one) ======
+                $academicFields = [
+                    'academic_session_id' => $request->academic_session_id,
+                    'school_class_id'     => $request->school_class_id,
+                    'section_id'          => $request->section_id,
+                    'group_id'            => $request->group_id,
+                    'roll'                => $request->roll,
+                ] + $validated['year'];
 
                 // ====== Check if class/group/session changed ======
-                $changed = !$oldAcademic
-                    || $oldAcademic->school_class_id != $request->school_class_id
-                    || $oldAcademic->academic_session_id != $request->academic_session_id
-                    || $oldAcademic->group_id != $request->group_id;
+                $changed = !$latestAcademic
+                    || $latestAcademic->school_class_id != $request->school_class_id
+                    || $latestAcademic->academic_session_id != $request->academic_session_id
+                    || $latestAcademic->group_id != $request->group_id;
+
+                $previousAcademic = $latestAcademic ? clone $latestAcademic : null;
+
+                if ($latestAcademic) {
+                    $latestAcademic->update($academicFields);
+                } else {
+                    $student->academicInformations()->create($academicFields);
+                }
 
                 if ($changed) {
-                    // Delete old fees
-                    Fee::where('student_id', $student->id)->delete();
+                    // Switch off the old class's unpaid fees; nothing is deleted.
+                    if ($previousAcademic) {
+                        $this->deactivateEnrolmentFees($student, $previousAcademic);
+                    }
 
                     // Apply new fee sets with due dates
                     $this->applyFeeSetsToStudentWithDueDates(
@@ -525,6 +577,23 @@ class StudentController extends Controller
     /**
      * Apply Fee Sets to a Student with Due Dates
      */
+    /**
+     * When the edit form moves a student to another class, group or session, the fees set up for the
+     * old enrolment's class and session are switched off rather than deleted. Fees with any payment
+     * stay on, as do other years' fees and fees from other fee sets.
+     */
+    protected function deactivateEnrolmentFees(Student $student, StudentAcademicInformation $enrolment): int
+    {
+        return Fee::where('student_id', $student->id)
+            ->where('is_active', true)
+            ->where('status', '!=', 'paid')
+            ->where(fn ($q) => $q->whereNull('paid_amount')->orWhere('paid_amount', '<=', 0))
+            ->whereHas('feeSet', fn ($q) => $q
+                ->where('academic_session_id', $enrolment->academic_session_id)
+                ->where('school_class_id', $enrolment->school_class_id))
+            ->update(['is_active' => false]);
+    }
+
     protected function applyFeeSetsToStudentWithDueDates($student, $classId, $sessionId, $groupId = null)
     {
         $feeSets = FeeSet::with('items.category')
@@ -562,14 +631,19 @@ class StudentController extends Controller
         $student = Student::with([
             'academicInformations.academicSession',
             'academicInformations.schoolClass',
-            'academicInformations.section',
+            'academicInformations.section.shift',
+            'academicInformations.section.version',
             'academicInformations.group',
+            'academicInformations.stipendProgramme',
             'fees.feeSet',
             'payments',
             'inventorySales.items.inventoryItem.category',
             'inventorySales.payment',
             'inventorySales.createdBy',
             'fathersProfession',
+            'ethnicGroup',
+            'monthlyIncomeRange',
+            'disabilityTypes',
             'mothersProfession',
             'guardianProfession',
             'presentDivision',
@@ -631,9 +705,14 @@ class StudentController extends Controller
         $student = Student::with([
             'academicInformations.academicSession',
             'academicInformations.schoolClass',
-            'academicInformations.section',
+            'academicInformations.section.shift',
+            'academicInformations.section.version',
             'academicInformations.group',
+            'academicInformations.stipendProgramme',
             'fathersProfession',
+            'ethnicGroup',
+            'monthlyIncomeRange',
+            'disabilityTypes',
             'mothersProfession',
             'guardianProfession',
         ])->findOrFail($id);
@@ -743,10 +822,10 @@ class StudentController extends Controller
 
     public function edit($id)
     {
-        $student = Student::with('academicInformations')->findOrFail($id);
+        $student = Student::with('academicInformations', 'latestAcademicInformation')->findOrFail($id);
 
         $data['student'] = $student;
-        $data['academicInfo'] = $student->academicInformations->last();
+        $data['academicInfo'] = $student->latestAcademicInformation;
 
         // Dropdown Data (same as create)
         $data['academicSessions'] = AcademicSession::all();
@@ -790,23 +869,34 @@ class StudentController extends Controller
     /**
      * Validation + separation
      */
-    private function validateData(Request $request): array
+    /** Per-year fields of the enrolment that the student form edits. */
+    private const YEAR_FIELDS = ['is_repeater', 'is_stipend_holder', 'stipend_programme_id', 'result_gpa', 'result_status'];
+
+    private function validateData(Request $request, ?Student $student = null): array
     {
         $this->shrinkUploadedImages($request);
 
-        if ($request->filled('date_of_birth')) {
-            $dob = trim((string) $request->date_of_birth);
+        // The date pickers show and send dd/mm/yyyy.
+        foreach (['date_of_birth', 'admission_date'] as $dateField) {
+            if (! $request->filled($dateField)) {
+                continue;
+            }
+            $typed = trim((string) $request->input($dateField));
 
             foreach (['d/m/Y', 'd-m-Y'] as $format) {
                 try {
                     $request->merge([
-                        'date_of_birth' => Carbon::createFromFormat($format, $dob)->format('Y-m-d')
+                        $dateField => Carbon::createFromFormat($format, $typed)->format('Y-m-d')
                     ]);
                     break;
                 } catch (\Throwable $e) {
                     // Keep original value and continue trying other formats.
                 }
             }
+        }
+
+        if ($request->has('birth_certificate_number')) {
+            $request->merge(['birth_certificate_number' => BanglaDigits::toAscii($request->input('birth_certificate_number'))]);
         }
 
         $documentRule = ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:' . Student::DOCUMENT_MAX_KB, new MaxImageSize];
@@ -822,11 +912,25 @@ class StudentController extends Controller
                 'max:' . MaxImageSize::KB,
             ],
             'date_of_birth' => 'nullable|date',
-            'gender' => 'nullable|integer',
-            'birth_certificate_number' => 'nullable|string|max:255',
-            'religion' => 'nullable|integer',
+            'gender' => 'required|integer|in:1,2',
+            'birth_certificate_number' => Student::birthRegistrationRules($student, $request->input('birth_certificate_number')),
+            'religion' => 'nullable|integer|in:1,2,3,4,5',
             'blood_group' => 'nullable|integer',
             'disable' => 'nullable|boolean',
+            'disability_type_ids' => 'nullable|array|required_if:disable,1',
+            'disability_type_ids.*' => 'integer|exists:disability_types,id',
+
+            // ================= BANBEIS =================
+            'admission_no' => ['nullable', 'string', 'max:50', Rule::unique('students', 'admission_no')->ignore($student?->id)],
+            'admission_date' => 'nullable|date',
+            'nationality' => 'nullable|string|max:100',
+            'is_ethnic_minority' => 'nullable|boolean',
+            'ethnic_group_id' => 'nullable|required_if:is_ethnic_minority,1|integer|exists:ethnic_groups,id',
+            'monthly_income_range_id' => 'nullable|integer|exists:income_ranges,id',
+            'present_union_ward' => 'nullable|string|max:150',
+            'present_village' => 'nullable|string|max:150',
+            'permanent_union_ward' => 'nullable|string|max:150',
+            'permanent_village' => 'nullable|string|max:150',
 
             // ================= FATHER =================
             'father_name'            => 'nullable|string|max:255',
@@ -841,9 +945,6 @@ class StudentController extends Controller
             'mothers_profession_id'  => 'nullable|integer|exists:professions,id',
             'mother_phone'           => 'nullable|string|max:50',
             'mother_email'           => 'nullable|email|max:255',
-
-            // ================= INCOME =================
-            'annual_income' => 'nullable|string|max:255',
 
             // ================= PRESENT ADDRESS =================
             'present_address' => 'nullable|string',
@@ -890,24 +991,61 @@ class StudentController extends Controller
             'group_id' => 'nullable|integer|exists:groups,id',
             'student_cid' => 'nullable|string|max:50',
             'roll' => 'nullable|string|max:50',
+            'promotion_status' => ['nullable', Rule::in(StudentAcademicInformation::JOINING_STATUSES)],
+            'is_repeater' => 'nullable|boolean',
+            'is_stipend_holder' => 'nullable|boolean',
+            'stipend_programme_id' => 'nullable|required_if:is_stipend_holder,1|integer|exists:stipend_programmes,id',
+            'result_gpa' => 'nullable|numeric|between:0,5',
+            'result_status' => ['nullable', Rule::in(StudentAcademicInformation::RESULT_STATUSES)],
+        ], [
+            'stipend_programme_id.required_if' => __('Choose the stipend programme.'),
+            ...Student::birthRegistrationMessages(),
+            'ethnic_group_id.required_if' => __('Choose the ethnic group.'),
+            'disability_type_ids.required_if' => __('Choose at least one type of disability.'),
         ]);
+
+        // No/Yes answers clear the details that only belong to "Yes".
+        $validated['nationality'] = filled($validated['nationality'] ?? null) ? $validated['nationality'] : 'Bangladeshi';
+        $validated['is_ethnic_minority'] = (bool) ($validated['is_ethnic_minority'] ?? false);
+        if (! $validated['is_ethnic_minority']) {
+            $validated['ethnic_group_id'] = null;
+        }
+        $disabilityTypeIds = ! empty($validated['disable']) ? array_map('intval', $validated['disability_type_ids'] ?? []) : [];
 
         // Separate student fields
         $studentFields = collect($validated)->except([
+            'disability_type_ids',
             'academic_session_id',
             'school_class_id',
             'section_id',
             'group_id',
             'student_cid',
             'roll',
+            ...self::YEAR_FIELDS,
+            'promotion_status',
             'image', // Exclude image as it's handled separately
             // Document scans are stored by store()/update(); the remove_* flags aren't columns.
             ...array_keys(Student::DOCUMENTS),
             ...array_map(fn ($column) => 'remove_' . $column, array_keys(Student::DOCUMENTS)),
         ])->toArray();
 
+        // This year's record: only fields the form sent, so other callers leave them alone.
+        $year = collect($validated)->only(self::YEAR_FIELDS)->all();
+        if (array_key_exists('is_stipend_holder', $year)) {
+            $year['is_stipend_holder'] = (bool) $year['is_stipend_holder'];
+            if (! $year['is_stipend_holder']) {
+                $year['stipend_programme_id'] = null;
+            }
+        }
+        if (array_key_exists('is_repeater', $year)) {
+            $year['is_repeater'] = (bool) $year['is_repeater'];
+        }
+
         return [
             'student' => $studentFields,
+            'disability_type_ids' => $disabilityTypeIds,
+            'year' => $year,
+            'promotion_status' => $validated['promotion_status'] ?? 'new_admission',
         ];
     }
 

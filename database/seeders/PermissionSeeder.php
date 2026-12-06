@@ -61,6 +61,8 @@ class PermissionSeeder extends Seeder
                 ['name' => 'view_card_classes', 'display_name' => 'View Classes Card'],
                 ['name' => 'view_card_sections', 'display_name' => 'View Sections Card'],
                 ['name' => 'view_card_groups', 'display_name' => 'View Groups Card'],
+                ['name' => 'view_lookup_lists', 'display_name' => 'View Student Lists'],
+                ['name' => 'manage_lookup_lists', 'display_name' => 'Manage Student Lists'],
                 ['name' => 'view_card_subjects', 'display_name' => 'View Subjects Card'],
                 ['name' => 'view_card_class_rooms', 'display_name' => 'View Class Rooms Card'],
                 ['name' => 'view_card_class_routine', 'display_name' => 'View Class Routine Card'],

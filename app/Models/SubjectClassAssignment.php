@@ -110,6 +110,7 @@ class SubjectClassAssignment extends Model
             'hindu', 'hinduism' => 'hindu',
             'christian', 'christianity' => 'christian',
             'buddhist', 'buddhism' => 'buddhist',
+            'other', 'others' => 'other',
             default => $normalized,
         };
     }
