@@ -364,6 +364,9 @@ class FeeCollectionController extends Controller
                     'fees' => $fees,
                     'count' => $fees->count(),
                     'total_amount' => round($fees->sum(fn ($fee) => (float) ($fee->amount ?? 0)), 2),
+                    // Shown beside the gross amount so Amount, Paid and Due can be reconciled.
+                    // Display only: it does not feed any total below.
+                    'total_waived' => round($fees->sum(fn ($fee) => (float) $fee->waiver_amount), 2),
                     'total_paid' => round($fees->sum(fn ($fee) => (float) ($fee->paid_amount ?? 0)), 2),
                     // Switched-off fees are excluded from collection, so they are not due.
                     'total_due' => round($fees->where('is_active', true)->sum(function ($fee) {

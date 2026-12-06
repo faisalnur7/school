@@ -483,7 +483,7 @@ class ResponsiveAdminViewsTest extends TestCase
 
         $this->assertStringContainsString('mobile-empty-cart', $source);
         $this->assertStringContainsString('max-height: none !important;', $source);
-        $this->assertStringContainsString("{{ __('TOTAL TO COLLECT') }}", $source);
+        $this->assertStringContainsString("{{ __('Total to collect') }}", $source);
     }
 
     public function test_mobile_checkout_has_theme_tokens_for_light_and_dark_modes(): void
@@ -716,7 +716,10 @@ class ResponsiveAdminViewsTest extends TestCase
         $this->assertStringContainsString('.fee-collect-page .mobile-topbar {', $source);
         $this->assertStringContainsString('background: #ffffff !important;', $source);
         $this->assertStringContainsString('.fee-collect-page .mobile-meta-row {', $source);
-        $this->assertStringContainsString('grid-template-columns: repeat(4, minmax(0, 1fr));', $source);
+        $this->assertMatchesRegularExpression(
+            '/\.fee-collect-page \.mobile-meta-row \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/s',
+            $source
+        );
     }
 
     public function test_mobile_dark_theme_has_contrasting_surfaces(): void
@@ -925,13 +928,14 @@ class ResponsiveAdminViewsTest extends TestCase
             '/\.payment-history-table tbody tr \{[^}]*grid-template-areas:\s*"receipt actions"\s*"date date"\s*"items items"\s*"gross paid"\s*"deductions deductions"\s*"collector collector";/s',
             $source
         );
-        $this->assertStringContainsString('<th class="mono px-3 py-3 text-muted">DEDUCTIONS</th>', $source);
-        // Print first; Delete is outlined and last.
+        $this->assertStringContainsString('<th class="px-3 py-3">{{ __(\'Deductions (৳)\') }}</th>', $source);
+        // Receipt is the visible action; Print then Delete sit in the row menu, Delete last.
+        $this->assertStringContainsString('payment-history-receipt-btn', $source);
         $this->assertLessThan(
-            strpos($source, 'title="Delete payment"'),
-            strpos($source, 'title="Print receipt"')
+            strpos($source, "{{ __('Delete payment') }}</x-row-actions.item>"),
+            strpos($source, "{{ __('Print receipt') }}</x-row-actions.item>")
         );
-        $this->assertStringContainsString('btn btn-sm btn-outline-danger d-inline-flex align-items-center justify-content-center payment-history-action-btn', $source);
+        $this->assertStringContainsString('<x-row-actions.item form="paymentDeleteForm{{ $payment->id }}" icon="fa-trash" danger>', $source);
     }
 
     public function test_payment_history_header_does_not_render_totals_summary(): void
@@ -983,13 +987,13 @@ class ResponsiveAdminViewsTest extends TestCase
         $this->assertStringContainsString('.assigned-fees-tabs .nav-link > span:first-child', $source);
     }
 
-    public function test_assigned_fee_category_labels_use_compact_first_words(): void
+    public function test_assigned_fee_category_labels_show_the_full_name(): void
     {
         $source = file_get_contents(resource_path('views/pages/fees/collect_fee.blade.php'));
 
-        $this->assertStringContainsString("preg_split('/\\s+/', trim(\$group['label']))", $source);
-        // Long enough for "Miscellaneous"; readable 13px on phones.
-        $this->assertStringContainsString("mb_substr(\$categoryLabel, 0, 14) . '…'", $source);
+        // Full category names; the tab strip scrolls instead of cutting words off.
+        $this->assertStringContainsString('<span title="{{ $group[\'label\'] }}">{{ $group[\'label\'] }}</span>', $source);
+        $this->assertStringNotContainsString("mb_substr(\$categoryLabel, 0, 14) . '…'", $source);
         $this->assertStringContainsString('font-size: 0.8125rem;', $source);
     }
 
@@ -1007,9 +1011,9 @@ class ResponsiveAdminViewsTest extends TestCase
             '/\.assigned-fees-table tbody tr \{[^}]*grid-template-areas:\s*"name name status"\s*"date date date"\s*"amount paid due"\s*"active action action";/s',
             $source
         );
-        $this->assertStringContainsString('data-label="Amount"', $source);
-        $this->assertStringContainsString('data-label="Paid"', $source);
-        $this->assertStringContainsString('data-label="Due"', $source);
+        $this->assertStringContainsString('data-label="{{ __(\'Amount\') }}"', $source);
+        $this->assertStringContainsString('data-label="{{ __(\'Paid\') }}"', $source);
+        $this->assertStringContainsString('data-label="{{ __(\'Due\') }}"', $source);
         $this->assertStringContainsString('content: attr(data-label);', $source);
     }
 
@@ -1017,13 +1021,14 @@ class ResponsiveAdminViewsTest extends TestCase
     {
         $source = file_get_contents(resource_path('views/pages/fees/collect_fee.blade.php'));
 
-        $this->assertStringContainsString('<span class="assigned-fee-active-text">{{ __(\'Active\') }}</span>', $source);
+        // The label follows the switch: Active or Inactive.
+        $this->assertStringContainsString("{{ \$fee->is_active ? __('Active') : __('Inactive') }}</span>", $source);
         $this->assertMatchesRegularExpression(
-            '/td:nth-child\(8\) \.custom-switch \{[^}]*min-height: 44px;/s',
+            '/td\.af-active \.custom-switch \{[^}]*min-height: 44px;/s',
             $source
         );
         $this->assertMatchesRegularExpression(
-            '/td:nth-child\(9\) \.btn \{[^}]*min-height: 40px !important;/s',
+            '/td\.af-action \.btn \{[^}]*min-height: 40px !important;/s',
             $source
         );
         // Paid fees: the Active slot says Locked, so the action slot doesn't repeat it.
