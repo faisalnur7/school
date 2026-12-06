@@ -827,5 +827,6 @@
     "Not every row reached the server, so nothing was saved. Reload the page and try again.": "সব সারি সার্ভারে পৌঁছায়নি, তাই কিছুই সংরক্ষণ করা হয়নি। পৃষ্ঠাটি আবার লোড করে চেষ্টা করুন।",
     "A student must be registered to appear in the exam.": "পরীক্ষায় অংশ নিতে হলে শিক্ষার্থীকে নিবন্ধিত হতে হবে।",
     "Graduated": "উত্তীর্ণ হয়ে চলে গেছে",
-    "Appeared needs Registered, and Passed needs Appeared. A student who did not appear can only be Absent or have no result. GPA is kept for passed students.": "অংশগ্রহণের জন্য নিবন্ধন আর পাসের জন্য অংশগ্রহণ লাগবে। যে অংশগ্রহণ করেনি সে কেবল অনুপস্থিত হতে পারে বা ফলাফল ফাঁকা থাকবে। জিপিএ কেবল পাস করা শিক্ষার্থীর জন্য রাখা হয়।"
+    "Appeared needs Registered, and Passed needs Appeared. A student who did not appear can only be Absent or have no result. GPA is kept for passed students.": "অংশগ্রহণের জন্য নিবন্ধন আর পাসের জন্য অংশগ্রহণ লাগবে। যে অংশগ্রহণ করেনি সে কেবল অনুপস্থিত হতে পারে বা ফলাফল ফাঁকা থাকবে। জিপিএ কেবল পাস করা শিক্ষার্থীর জন্য রাখা হয়।",
+    "birth year looks wrong": "জন্মসাল ভুল মনে হচ্ছে"
 }

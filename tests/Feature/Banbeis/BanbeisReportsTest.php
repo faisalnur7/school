@@ -168,8 +168,8 @@ class BanbeisReportsTest extends TestCase
 
         $r6 = $this->report(6);
         $ages = array_column($r6['rows'], 'key');
-        $this->assertSame('age:9', $ages[0]);
-        $this->assertContains('age:18', $ages);
+        $ageRows = array_values(array_filter($ages, fn ($key) => $key !== 'missing'));
+        $this->assertSame(array_map(fn ($age) => "age:{$age}", range(3, 23)), $ageRows, 'Always 3 to 23 years');
         $this->assertSame(1, $this->cell($r6, 'age:13', 'class:' . $this->six->id, 'girl'), 'Born 1 Jan 2013 is 13 on 1 Jan 2026');
         $this->assertSame(1, $this->cell($r6, 'age:15', 'class:' . $this->nine->id, 'girl'), 'Born 31 Dec 2010 is 15');
     }
@@ -179,9 +179,32 @@ class BanbeisReportsTest extends TestCase
         $this->enrolStudent($this->s2026, $this->six, ['date_of_birth' => '2026-06-01']); // after 1 Jan 2026: a typing mistake
 
         $r6 = $this->report(6);
-        $this->assertSame('age:9', $r6['rows'][0]['key'], 'No negative age rows');
+        $this->assertSame('age:3', $r6['rows'][0]['key'], 'No negative age rows');
         $this->assertSame(1, $this->cell($r6, 'missing', 'class:' . $this->six->id, 'boy'));
         $this->assertSame('DOB not recorded or invalid', end($r6['rows'])['label_en']);
+        $this->assertSame($this->report(1)['grand_total'], $r6['grand_total']);
+    }
+
+    public function test_ages_outside_3_to_23_get_their_own_row_only_when_someone_has_that_age(): void
+    {
+        $this->enrolStudent($this->s2026, $this->nine, ['date_of_birth' => '2000-06-01']); // 25 on 1 Jan 2026
+        $this->enrolStudent($this->s2026, $this->six, ['date_of_birth' => '2024-02-01']);  // 1
+
+        $keys = array_column($this->report(6)['rows'], 'key');
+        $this->assertSame('age:1', $keys[0]);
+        $this->assertNotContains('age:2', $keys, 'Empty ages outside 3–23 are not shown');
+        $this->assertContains('age:25', $keys);
+        $this->assertNotContains('age:24', $keys);
+        $this->assertSame($this->report(1)['grand_total'], $this->report(6)['grand_total']);
+    }
+
+    public function test_an_impossible_age_goes_to_dob_not_recorded_or_invalid(): void
+    {
+        $this->enrolStudent($this->s2026, $this->six, ['date_of_birth' => '0008-05-01']); // birth year typed wrong
+
+        $r6 = $this->report(6);
+        $this->assertSame('age:23', collect($r6['rows'])->reject(fn ($row) => $row['missing'])->last()['key']);
+        $this->assertSame(2, $this->cell($r6, 'missing', 'class:' . $this->six->id));
         $this->assertSame($this->report(1)['grand_total'], $r6['grand_total']);
     }
 

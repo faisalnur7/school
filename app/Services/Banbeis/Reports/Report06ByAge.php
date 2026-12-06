@@ -9,13 +9,24 @@ use App\Support\Banbeis\Num;
 use Carbon\CarbonInterface;
 
 /**
- * Report 6: completed years of age on the age reference date (rows, at least 9–18) by class
- * (column groups) and gender, plus "DOB not recorded or invalid" (no birth date, or one after the
- * age reference date, which can only be a typing mistake).
+ * Report 6: completed years of age on the age reference date (rows, always 3–23) by class
+ * (column groups) and gender, plus "DOB not recorded or invalid" (no birth date, one after the
+ * age reference date, or an age over 100: all typing mistakes).
  */
 class Report06ByAge extends AbstractReport
 {
     protected bool $reconciles = true;
+
+    /** Age rows always shown; students outside this range still get a row of their own. */
+    public const FIRST_AGE = 3;
+    public const LAST_AGE = 23;
+    /** An age above this can only come from a mistyped birth year. */
+    public const MAX_VALID_AGE = 100;
+
+    private static function isValidAge(?int $age): bool
+    {
+        return $age !== null && $age >= 0 && $age <= self::MAX_VALID_AGE;
+    }
 
     private ?CarbonInterface $ageDate = null;
 
@@ -39,6 +50,9 @@ class Report06ByAge extends AbstractReport
         if ($age !== null && $age < 0) {
             return Num::date($dob) . ' (' . __('after the age reference date') . ')';
         }
+        if ($age !== null && ! self::isValidAge($age)) {
+            return Num::date($dob) . ' (' . __('birth year looks wrong') . ')';
+        }
 
         return Num::date($dob) . ($age !== null ? ' (' . Num::digits((string) $age) . ')' : '');
     }
@@ -58,15 +72,16 @@ class Report06ByAge extends AbstractReport
         $ages = [];
         foreach ($population as $e) {
             $age = ($ageDate && $e->student?->date_of_birth) ? Age::completedYears($e->student->date_of_birth, $ageDate) : null;
-            $ages[$e->id] = $age !== null && $age >= 0 ? $age : null;
+            $ages[$e->id] = self::isValidAge($age) ? $age : null;
         }
         $known = array_filter($ages, fn ($age) => $age !== null);
-        $from = min(9, $known ? min($known) : 9);
-        $to = max(18, $known ? max($known) : 18);
+        $from = min(self::FIRST_AGE, $known ? min($known) : self::FIRST_AGE);
+        $to = max(self::LAST_AGE, $known ? max($known) : self::LAST_AGE);
 
         $grid = new Grid();
         for ($age = $from; $age <= $to; $age++) {
-            $grid->row('age:' . $age, "{$age} years", Num::bangla((string) $age) . ' বছর', ['keep' => true]);
+            // 3–23 always show; an age outside it only shows when a student has it.
+            $grid->row('age:' . $age, "{$age} years", Num::bangla((string) $age) . ' বছর', ['keep' => $age >= self::FIRST_AGE && $age <= self::LAST_AGE]);
         }
         $grid->row('missing', 'DOB not recorded or invalid', 'জন্মতারিখের তথ্য নেই বা ভুল', ['missing' => true]);
         foreach ($this->classes() as $class) {
