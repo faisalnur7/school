@@ -4646,3 +4646,18 @@ html[data-theme='dark'] .select2-container--default .select2-selection__placehol
     .auth-panel__top { padding-right: 48px; }
     .auth-title { font-size: 26px; }
 }
+
+/* ==========================================================================
+   BANBEIS report grid (pages/banbeis/reports/_grid): Boy / Girl / Total per column group
+   ========================================================================== */
+.ds-bgrid th, .ds-bgrid td { white-space: nowrap; }
+.ds-bgrid th.ds-bgrid__group { text-align: center; border-bottom: 1px solid var(--c-border); }
+.ds-bgrid .ds-bgrid__first { border-left: 1px solid var(--c-border); }
+.ds-bgrid .ds-bgrid__strong { font-weight: var(--fw-semibold); }
+.ds-bgrid .ds-bgrid__total { background: var(--c-surface-muted); }
+.ds-bgrid .ds-bgrid__missing { background: var(--c-warning-soft); }
+.ds-bgrid tr.ds-bgrid__subtotal td { background: var(--c-surface-muted); font-weight: var(--fw-semibold); }
+.ds-bgrid td.ds-bgrid__indent { padding-left: var(--sp-5); }
+.ds-bgrid tfoot td { font-weight: var(--fw-semibold); border-top: 2px solid var(--c-border); }
+.ds-bgrid td a { color: var(--c-primary); text-decoration: none; }
+.ds-bgrid td a:hover { text-decoration: underline; }

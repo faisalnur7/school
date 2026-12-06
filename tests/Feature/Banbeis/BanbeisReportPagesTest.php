@@ -1,0 +1,122 @@
+<?php
+
+namespace Tests\Feature\Banbeis;
+
+use App\Models\AcademicSession;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\SchoolClass;
+use App\Models\Student;
+use App\Models\User;
+use App\Services\Banbeis\Reports\ReportRegistry;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class BanbeisReportPagesTest extends TestCase
+{
+    use RefreshDatabase, BuildsBanbeisSchool;
+
+    private AcademicSession $session;
+    private SchoolClass $six;
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->session = $this->makeSession('2026');
+        $this->six = $this->makeClass('Six', 1);
+        $this->admin = User::factory()->create(['is_super_admin' => true]);
+
+        $this->enrolStudent($this->session, $this->six, ['full_name_en' => 'Rahim Boy']);
+        $this->enrolStudent($this->session, $this->six, ['full_name_en' => 'Karima NoReligion', 'gender' => Student::FEMALE, 'religion' => null]);
+        $this->enrolStudent($this->session, $this->six, ['full_name_en' => 'Salma Islam', 'gender' => Student::FEMALE]);
+        $gone = $this->enrolStudent($this->session, $this->six, ['full_name_en' => 'Gone Girl', 'gender' => Student::FEMALE, 'religion' => null]);
+        $this->logStatus($gone, 'checkout', 'transferred', '2026-02-01');
+    }
+
+    public function test_index_lists_the_eleven_reports(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('banbeis.reports.index'))->assertOk();
+        foreach (ReportRegistry::all() as $report) {
+            $response->assertSee($report->titleEn());
+        }
+    }
+
+    public function test_report_shows_the_survey_dates_and_links_numbers_to_students(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('banbeis.reports.show', ['number' => 4, 'academic_session_id' => $this->session->id]))
+            ->assertOk()
+            ->assertSee('Students by religion')
+            ->assertSee('15 Sep 2026')
+            ->assertSee('01 Jan 2026')
+            ->assertSee('Not recorded')
+            ->assertSee(e(route('banbeis.reports.cell', ['number' => 4, 'academic_session_id' => $this->session->id, 'row' => 'class:' . $this->six->id, 'group' => 'missing', 'gender' => 'girl'])), false);
+    }
+
+    public function test_cell_lists_exactly_the_students_counted_in_it(): void
+    {
+        $url = fn (string $group, string $gender) => route('banbeis.reports.cell', ['number' => 4, 'academic_session_id' => $this->session->id, 'row' => 'class:' . $this->six->id, 'group' => $group, 'gender' => $gender]);
+
+        $this->actingAs($this->admin)->get($url('missing', 'girl'))
+            ->assertOk()
+            ->assertSee('Karima NoReligion')
+            ->assertDontSee('Gone Girl')
+            ->assertDontSee('Salma Islam')
+            ->assertViewHas('items', fn ($items) => $items->pluck('name')->all() === ['Karima NoReligion']);
+
+        $this->actingAs($this->admin)->get($url('religion:1', 'total'))
+            ->assertViewHas('items', fn ($items) => $items->pluck('name')->sort()->values()->all() === ['Rahim Boy', 'Salma Islam']);
+
+        $this->actingAs($this->admin)->get($url('no-such-group', 'girl'))
+            ->assertOk()
+            ->assertViewHas('items', fn ($items) => $items->isEmpty());
+    }
+
+    public function test_session_without_survey_shows_a_prompt_instead_of_the_report(): void
+    {
+        $other = $this->makeSession('2027', withSurvey: false);
+
+        $this->actingAs($this->admin)
+            ->get(route('banbeis.reports.show', ['number' => 1, 'academic_session_id' => $other->id]))
+            ->assertOk()
+            ->assertSee('Set up the BANBEIS survey for this session')
+            ->assertDontSee('Grand total');
+    }
+
+    public function test_print_all_renders_every_report_with_the_school_header(): void
+    {
+        \App\Models\SchoolSetting::create(['id' => 1, 'name' => 'Model School', 'name_bn' => 'মডেল স্কুল', 'eiin' => '123456', 'address' => 'Dhaka']);
+
+        $response = $this->actingAs($this->admin)
+            ->get(route('banbeis.reports.print', ['academic_session_id' => $this->session->id]))
+            ->assertOk()
+            ->assertSee('Model School')
+            ->assertSee('123456')
+            ->assertSee('No previous session');
+        foreach (ReportRegistry::all() as $report) {
+            $response->assertSee($report->titleEn());
+        }
+    }
+
+    public function test_bangla_ui_shows_bangla_titles_and_digits(): void
+    {
+        $this->actingAs($this->admin)->withSession(['locale' => 'bn'])
+            ->get(route('banbeis.reports.show', ['number' => 1, 'academic_session_id' => $this->session->id]))
+            ->assertOk()
+            ->assertSee('শ্রেণি ও লিঙ্গভিত্তিক শিক্ষার্থী')
+            ->assertSee('১৫ Sep ২০২৬');
+    }
+
+    public function test_staff_without_the_permission_get_403(): void
+    {
+        $role = Role::create(['name' => 'Clerk']);
+        $role->permissions()->attach(Permission::create(['name' => 'view_students', 'display_name' => 'View Students']));
+        $clerk = User::factory()->create(['role_id' => $role->id]);
+
+        $this->actingAs($clerk)->get(route('banbeis.reports.index'))->assertForbidden();
+        $this->actingAs($clerk)->get(route('banbeis.reports.show', ['number' => 1]))->assertForbidden();
+        $this->actingAs($clerk)->get(route('banbeis.reports.cell', ['number' => 1, 'row' => 'x', 'group' => 'students', 'gender' => 'boy']))->assertForbidden();
+        $this->actingAs($clerk)->get(route('banbeis.reports.print'))->assertForbidden();
+    }
+}

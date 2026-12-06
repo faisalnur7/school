@@ -585,6 +585,13 @@ Route::group(['middleware' => ['auth']], function () {
         Route::put('/{survey}', [\App\Http\Controllers\Banbeis\SurveySettingsController::class, 'update'])->name('update');
     });
 
+    Route::middleware('permission:view_banbeis_reports')->prefix('banbeis/reports')->name('banbeis.reports.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'index'])->name('index');
+        Route::get('/print', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'print'])->name('print');
+        Route::get('/{number}', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'show'])->whereNumber('number')->name('show');
+        Route::get('/{number}/cell', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'cell'])->whereNumber('number')->name('cell');
+    });
+
     // Before the /students/{id}/... routes, which would otherwise catch these URLs.
     Route::middleware('permission:view_student_strength_report')->group(function () {
         Route::get('/students/strength-report', [\App\Http\Controllers\StudentStrengthReportController::class, 'index'])->name('students.strength-report');
