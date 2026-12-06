@@ -198,4 +198,22 @@ class BanbeisStudentFieldsTest extends TestCase
             ->assertSee('id="ethnicGroupField" class="ds-field"', false)
             ->assertSee('id="stipendProgrammeField" class="ds-field"', false);
     }
+
+    public function test_hidden_yes_only_dropdowns_are_disabled_so_the_browser_lets_the_form_submit(): void
+    {
+        // A required select that is hidden but enabled stops the browser from submitting the form at all.
+        $html = $this->actingAs($this->admin)->get(route('students.create'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<select id="ethnic_group_id"[^>]*\sdisabled/', $html);
+        $this->assertMatchesRegularExpression('/<select id="stipend_programme_id"[^>]*\sdisabled/', $html);
+    }
+
+    public function test_shown_yes_only_dropdowns_are_enabled(): void
+    {
+        $old = ['is_ethnic_minority' => '1', 'is_stipend_holder' => '1'];
+        $html = $this->actingAs($this->admin)->withSession(['_old_input' => $old])->get(route('students.create'))->assertOk()->getContent();
+
+        $this->assertDoesNotMatchRegularExpression('/<select id="ethnic_group_id"[^>]*\sdisabled/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<select id="stipend_programme_id"[^>]*\sdisabled/', $html);
+    }
 }

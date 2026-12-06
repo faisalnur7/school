@@ -129,10 +129,16 @@
 
         // ============= ETHNIC GROUP / DISABILITY TYPES (only for "Yes") =============
 
+        // A hidden field is also disabled: the browser won't block the submit on a hidden required
+        // field, and the server clears these values when the answer is No.
+        function showYesField(field, shown) {
+            $(field).prop('hidden', !shown).find('select, input, textarea').prop('disabled', !shown);
+        }
+
         function toggleYesDetails() {
-            $('#ethnicGroupField').prop('hidden', $('#isEthnicMinority').val() !== '1');
-            $('#disabilityTypesField').prop('hidden', $('#disableSelect').val() !== '1');
-            $('#stipendProgrammeField').prop('hidden', $('#isStipendHolder').val() !== '1');
+            showYesField('#ethnicGroupField', $('#isEthnicMinority').val() === '1');
+            showYesField('#disabilityTypesField', $('#disableSelect').val() === '1');
+            showYesField('#stipendProgrammeField', $('#isStipendHolder').val() === '1');
         }
 
         $('#isEthnicMinority, #disableSelect, #isStipendHolder').on('change', toggleYesDetails);
