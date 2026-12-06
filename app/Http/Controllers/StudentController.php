@@ -6,7 +6,6 @@ use App\Rules\MaxImageSize;
 use App\Support\ImageCompressor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use App\Support\BanglaDigits;
 use App\Models\Student;
 use App\Support\AddressOptions;
@@ -955,7 +954,6 @@ class StudentController extends Controller
             'disability_type_ids.*' => 'integer|exists:disability_types,id',
 
             // ================= BANBEIS =================
-            'admission_no' => ['nullable', 'string', 'max:50', Rule::unique('students', 'admission_no')->ignore($student?->id)],
             'admission_date' => 'nullable|date',
             'nationality' => 'nullable|string|max:100',
             'is_ethnic_minority' => 'nullable|boolean',

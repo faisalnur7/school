@@ -102,6 +102,8 @@
                     @unless($isEdit)<span class="ds-section__note">{{ __('Student ID and roll are filled in automatically') }}</span>@endunless
                 </div>
                 <div class="ds-form-grid ds-form-grid--pairs">
+                    {{-- A new student starts as admitted today; editing keeps the saved date, even an empty one. --}}
+                    @include('pages.students._field', ['name' => 'admission_date', 'label' => __('Admission date'), 'type' => 'date', 'value' => $isEdit ? $student?->admission_date?->format('Y-m-d') : now()->toDateString()])
                     @include('pages.students._field', ['name' => 'academic_session_id', 'id' => 'academicSessionSelect', 'label' => __('Academic session'), 'options' => $names($academicSessions), 'empty' => __('Select session'), 'value' => $academic?->academic_session_id, 'required' => true])
                     @include('pages.students._field', ['name' => 'school_class_id', 'id' => 'classSelect', 'label' => __('Class'), 'options' => $names($classes), 'empty' => __('Select class'), 'value' => $academic?->school_class_id, 'required' => true])
                     @include('pages.students._field', ['name' => 'section_id', 'id' => 'sectionSelect', 'label' => __('Section'), 'options' => $names($sections), 'optionAttrs' => $sectionOptionAttrs, 'empty' => __('Select section'), 'value' => $academic?->section_id, 'required' => true, 'hint' => __('Shift · version') . ': ' . ($selectedSection?->shiftVersionLabel() ?? '—')])
@@ -139,17 +141,6 @@
                     </div>
                     @error('disability_type_ids')<p class="ds-field__error">{{ $message }}</p>@enderror
                 </fieldset>
-            </section>
-
-            <section class="ds-section">
-                <div class="ds-section__head">
-                    <h2 class="ds-section__title">{{ __('Admission record') }}</h2>
-                    <span class="ds-section__note">{{ __('Optional') }}</span>
-                </div>
-                <div class="ds-form-grid ds-form-grid--pairs">
-                    @include('pages.students._field', ['name' => 'admission_no', 'label' => __('Admission number'), 'value' => $student?->admission_no])
-                    @include('pages.students._field', ['name' => 'admission_date', 'label' => __('Admission date'), 'type' => 'date', 'value' => $student?->admission_date?->format('Y-m-d')])
-                </div>
             </section>
 
             <section class="ds-section">
