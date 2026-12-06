@@ -7,6 +7,7 @@ use App\Models\DropoutReason;
 use App\Models\EthnicGroup;
 use App\Models\IncomeRange;
 use App\Models\Shift;
+use App\Models\StipendProgramme;
 use App\Models\User;
 use App\Models\Version;
 use Database\Seeders\BanbeisLookupSeeder;
@@ -26,6 +27,7 @@ class BanbeisLookupListTest extends TestCase
         $this->assertSame(9, DisabilityType::count());
         $this->assertSame(2, Shift::count());
         $this->assertSame(2, Version::count());
+        $this->assertSame(4, StipendProgramme::count());
         $this->assertSame(6, DropoutReason::count());
         $this->assertSame(5, IncomeRange::count());
         $this->assertSame('প্রভাতি', Shift::where('name', 'Morning')->value('bn_name'));

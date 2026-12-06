@@ -7,6 +7,7 @@ use App\Models\DropoutReason;
 use App\Models\EthnicGroup;
 use App\Models\IncomeRange;
 use App\Models\Shift;
+use App\Models\StipendProgramme;
 use App\Models\Version;
 use Illuminate\Database\Seeder;
 
@@ -27,6 +28,12 @@ class BanbeisLookupSeeder extends Seeder
         ],
         Shift::class => ['Morning' => 'প্রভাতি', 'Day' => 'দিবা'],
         Version::class => ['Bangla' => 'বাংলা', 'English' => 'ইংরেজি'],
+        StipendProgramme::class => [
+            'Government secondary stipend (HSP)' => 'সরকারি মাধ্যমিক উপবৃত্তি (HSP)',
+            'Harmonized Stipend Programme' => 'হারমোনাইজড উপবৃত্তি কর্মসূচি',
+            "School's own" => 'বিদ্যালয়ের নিজস্ব',
+            'Other' => 'অন্যান্য',
+        ],
         DropoutReason::class => [
             'Poverty' => 'দারিদ্র্য', 'Marriage' => 'বাল্যবিবাহ', 'Work' => 'কাজে যোগদান',
             'Migration' => 'স্থানান্তর', 'Disaster' => 'দুর্যোগ', 'Other' => 'অন্যান্য',

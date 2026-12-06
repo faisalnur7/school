@@ -38,7 +38,7 @@ class StudentListBanbeisFilterTest extends TestCase
         $matchy->disabilityTypes()->attach(DisabilityType::where('name', 'Visual')->value('id'));
         $plain = Student::create(['full_name_en' => 'Plain Rafi', 'student_cid' => 'STD-2', 'gender' => 1, 'religion' => Student::ISLAM, 'status' => 1]);
 
-        StudentAcademicInformation::create(['student_id' => $matchy->id, 'academic_session_id' => $session->id, 'school_class_id' => $class->id, 'section_id' => $morningBangla->id, 'roll' => '1', 'is_repeater' => true]);
+        StudentAcademicInformation::create(['student_id' => $matchy->id, 'academic_session_id' => $session->id, 'school_class_id' => $class->id, 'section_id' => $morningBangla->id, 'roll' => '1', 'is_repeater' => true, 'is_stipend_holder' => true]);
         StudentAcademicInformation::create(['student_id' => $plain->id, 'academic_session_id' => $session->id, 'school_class_id' => $class->id, 'section_id' => $dayEnglish->id, 'roll' => '2']);
     }
 
@@ -67,10 +67,11 @@ class StudentListBanbeisFilterTest extends TestCase
             ->assertOk()->assertSee('Plain Rafi')->assertDontSee('Matchy Moni');
     }
 
-    public function test_repeater_filter(): void
+    public function test_repeater_and_stipend_filters(): void
     {
         $this->assertFilterMatchesOnlyMatchy(['is_repeater' => 1]);
-        $this->actingAs($this->admin)->get(route('students.index', ['is_repeater' => 0]))
+        $this->assertFilterMatchesOnlyMatchy(['is_stipend_holder' => 1]);
+        $this->actingAs($this->admin)->get(route('students.index', ['is_stipend_holder' => 0]))
             ->assertOk()->assertSee('Plain Rafi')->assertDontSee('Matchy Moni');
     }
 
@@ -79,7 +80,7 @@ class StudentListBanbeisFilterTest extends TestCase
         $this->actingAs($this->admin)->get(route('students.index'))->assertOk()
             ->assertSee('name="religion"', false)->assertSee('name="shift_id"', false)->assertSee('name="version_id"', false)
             ->assertSee('name="is_ethnic_minority"', false)->assertSee('name="disable"', false)
-            ->assertSee('name="is_repeater"', false)->assertDontSee('name="is_stipend_holder"', false)
+            ->assertSee('name="is_repeater"', false)->assertSee('name="is_stipend_holder"', false)
             ->assertSee('Others');
     }
 }

@@ -23,6 +23,10 @@ class StudentAcademicInformation extends Model
         'checkout_date',
         'notes',
         'is_repeater',
+        'is_stipend_holder',
+        'stipend_programme_id',
+        'result_gpa',
+        'result_status',
     ];
 
     protected $casts = [
@@ -34,6 +38,9 @@ class StudentAcademicInformation extends Model
         'is_current'          => 'boolean',
         'checkout_date'       => 'date',
         'is_repeater'         => 'boolean',
+        'is_stipend_holder'   => 'boolean',
+        'stipend_programme_id' => 'integer',
+        'result_gpa'          => 'decimal:2',
     ];
 
     const ACADEMIC_STATUSES = ['active', 'graduated', 'withdrawn', 'transferred', 'expelled', 'dropout'];
@@ -51,6 +58,7 @@ class StudentAcademicInformation extends Model
     ];
     /** How a student joins when added directly (not by promotion). */
     const JOINING_STATUSES = ['new_admission', 'transfer_in'];
+    const RESULT_STATUSES = ['passed', 'failed', 'absent'];
 
     /**
      * Whether a new enrolment should start ticked as a repeater: the student was retained,
@@ -80,6 +88,11 @@ class StudentAcademicInformation extends Model
     public function student()
     {
         return $this->belongsTo(Student::class);
+    }
+
+    public function stipendProgramme()
+    {
+        return $this->belongsTo(StipendProgramme::class);
     }
 
     public function academicSession()

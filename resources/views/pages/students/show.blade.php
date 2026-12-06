@@ -960,6 +960,14 @@
                                         <span class="student-profile-info-label">{{ __('Repeater') }}</span>
                                         <div class="student-profile-info-value">{{ $currentAcademicInfo->is_repeater ? __('Yes') : __('No') }}</div>
                                     </div>
+                                    <div class="student-profile-info-item">
+                                        <span class="student-profile-info-label">{{ __('Stipend holder') }}</span>
+                                        <div class="student-profile-info-value">{{ $currentAcademicInfo->is_stipend_holder ? __('Yes') . ($currentAcademicInfo->stipendProgramme ? ' · ' . $currentAcademicInfo->stipendProgramme->label() : '') : __('No') }}</div>
+                                    </div>
+                                    <div class="student-profile-info-item">
+                                        <span class="student-profile-info-label">{{ __('Year-end result') }}</span>
+                                        <div class="student-profile-info-value">{{ $currentAcademicInfo->result_status ? __(ucfirst($currentAcademicInfo->result_status)) : '—' }}{{ $currentAcademicInfo->result_gpa !== null ? ' · GPA ' . number_format((float) $currentAcademicInfo->result_gpa, 2) : '' }}</div>
+                                    </div>
                                 </div>
                             @endif
 
