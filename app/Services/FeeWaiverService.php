@@ -59,7 +59,7 @@ class FeeWaiverService
         $fees->loadMissing('feeSet.items');
         $studentIds = $fees->pluck('student_id')->unique()->values()->all();
 
-        // Each student's current session, as fee collection picks it.
+        // Each student's current session: used for fees whose fee set has no session.
         $sessionByStudent = StudentAcademicInformation::whereIn('student_id', $studentIds)
             ->get(['id', 'student_id', 'academic_session_id', 'is_current'])
             ->groupBy('student_id')
@@ -68,20 +68,27 @@ class FeeWaiverService
         $scholarships = Scholarship::whereIn('student_id', $studentIds)->where('status', 'active')->get()->groupBy('student_id');
         $freeStudentships = FreeStudentship::whereIn('student_id', $studentIds)->where('status', 'active')->get()->groupBy('student_id');
 
-        $waiversByStudent = [];
-        foreach ($studentIds as $studentId) {
-            $sessionId = $sessionByStudent[$studentId] ?? null;
-            $inSession = fn ($rows) => ($rows ?? collect())
-                ->when($sessionId, fn ($c) => $c->where('academic_session_id', $sessionId))
-                ->values();
-            $waiversByStudent[$studentId] = [
-                $this->split($inSession($scholarships[$studentId] ?? null)),
-                $this->split($inSession($freeStudentships[$studentId] ?? null)),
-            ];
-        }
+        // A fee gets the waivers of its own session (its fee set's), so a fee carried over from
+        // an earlier year is not reduced by this year's scholarship.
+        $waiversFor = [];
+        $waiversForFee = function (Fee $fee) use (&$waiversFor, $sessionByStudent, $scholarships, $freeStudentships) {
+            $sessionId = $fee->feeSet?->academic_session_id ?? ($sessionByStudent[$fee->student_id] ?? null);
+            $key = $fee->student_id . ':' . ($sessionId ?? '');
+            if (! isset($waiversFor[$key])) {
+                $inSession = fn ($rows) => ($rows ?? collect())
+                    ->when($sessionId, fn ($c) => $c->where('academic_session_id', $sessionId))
+                    ->values();
+                $waiversFor[$key] = [
+                    $this->split($inSession($scholarships[$fee->student_id] ?? null)),
+                    $this->split($inSession($freeStudentships[$fee->student_id] ?? null)),
+                ];
+            }
 
-        return $fees->mapWithKeys(function (Fee $fee) use ($waiversByStudent) {
-            [[$scholarshipsByCategory, $scholarshipsForAll], [$freeStudentshipsByCategory, $freeStudentshipsForAll]] = $waiversByStudent[$fee->student_id];
+            return $waiversFor[$key];
+        };
+
+        return $fees->mapWithKeys(function (Fee $fee) use ($waiversForFee) {
+            [[$scholarshipsByCategory, $scholarshipsForAll], [$freeStudentshipsByCategory, $freeStudentshipsForAll]] = $waiversForFee($fee);
 
             $remaining = max(0, (float) $fee->amount - (float) $fee->paid_amount);
             $scholarship = 0.0;
@@ -107,15 +114,18 @@ class FeeWaiverService
                 ];
             }
 
-            // Waivers for all categories apply to what is left of the fee.
+            // Waivers for all categories apply to the fee after the category waivers. They are
+            // worked out on the whole fee, not on what is left of it, so a part payment does not
+            // change them.
+            $base = (float) $fee->amount - (float) $fee->scholarship_discount;
             $forAll = 0.0;
             foreach ($scholarshipsForAll as $waiver) {
-                $discount = (float) $waiver->calculateDiscount($remaining - $scholarship - $freeStudentship);
+                $discount = (float) $waiver->calculateDiscount($base - $scholarship - $freeStudentship);
                 $scholarship += $discount;
                 $forAll += $discount;
             }
             foreach ($freeStudentshipsForAll as $waiver) {
-                $discount = (float) $waiver->calculateDiscount($remaining - $scholarship - $freeStudentship);
+                $discount = (float) $waiver->calculateDiscount($base - $scholarship - $freeStudentship);
                 $freeStudentship += $discount;
                 $forAll += $discount;
             }
@@ -136,6 +146,57 @@ class FeeWaiverService
                 'categories' => $categories,
             ]];
         });
+    }
+
+    /**
+     * Bring a student's fee statuses in line with their scholarships and free studentships,
+     * after one is added, changed, switched off or deleted:
+     * - a fee whose payments plus waivers cover it becomes paid;
+     * - a paid fee that a removed waiver leaves short becomes partial (or pending if nothing
+     *   was paid), unless a cart discount was given on it, which is not stored per fee;
+     * - otherwise pending / partial follow whether anything was paid.
+     *
+     * @return int how many fees changed
+     */
+    public function syncStatuses(int $studentId, ?int $sessionId = null): int
+    {
+        $fees = Fee::with('feeSet.items')
+            ->where('student_id', $studentId)
+            ->when($sessionId, fn ($q) => $q->whereHas('feeSet', fn ($set) => $set->where('academic_session_id', $sessionId)))
+            ->get();
+        if ($fees->isEmpty()) {
+            return 0;
+        }
+
+        $waivers = $this->forFees($fees);
+        $discounted = \App\Models\PaymentItem::query()
+            ->join('payments', 'payments.id', '=', 'payment_items.payment_id')
+            ->whereIn('payment_items.fee_id', $fees->pluck('id')->all())
+            ->where('payments.discount_amount', '>', 0)
+            ->pluck('payment_items.fee_id')
+            ->flip();
+
+        $changed = 0;
+        foreach ($fees as $fee) {
+            $waiver = $waivers[$fee->id];
+            $paid = (float) $fee->paid_amount;
+            $waived = $waiver->scholarship + $waiver->free_studentship;
+
+            if ($waiver->due <= 0 && ($paid > 0 || $waived > 0)) {
+                $status = 'paid';
+            } elseif ($fee->status === 'paid' && isset($discounted[$fee->id])) {
+                continue;
+            } else {
+                $status = $paid > 0 ? 'partial' : 'pending';
+            }
+
+            if ($status !== $fee->status) {
+                Fee::whereKey($fee->id)->update(['status' => $status]);
+                $changed++;
+            }
+        }
+
+        return $changed;
     }
 
     /**

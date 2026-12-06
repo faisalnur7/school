@@ -429,6 +429,9 @@ class FeeCollectionController extends Controller
             $hasFreeStudentship = false;
 
             $feeGross = max(0, $fee->amount - $fee->paid_amount);
+            // Waivers for all categories are worked out on the whole fee (as FeeWaiverService
+            // does), so a part payment does not change them.
+            $feeBase = (float) $fee->amount - (float) $fee->scholarship_discount;
 
             foreach ($fee->feeSet->items as $item) {
                 // Scholarships - specific category
@@ -463,13 +466,13 @@ class FeeCollectionController extends Controller
             // Scholarships - applies to all categories (once per fee)
             if (!empty($scholarshipsForAll)) {
                 foreach ($scholarshipsForAll as $scholarship) {
-                    $discount = $scholarship->calculateDiscount($feeGross - $totalDiscount);
+                    $discount = $scholarship->calculateDiscount($feeBase - $totalDiscount);
                     if ($discount > 0) {
                         $categoryDiscounts[] = [
                             'category' => 'Scholarship (All Categories)',
-                            'amount' => $feeGross - $totalDiscount,
+                            'amount' => $feeBase - $totalDiscount,
                             'discount' => $discount,
-                            'net' => ($feeGross - $totalDiscount) - $discount,
+                            'net' => ($feeBase - $totalDiscount) - $discount,
                         ];
                         $totalDiscount += $discount;
                         $hasScholarship = true;
@@ -480,13 +483,13 @@ class FeeCollectionController extends Controller
             // Free Studentships - applies to all categories (once per fee)
             if (!empty($freeStudentshipsForAll)) {
                 foreach ($freeStudentshipsForAll as $freeStudentship) {
-                    $discount = $freeStudentship->calculateDiscount($feeGross - $totalDiscount);
+                    $discount = $freeStudentship->calculateDiscount($feeBase - $totalDiscount);
                     if ($discount > 0) {
                         $categoryDiscounts[] = [
                             'category' => 'Free Studentship (All Categories)',
-                            'amount' => $feeGross - $totalDiscount,
+                            'amount' => $feeBase - $totalDiscount,
                             'discount' => $discount,
-                            'net' => ($feeGross - $totalDiscount) - $discount,
+                            'net' => ($feeBase - $totalDiscount) - $discount,
                         ];
                         $totalDiscount += $discount;
                         $hasFreeStudentship = true;
