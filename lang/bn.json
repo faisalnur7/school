@@ -647,5 +647,7 @@
     "Zoom out": "ছোট করুন",
     "Zoom in": "বড় করুন",
     "Fit to panel": "প্যানেলে মানানসই করুন",
-    "Fit": "মানানসই"
+    "Fit": "মানানসই",
+    ":name has payment records, so they can’t be deleted. Use Student Checkout instead.": ":name-এর পেমেন্টের রেকর্ড আছে, তাই মুছে ফেলা যাবে না। এর বদলে স্টুডেন্ট চেকআউট ব্যবহার করুন।",
+    "Student deleted.": "শিক্ষার্থী মুছে ফেলা হয়েছে।"
 }
