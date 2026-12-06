@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\AcademicSession;
 use App\Models\Fee;
+use App\Models\FeeCategory;
 use App\Models\FeeSet;
+use App\Models\FeeSetItem;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
@@ -125,5 +127,37 @@ class StudentEditEnrolmentTest extends TestCase
             ->assertSessionHasErrors('academic_session_id');
 
         $this->assertSame($this->thisYear->id, (int) $this->current->fresh()->academic_session_id);
+    }
+
+    private function feeSet(AcademicSession $session, SchoolClass $class, string $name): FeeSet
+    {
+        return FeeSet::create(['name' => $name, 'academic_session_id' => $session->id, 'school_class_id' => $class->id, 'frequency' => 'yearly']);
+    }
+
+    private function fee(FeeSet $set, array $extra = []): Fee
+    {
+        return Fee::create(array_merge(['student_id' => $this->student->id, 'fee_set_id' => $set->id, 'amount' => 500, 'paid_amount' => 0, 'due_date' => now(), 'status' => 'pending'], $extra));
+    }
+
+    public function test_changing_the_class_switches_off_old_class_fees_instead_of_deleting(): void
+    {
+        $lastYearFee = $this->fee($this->feeSet($this->lastYear, $this->six, 'Six 2026'), ['paid_amount' => 500, 'status' => 'paid']);
+        $sevenSet = $this->feeSet($this->thisYear, $this->seven, 'Seven 2027');
+        $unpaid = $this->fee($sevenSet);
+        $paid = $this->fee($sevenSet, ['paid_amount' => 500, 'status' => 'paid']);
+        $partly = $this->fee($sevenSet, ['paid_amount' => 200, 'status' => 'partial']);
+        $sixSet = $this->feeSet($this->thisYear, $this->six, 'Six 2027');
+        $tuition = FeeCategory::create(['name' => 'Tuition', 'bn_name' => 'Tuition', 'status' => 1, 'student_type' => 'both']);
+        FeeSetItem::create(['fee_set_id' => $sixSet->id, 'fee_category_id' => $tuition->id, 'amount' => 800]);
+
+        $this->actingAs($this->admin)->post(route('students.update', $this->student->id), $this->payload(['school_class_id' => $this->six->id, 'section_id' => $this->sixA->id]))
+            ->assertSessionHasNoErrors()->assertRedirect(route('students.index'));
+
+        $this->assertSame(4, Fee::where('fee_set_id', '!=', $sixSet->id)->count(), 'no fee row is deleted');
+        $this->assertFalse($unpaid->fresh()->is_active);
+        $this->assertTrue($paid->fresh()->is_active);
+        $this->assertTrue($partly->fresh()->is_active);
+        $this->assertTrue($lastYearFee->fresh()->is_active);
+        $this->assertTrue(Fee::where('fee_set_id', $sixSet->id)->where('is_active', true)->exists(), 'new class fees are set up');
     }
 }

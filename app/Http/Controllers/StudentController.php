@@ -486,6 +486,8 @@ class StudentController extends Controller
                     || $latestAcademic->academic_session_id != $request->academic_session_id
                     || $latestAcademic->group_id != $request->group_id;
 
+                $previousAcademic = $latestAcademic ? clone $latestAcademic : null;
+
                 if ($latestAcademic) {
                     $latestAcademic->update($academicFields);
                 } else {
@@ -493,8 +495,10 @@ class StudentController extends Controller
                 }
 
                 if ($changed) {
-                    // Delete old fees
-                    Fee::where('student_id', $student->id)->delete();
+                    // Switch off the old class's unpaid fees; nothing is deleted.
+                    if ($previousAcademic) {
+                        $this->deactivateEnrolmentFees($student, $previousAcademic);
+                    }
 
                     // Apply new fee sets with due dates
                     $this->applyFeeSetsToStudentWithDueDates(
@@ -573,6 +577,23 @@ class StudentController extends Controller
     /**
      * Apply Fee Sets to a Student with Due Dates
      */
+    /**
+     * When the edit form moves a student to another class, group or session, the fees set up for the
+     * old enrolment's class and session are switched off rather than deleted. Fees with any payment
+     * stay on, as do other years' fees and fees from other fee sets.
+     */
+    protected function deactivateEnrolmentFees(Student $student, StudentAcademicInformation $enrolment): int
+    {
+        return Fee::where('student_id', $student->id)
+            ->where('is_active', true)
+            ->where('status', '!=', 'paid')
+            ->where(fn ($q) => $q->whereNull('paid_amount')->orWhere('paid_amount', '<=', 0))
+            ->whereHas('feeSet', fn ($q) => $q
+                ->where('academic_session_id', $enrolment->academic_session_id)
+                ->where('school_class_id', $enrolment->school_class_id))
+            ->update(['is_active' => false]);
+    }
+
     protected function applyFeeSetsToStudentWithDueDates($student, $classId, $sessionId, $groupId = null)
     {
         $feeSets = FeeSet::with('items.category')
