@@ -593,6 +593,8 @@ class StudentController extends Controller
             ->values();
 
         $studentFees = $student->fees()->with(['feeSet', 'feeSet.items'])->latest()->get();
+        // Due amounts after scholarships and free studentships, as fee collection charges them.
+        app(\App\Services\FeeWaiverService::class)->apply($studentFees);
 
         $transportCategory = FeeCategory::where('is_transport', 1)->first();
         $transportFeeSetIds = collect();
@@ -614,9 +616,11 @@ class StudentController extends Controller
             return $isByCategory || $isByName;
         })->sortBy('due_date');
 
-        $totalDue = $studentFees->sum('due_amount');
-        $totalPaid = $studentFees->sum('paid_amount');
-        $totalAmount = $studentFees->sum('amount');
+        // Switched-off fees are excluded from collection, so they are left out of the totals.
+        $activeFees = $studentFees->where('is_active', true);
+        $totalDue = $activeFees->sum(fn ($fee) => max(0, (float) $fee->due_amount));
+        $totalPaid = $activeFees->sum(fn ($fee) => (float) $fee->paid_amount);
+        $totalAmount = $totalDue + $totalPaid;
 
         $transports = Transport::with(['academicSession', 'feeCategory'])
             ->where('student_id', $id)

@@ -57,9 +57,43 @@ class Fee extends Model
         return $this->amount - $this->scholarship_discount;
     }
 
+    /**
+     * Scholarship / free studentship worked out by FeeWaiverService::apply(). Kept off the
+     * model's attributes so it is never saved.
+     */
+    protected ?object $feeWaiver = null;
+
+    public function setWaiver(?object $waiver): static
+    {
+        $this->feeWaiver = $waiver;
+
+        return $this;
+    }
+
+    public function getWaiver(): ?object
+    {
+        return $this->feeWaiver;
+    }
+
+    /**
+     * What is left to pay. Includes scholarships and free studentships only when
+     * FeeWaiverService::apply() has been called for this fee.
+     */
     public function getDueAmountAttribute()
     {
+        if ($this->feeWaiver) {
+            return $this->feeWaiver->due;
+        }
+
         return $this->getNetAmountAttribute() - $this->paid_amount;
+    }
+
+    /** Scholarship + free studentship on this fee (needs FeeWaiverService::apply()). */
+    public function getWaiverAmountAttribute(): float
+    {
+        return round((float) $this->scholarship_discount
+            + (float) ($this->feeWaiver->scholarship ?? 0)
+            + (float) ($this->feeWaiver->free_studentship ?? 0), 2);
     }
 
     public function applyScholarship()

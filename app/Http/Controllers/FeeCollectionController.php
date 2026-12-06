@@ -338,6 +338,9 @@ class FeeCollectionController extends Controller
             })
             ->values();
 
+        // Due amounts after scholarships and free studentships, as collection charges them.
+        app(FeeWaiverService::class)->apply($assignedFees);
+
         $assignedFeeGroups = $assignedFees
             ->groupBy(function ($fee) {
                 return $fee->feeSet?->items?->first()?->category?->id ?? 'uncategorized';
@@ -362,7 +365,8 @@ class FeeCollectionController extends Controller
                     'count' => $fees->count(),
                     'total_amount' => round($fees->sum(fn ($fee) => (float) ($fee->amount ?? 0)), 2),
                     'total_paid' => round($fees->sum(fn ($fee) => (float) ($fee->paid_amount ?? 0)), 2),
-                    'total_due' => round($fees->sum(function ($fee) {
+                    // Switched-off fees are excluded from collection, so they are not due.
+                    'total_due' => round($fees->where('is_active', true)->sum(function ($fee) {
                         return max(
                             0,
                             (float) ($fee->due_amount ?? max(0, (float) ($fee->amount ?? 0) - (float) ($fee->paid_amount ?? 0)))
