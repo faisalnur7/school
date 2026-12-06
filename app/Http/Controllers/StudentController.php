@@ -24,6 +24,7 @@ use App\Models\SchoolSetting;
 use App\Models\StudentAcademicInformation;
 use App\Models\Transport;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Collection;
 use Carbon\Carbon;
@@ -422,11 +423,23 @@ class StudentController extends Controller
     {
         $student = Student::findOrFail($id);
         $validated = $this->validateData($request, $student);
+        $latestAcademic = $student->latestAcademicInformation()->first();
+
+        // Another year's enrolment already uses the chosen session: one enrolment per session.
+        if ($request->filled('academic_session_id') && $student->academicInformations()
+            ->where('academic_session_id', $request->academic_session_id)
+            ->when($latestAcademic, fn ($q) => $q->whereKeyNot($latestAcademic->id))
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'academic_session_id' => __('This student already has an enrolment in that session.'),
+            ]);
+        }
+
         $storedDocuments = [];
         $replacedDocuments = [];
 
         try {
-            DB::transaction(function () use ($validated, $request, $student, &$storedDocuments, &$replacedDocuments) {
+            DB::transaction(function () use ($validated, $request, $student, $latestAcademic, &$storedDocuments, &$replacedDocuments) {
 
                 // ====== Handle Image Upload ======
                 if ($request->hasFile('image')) {
@@ -458,26 +471,26 @@ class StudentController extends Controller
                 $student->update($validated['student']);
                 $student->disabilityTypes()->sync($validated['disability_type_ids']);
 
-                // ====== Get Old Academic Info ======
-                $oldAcademic = $student->academicInformations()->first();
-
-                // ====== Update Academic Info ======
-                $student->academicInformations()->updateOrCreate(
-                    ['student_id' => $student->id],
-                    [
-                        'academic_session_id' => $request->academic_session_id,
-                        'school_class_id'     => $request->school_class_id,
-                        'section_id'          => $request->section_id,
-                        'group_id'            => $request->group_id,
-                        'roll'                => $request->roll,
-                    ] + $validated['year']
-                );
+                // ====== Update the enrolment the edit form shows (the latest one) ======
+                $academicFields = [
+                    'academic_session_id' => $request->academic_session_id,
+                    'school_class_id'     => $request->school_class_id,
+                    'section_id'          => $request->section_id,
+                    'group_id'            => $request->group_id,
+                    'roll'                => $request->roll,
+                ] + $validated['year'];
 
                 // ====== Check if class/group/session changed ======
-                $changed = !$oldAcademic
-                    || $oldAcademic->school_class_id != $request->school_class_id
-                    || $oldAcademic->academic_session_id != $request->academic_session_id
-                    || $oldAcademic->group_id != $request->group_id;
+                $changed = !$latestAcademic
+                    || $latestAcademic->school_class_id != $request->school_class_id
+                    || $latestAcademic->academic_session_id != $request->academic_session_id
+                    || $latestAcademic->group_id != $request->group_id;
+
+                if ($latestAcademic) {
+                    $latestAcademic->update($academicFields);
+                } else {
+                    $student->academicInformations()->create($academicFields);
+                }
 
                 if ($changed) {
                     // Delete old fees
@@ -788,10 +801,10 @@ class StudentController extends Controller
 
     public function edit($id)
     {
-        $student = Student::with('academicInformations')->findOrFail($id);
+        $student = Student::with('academicInformations', 'latestAcademicInformation')->findOrFail($id);
 
         $data['student'] = $student;
-        $data['academicInfo'] = $student->academicInformations->last();
+        $data['academicInfo'] = $student->latestAcademicInformation;
 
         // Dropdown Data (same as create)
         $data['academicSessions'] = AcademicSession::all();

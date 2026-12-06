@@ -726,5 +726,6 @@
     "Choose why the student dropped out.": "শিক্ষার্থী কেন ঝরে পড়েছে তা নির্বাচন করুন।",
     "All Shifts": "সব শিফট",
     "All Versions": "সব ভার্সন",
-    "Any": "যেকোনো"
+    "Any": "যেকোনো",
+    "This student already has an enrolment in that session.": "এই শিক্ষার্থীর ওই সেশনে আগেই একটি ভর্তি তথ্য আছে।"
 }
