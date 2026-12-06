@@ -1,0 +1,64 @@
+<?php
+
+namespace Tests\Feature\Banbeis;
+
+use App\Models\AcademicSession;
+use App\Models\BanbeisSurvey;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class BanbeisSurveySettingsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private AcademicSession $session;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->session = AcademicSession::create(['name_bn' => '2026', 'name_en' => '2026', 'status' => 1]);
+    }
+
+    public function test_creating_a_survey_without_dates_uses_15_september_and_1_january(): void
+    {
+        $admin = User::factory()->create(['is_super_admin' => true]);
+
+        $this->actingAs($admin)
+            ->post(route('banbeis.surveys.store'), ['academic_session_id' => $this->session->id])
+            ->assertRedirect();
+
+        $survey = BanbeisSurvey::forSession($this->session);
+        $this->assertSame('2026-09-15', $survey->reference_date->toDateString());
+        $this->assertSame('2026-01-01', $survey->age_reference_date->toDateString());
+    }
+
+    public function test_dates_can_be_changed_and_one_survey_per_session(): void
+    {
+        $admin = User::factory()->create(['is_super_admin' => true]);
+        $survey = BanbeisSurvey::create(['academic_session_id' => $this->session->id] + BanbeisSurvey::defaultsFor($this->session));
+
+        $this->actingAs($admin)->put(route('banbeis.surveys.update', $survey), [
+            'reference_date' => '2026-09-30', 'age_reference_date' => '2026-01-01', 'notes' => 'Moved',
+        ])->assertRedirect();
+        $this->assertSame('2026-09-30', $survey->fresh()->reference_date->toDateString());
+
+        $this->actingAs($admin)
+            ->post(route('banbeis.surveys.store'), ['academic_session_id' => $this->session->id])
+            ->assertSessionHasErrors('academic_session_id');
+        $this->assertSame(1, BanbeisSurvey::count());
+
+        $this->actingAs($admin)->get(route('banbeis.surveys.index'))->assertOk()->assertSee('BANBEIS Survey Settings')->assertSee('30 Sep 2026');
+    }
+
+    public function test_staff_without_the_permission_get_403(): void
+    {
+        $role = Role::create(['name' => 'Viewer']);
+        $role->permissions()->attach(Permission::create(['name' => 'view_banbeis_reports', 'display_name' => 'View BANBEIS Reports']));
+        $user = User::factory()->create(['role_id' => $role->id]);
+
+        $this->actingAs($user)->get(route('banbeis.surveys.index'))->assertForbidden();
+    }
+}
