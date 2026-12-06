@@ -56,10 +56,24 @@ class BanbeisReportController extends Controller
 
         $data = $survey ? $report->build($session, true) : null;
         $table = $tableIndex === 0 ? $data : ($data['extra_tables'][$tableIndex - 1] ?? null);
-        $members = $table['members'][$row][$group] ?? [];
-        $ids = $gender === 'total' ? array_merge($members['boy'] ?? [], $members['girl'] ?? []) : ($members[$gender] ?? []);
 
-        $label = fn (array $items, string $key) => collect($items)->firstWhere('key', $key);
+        // "*" stands for every row (column totals) or every column group (row totals); both for the grand total.
+        $rowKeys = $row === '*' ? collect($table['rows'] ?? [])->reject(fn ($r) => $r['subtotal'])->pluck('key')->all() : [$row];
+        $groupKeys = $group === '*' ? collect($table['column_groups'] ?? [])->pluck('key')->all() : [$group];
+        $ids = [];
+        foreach ($rowKeys as $r) {
+            foreach ($groupKeys as $g) {
+                $members = $table['members'][$r][$g] ?? [];
+                foreach ($gender === 'total' ? ['boy', 'girl'] : [$gender] as $key) {
+                    array_push($ids, ...($members[$key] ?? []));
+                }
+            }
+        }
+        $ids = array_values(array_unique($ids));
+
+        $label = fn (array $items, string $key) => $key === '*'
+            ? ($items === ($table['rows'] ?? null) ? ['label_en' => 'All rows', 'label_bn' => 'সব সারি'] : ['label_en' => 'Total', 'label_bn' => 'মোট'])
+            : collect($items)->firstWhere('key', $key);
 
         return view('pages.banbeis.reports.cell', [
             'report' => $report,

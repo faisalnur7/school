@@ -35,8 +35,20 @@ class SurveySettingsController extends Controller
             array_filter($data, fn ($value) => $value !== null),
         ));
 
-        return redirect($request->input('return_to') && str_starts_with($request->input('return_to'), url('/')) ? $request->input('return_to') : route('banbeis.surveys.index'))
+        return redirect($this->sameSiteUrl((string) $request->input('return_to'), $request) ?? route('banbeis.surveys.index'))
             ->with('success', __('BANBEIS survey settings saved.'));
+    }
+
+    /** The URL to go back to, only when it points at this site (never another host). */
+    private function sameSiteUrl(string $url, Request $request): ?string
+    {
+        $parts = parse_url($url);
+
+        return $url !== '' && $parts !== false
+            && in_array($parts['scheme'] ?? null, ['http', 'https'], true)
+            && ($parts['host'] ?? null) === $request->getHost()
+            ? $url
+            : null;
     }
 
     public function update(Request $request, BanbeisSurvey $survey)

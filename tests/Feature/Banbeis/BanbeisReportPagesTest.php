@@ -73,6 +73,25 @@ class BanbeisReportPagesTest extends TestCase
             ->assertViewHas('items', fn ($items) => $items->isEmpty());
     }
 
+    public function test_row_column_and_grand_totals_link_to_their_students(): void
+    {
+        $six = 'class:' . $this->six->id;
+        $url = fn (string $row, string $group, string $gender = 'total') => route('banbeis.reports.cell', ['number' => 4, 'academic_session_id' => $this->session->id, 'row' => $row, 'group' => $group, 'gender' => $gender]);
+
+        $this->actingAs($this->admin)->get(route('banbeis.reports.show', ['number' => 4, 'academic_session_id' => $this->session->id]))
+            ->assertSee(e($url($six, '*', 'girl')), false)
+            ->assertSee(e($url('*', 'missing')), false)
+            ->assertSee(e($url('*', '*')), false);
+
+        $names = fn ($items) => $items->pluck('name')->sort()->values()->all();
+        $this->actingAs($this->admin)->get($url($six, '*', 'girl'))
+            ->assertViewHas('items', fn ($items) => $names($items) === ['Karima NoReligion', 'Salma Islam']);
+        $this->actingAs($this->admin)->get($url('*', 'religion:1'))
+            ->assertViewHas('items', fn ($items) => $names($items) === ['Rahim Boy', 'Salma Islam']);
+        $this->actingAs($this->admin)->get($url('*', '*'))
+            ->assertViewHas('items', fn ($items) => $items->count() === 3);
+    }
+
     public function test_session_without_survey_shows_a_prompt_instead_of_the_report(): void
     {
         $other = $this->makeSession('2027', withSurvey: false);

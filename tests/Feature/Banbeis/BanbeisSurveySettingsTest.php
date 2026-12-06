@@ -53,6 +53,21 @@ class BanbeisSurveySettingsTest extends TestCase
         $this->actingAs($admin)->get(route('banbeis.surveys.index'))->assertOk()->assertSee('BANBEIS Survey Settings')->assertSee('30 Sep 2026');
     }
 
+    public function test_setting_up_from_a_report_returns_there_but_never_to_another_site(): void
+    {
+        $admin = User::factory()->create(['is_super_admin' => true]);
+        $back = route('banbeis.reports.show', ['number' => 1, 'academic_session_id' => $this->session->id]);
+
+        $this->actingAs($admin)
+            ->post(route('banbeis.surveys.store'), ['academic_session_id' => $this->session->id, 'return_to' => $back])
+            ->assertRedirect($back);
+
+        $other = AcademicSession::create(['name_bn' => '2027', 'name_en' => '2027', 'status' => 1]);
+        $this->actingAs($admin)
+            ->post(route('banbeis.surveys.store'), ['academic_session_id' => $other->id, 'return_to' => rtrim(url('/'), '/') . '.evil.example/phish'])
+            ->assertRedirect(route('banbeis.surveys.index'));
+    }
+
     public function test_staff_without_the_permission_get_403(): void
     {
         $role = Role::create(['name' => 'Viewer']);

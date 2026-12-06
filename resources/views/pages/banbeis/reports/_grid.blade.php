@@ -11,14 +11,15 @@
     $reference = $data['reference'] ?? null;
     $passRates = $data['pass_rates'] ?? null;
     $genders = ['boy' => __('Boy'), 'girl' => __('Girl'), 'total' => __('Total')];
-    $value = function (string $row, string $group, string $gender) use ($data, $cellUrl) {
-        $n = $data['cells'][$row][$group][$gender] ?? 0;
+    // A number, linked to the students behind it. "*" means every row / every column group.
+    $link = function (int $n, string $row, string $group, string $gender) use ($cellUrl) {
         if ($n === 0 || ! $cellUrl) {
             return e(Num::format($n));
         }
 
         return '<a href="' . e($cellUrl($row, $group, $gender)) . '">' . e(Num::format($n)) . '</a>';
     };
+    $value = fn (string $row, string $group, string $gender) => $link($data['cells'][$row][$group][$gender] ?? 0, $row, $group, $gender);
 @endphp
 <div class="ds-table-wrap">
     <table class="ds-table ds-table--compact ds-bgrid" data-no-stack>
@@ -62,7 +63,7 @@
                     @endforeach
                     @if($showRowTotals)
                         @foreach(array_keys($genders) as $g)
-                            <td class="ds-num ds-bgrid__total ds-bgrid__strong {{ $g === 'boy' ? 'ds-bgrid__first' : '' }}">{{ Num::format($data['row_totals'][$row['key']][$g] ?? 0) }}</td>
+                            <td class="ds-num ds-bgrid__total ds-bgrid__strong {{ $g === 'boy' ? 'ds-bgrid__first' : '' }}">{!! $link($data['row_totals'][$row['key']][$g] ?? 0, $row['key'], '*', $g) !!}</td>
                         @endforeach
                     @endif
                     @if($reference !== null)
@@ -82,12 +83,12 @@
                     <td>{{ __('Grand total') }}</td>
                     @foreach($groups as $group)
                         @foreach(array_keys($genders) as $g)
-                            <td class="ds-num {{ $g === 'boy' ? 'ds-bgrid__first' : '' }}">{{ Num::format($data['column_totals'][$group['key']][$g] ?? 0) }}</td>
+                            <td class="ds-num {{ $g === 'boy' ? 'ds-bgrid__first' : '' }}">{!! $link($data['column_totals'][$group['key']][$g] ?? 0, '*', $group['key'], $g) !!}</td>
                         @endforeach
                     @endforeach
                     @if($showRowTotals)
                         @foreach(array_keys($genders) as $g)
-                            <td class="ds-num ds-bgrid__total {{ $g === 'boy' ? 'ds-bgrid__first' : '' }}">{{ Num::format($data['grand_total'][$g]) }}</td>
+                            <td class="ds-num ds-bgrid__total {{ $g === 'boy' ? 'ds-bgrid__first' : '' }}">{!! $link($data['grand_total'][$g], '*', '*', $g) !!}</td>
                         @endforeach
                     @endif
                     @if($reference !== null)
