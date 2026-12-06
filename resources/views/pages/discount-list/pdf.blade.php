@@ -26,6 +26,7 @@
 @php
     $sumGross    = $rows->sum('gross_amount');
     $sumScholar  = $rows->sum('scholarship');
+    $sumFreeStudentship = $rows->sum('free_studentship');
     $sumDiscount = $rows->sum('discount');
     $sumPaid     = $rows->sum('paid');
 @endphp
@@ -43,6 +44,7 @@
             <th>Group</th>
             <th class="text-right">Gross</th>
             <th class="text-right">Scholarship</th>
+            <th class="text-right">Free Studentship</th>
             <th class="text-right">Discount</th>
             <th class="text-right">Paid</th>
         </tr>
@@ -60,6 +62,7 @@
                 <td>{{ $row->group_name }}</td>
                 <td class="text-right">{{ number_format($row->gross_amount, 2) }}</td>
                 <td class="text-right" style="color:#059669;font-weight:bold">{{ $row->scholarship > 0 ? '-'.number_format($row->scholarship, 2) : '—' }}</td>
+                <td class="text-right" style="color:#059669;font-weight:bold">{{ $row->free_studentship > 0 ? '-'.number_format($row->free_studentship, 2) : '—' }}</td>
                 <td class="text-right discount">{{ $row->discount > 0 ? '-'.number_format($row->discount, 2) : '—' }}</td>
                 <td class="text-right paid">{{ number_format($row->paid, 2) }}</td>
             </tr>
@@ -70,6 +73,7 @@
             <td colspan="8">Total ({{ $rows->count() }} records)</td>
             <td class="text-right">{{ number_format($sumGross, 2) }}</td>
             <td class="text-right" style="color:#059669;font-weight:bold">-{{ number_format($sumScholar, 2) }}</td>
+            <td class="text-right" style="color:#059669;font-weight:bold">-{{ number_format($sumFreeStudentship, 2) }}</td>
             <td class="text-right discount">-{{ number_format($sumDiscount, 2) }}</td>
             <td class="text-right paid">{{ number_format($sumPaid, 2) }}</td>
         </tr>

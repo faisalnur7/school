@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Models\Payment;
 use App\Models\PaymentItem;
+use App\Services\FeeWaiverService;
 use App\Models\Income;
 use App\Models\IncomeCategory;
 use App\Models\Transport;
@@ -753,47 +754,8 @@ class FeeCollectionController extends Controller
             }
 
             $student = Student::with(['academicInformations.schoolClass', 'academicInformations.section', 'academicInformations.group'])->find($studentId);
-            $sessionId = optional($this->currentAcademicInformation($student))->academic_session_id;
-
-            $scholarships = Scholarship::where('student_id', $studentId)
-                ->where('status', 'active')
-                ->when($sessionId, fn($q) => $q->where('academic_session_id', $sessionId))
-                ->get();
-
-            // Index scholarships by fee_category_id
-            $scholarshipsByCategory = [];
-            $scholarshipsForAll = [];
-            foreach ($scholarships as $s) {
-                if ($s->fee_category_id === null) {
-                    $scholarshipsForAll[] = $s;
-                } else {
-                    $scholarshipsByCategory[$s->fee_category_id] = $s;
-                }
-            }
-
-            $freeStudentships = FreeStudentship::where('student_id', $studentId)
-                ->where('status', 'active')
-                ->when($sessionId, fn($q) => $q->where('academic_session_id', $sessionId))
-                ->get();
-
-            // Index free studentships by fee_category_id
-            $freeStudentshipsByCategory = [];
-            $freeStudentshipsForAll = [];
-            foreach ($freeStudentships as $fs) {
-                if ($fs->fee_category_id === null) {
-                    $freeStudentshipsForAll[] = $fs;
-                } else {
-                    $freeStudentshipsByCategory[$fs->fee_category_id] = $fs;
-                }
-            }
-
-            $transports = Transport::where('student_id', $studentId)
-                ->where('status', 'active')
-                ->when($sessionId, fn($q) => $q->where('academic_session_id', $sessionId))
-                ->get()
-                ->keyBy('fee_category_id');
-
-            // ── Pass 1: compute per-fee scholarship discount & totals ──
+            // ── Pass 1: per-fee scholarship / free studentship & totals ──
+            $waivers                  = app(FeeWaiverService::class)->forStudent($student, $fees);
             $grossAmount              = 0;
             $totalScholarshipDiscount = 0;
             $feeNetAmounts            = []; // fee_id => net after scholarship/discount
@@ -808,50 +770,12 @@ class FeeCollectionController extends Controller
             }
 
             foreach ($fees as $fee) {
-                $feeGross       = $fee->amount - $fee->paid_amount;
-                $feeScholarship = 0;
-                $feeScholarshipOnly = 0;
-                $feeFreeStudentshipOnly = 0;
-
-                foreach ($fee->feeSet->items as $item) {
-                    // Scholarships - specific category
-                    if (isset($scholarshipsByCategory[$item->fee_category_id])) {
-                        $discount = $scholarshipsByCategory[$item->fee_category_id]->calculateDiscount($item->amount);
-                        $feeScholarship += $discount;
-                        $feeScholarshipOnly += $discount;
-                    }
-                    // Free Studentships - specific category
-                    if (isset($freeStudentshipsByCategory[$item->fee_category_id])) {
-                        $discount = $freeStudentshipsByCategory[$item->fee_category_id]->calculateDiscount($item->amount);
-                        $feeScholarship += $discount;
-                        $feeFreeStudentshipOnly += $discount;
-                    }
-                }
-
-                // Scholarships - applies to all categories
-                if (!empty($scholarshipsForAll)) {
-                    foreach ($scholarshipsForAll as $scholarship) {
-                        $discount = $scholarship->calculateDiscount($feeGross - $feeScholarship);
-                        $feeScholarship += $discount;
-                        $feeScholarshipOnly += $discount;
-                    }
-                }
-
-                // Free Studentships - applies to all categories
-                if (!empty($freeStudentshipsForAll)) {
-                    foreach ($freeStudentshipsForAll as $freeStudentship) {
-                        $discount = $freeStudentship->calculateDiscount($feeGross - $feeScholarship);
-                        $feeScholarship += $discount;
-                        $feeFreeStudentshipOnly += $discount;
-                    }
-                }
-
-                $netAfterScholarship              = max(0, $feeGross - $feeScholarship);
-                $feeNetAmounts[$fee->id]           = $netAfterScholarship;
-                $feeScholarshipAmounts[$fee->id]   = $feeScholarshipOnly;
-                $feeFreeStudentshipAmounts[$fee->id] = $feeFreeStudentshipOnly;
-                $grossAmount                      += $feeGross;
-                $totalScholarshipDiscount         += $feeScholarship;
+                $waiver = $waivers[$fee->id];
+                $feeNetAmounts[$fee->id]             = $waiver->due;
+                $feeScholarshipAmounts[$fee->id]     = $waiver->scholarship;
+                $feeFreeStudentshipAmounts[$fee->id] = $waiver->free_studentship;
+                $grossAmount                        += $waiver->remaining;
+                $totalScholarshipDiscount           += $waiver->remaining - $waiver->due;
             }
 
             $inventorySaleTotal   = 0.0;
@@ -914,6 +838,20 @@ class FeeCollectionController extends Controller
                 return response()->json(['message' => 'Payment amount cannot be negative.'], 422);
             }
 
+            // A fee's waiver is recomputed on every instalment, but it is recorded only once:
+            // on later instalments record just the part no earlier payment has recorded yet.
+            $recordedWaivers = PaymentItem::query()
+                ->whereIn('fee_id', $fees->pluck('id')->all())
+                ->selectRaw('fee_id, SUM(scholarship_amount) as scholarship, SUM(free_studentship_amount) as free_studentship')
+                ->groupBy('fee_id')
+                ->get()
+                ->keyBy('fee_id');
+            foreach ($fees as $fee) {
+                $recorded = $recordedWaivers->get($fee->id);
+                $feeScholarshipAmounts[$fee->id] = round(max(0, ($feeScholarshipAmounts[$fee->id] ?? 0) - (float) ($recorded->scholarship ?? 0)), 2);
+                $feeFreeStudentshipAmounts[$fee->id] = round(max(0, ($feeFreeStudentshipAmounts[$fee->id] ?? 0) - (float) ($recorded->free_studentship ?? 0)), 2);
+            }
+
             $paymentMethod = $this->normalizePaymentMethod($request->payment_method);
             $paymentDate = Carbon::parse($request->payment_date)->toDateString();
             $paymentAmount = 0.0;
@@ -939,7 +877,8 @@ class FeeCollectionController extends Controller
                 'student_id'         => $studentId,
                 'amount'             => $paymentAmount,
                 'gross_amount'       => $grossAmount + $inventorySaleTotal + $inventoryDueGrossTotal,
-                'scholarship_amount' => $totalScholarshipDiscount,
+                // Scholarship only; free studentship is kept per fee on the payment items.
+                'scholarship_amount' => round(array_sum($feeScholarshipAmounts), 2),
                 'discount_type'      => $cartDiscount > 0 ? ($request->discount_type ?? 'flat') : null,
                 'discount_amount'    => $cartDiscount,
                 'payment_date'    => $paymentDate,

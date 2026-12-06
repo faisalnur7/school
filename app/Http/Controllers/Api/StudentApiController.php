@@ -22,6 +22,7 @@ use App\Models\StudentDevice;
 use App\Models\Payment;
 use App\Models\PaymentRequest;
 use App\Models\SubjectClassAssignment;
+use App\Services\FeeWaiverService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -107,10 +108,10 @@ class StudentApiController extends Controller
         $attendance = AttendanceItem::query()->where('student_id', $student->id);
         $totalAttendance = (clone $attendance)->count();
         $absentAttendance = (clone $attendance)->where('status', 'absent')->count();
-        $due = Fee::query()->where('student_id', $student->id)->where('is_active', true)
+        $dueFees = Fee::query()->where('student_id', $student->id)->where('is_active', true)
             ->where(fn ($query) => $query->whereNull('due_date')->orWhereDate('due_date', '<=', $dueTill))
-            ->get()
-            ->sum(fn (Fee $fee) => max(0, (float) $fee->due_amount));
+            ->get();
+        $due = app(FeeWaiverService::class)->forStudent($student, $dueFees)->sum('due');
         $todayAttendance = AttendanceItem::query()->with('attendance:id,date')->where('student_id', $student->id)
             ->whereHas('attendance', fn ($query) => $query->whereDate('date', today()))->first();
         $todayRoutine = $this->routineQuery($student)->where('day', now()->format('l'))->get();
@@ -404,7 +405,22 @@ class StudentApiController extends Controller
         $fees = Fee::query()->with('feeSet:id,name')->where('student_id', $student->id)->where('is_active', true)
             ->where(fn ($query) => $query->whereNull('due_date')->orWhereDate('due_date', '<=', $dueTill))
             ->latest('id')->get();
-        $payableFees = $fees->filter(fn ($fee) => (float) $fee->due_amount > 0)->values();
+        // What is left to pay after scholarships and free studentships, as fee collection charges it.
+        $waivers = app(FeeWaiverService::class)->forStudent($student, $fees);
+        $feePayload = function ($fee) use ($waivers) {
+            $waiver = $waivers[$fee->id];
+
+            return [
+                'id' => $fee->id,
+                'name' => $fee->feeSet?->name,
+                'amount' => (float) $fee->amount,
+                'discount' => round((float) $fee->scholarship_discount + $waiver->scholarship + $waiver->free_studentship, 2),
+                'paid_amount' => (float) $fee->paid_amount,
+                'due_amount' => $waiver->due,
+                'due_date' => $fee->due_date,
+            ];
+        };
+        $payableFees = $fees->filter(fn ($fee) => $waivers[$fee->id]->due > 0)->values();
         $payments = $student->payments()->latest('payment_date')->latest('id')->limit(50)->get(['id', 'amount', 'payment_date', 'payment_method', 'receipt_no', 'remarks']);
         $paymentRequests = PaymentRequest::query()
             ->with('items')
@@ -453,9 +469,13 @@ class StudentApiController extends Controller
 
         return response()->json([
             'due_till' => $dueTill,
-            'summary' => ['total' => round((float) $fees->sum(fn ($fee) => $fee->net_amount), 2), 'paid' => round((float) $fees->sum('paid_amount'), 2), 'due' => round((float) $fees->sum(fn ($fee) => max(0, $fee->due_amount)), 2)],
-            'fees' => $fees->map(fn ($fee) => ['id' => $fee->id, 'name' => $fee->feeSet?->name, 'amount' => (float) $fee->amount, 'discount' => (float) $fee->scholarship_discount, 'paid_amount' => (float) $fee->paid_amount, 'due_amount' => max(0, (float) $fee->due_amount), 'due_date' => $fee->due_date]),
-            'payment_request_fees' => $payableFees->map(fn ($fee) => ['id' => $fee->id, 'name' => $fee->feeSet?->name, 'amount' => (float) $fee->amount, 'discount' => (float) $fee->scholarship_discount, 'paid_amount' => (float) $fee->paid_amount, 'due_amount' => max(0, (float) $fee->due_amount), 'due_date' => $fee->due_date]),
+            'summary' => [
+                'total' => round((float) $fees->sum(fn ($fee) => (float) $fee->paid_amount + $waivers[$fee->id]->due), 2),
+                'paid' => round((float) $fees->sum('paid_amount'), 2),
+                'due' => round((float) $waivers->sum('due'), 2),
+            ],
+            'fees' => $fees->map($feePayload),
+            'payment_request_fees' => $payableFees->map($feePayload),
             'inventory' => $inventory,
             'payment_requests' => $paymentRequests,
             'payments' => $payments->map(fn ($payment) => ['id' => $payment->id, 'amount' => (float) $payment->amount, 'payment_date' => $payment->payment_date, 'payment_method' => $payment->payment_method, 'receipt_no' => $payment->receipt_no]),

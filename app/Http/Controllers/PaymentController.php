@@ -115,6 +115,8 @@ class PaymentController extends Controller
 
     public function buildReceiptSummary(Payment $payment): array
     {
+        $payment->loadMissing('items.fee');
+
         $feeRecords = $payment->items
             ->map(fn ($item) => $item->fee)
             ->filter()
@@ -123,36 +125,44 @@ class PaymentController extends Controller
 
         $feeSubtotal = (float) $feeRecords->sum(fn ($fee) => (float) ($fee->amount ?? 0));
         $inventorySaleTotal = (float) ($payment->inventorySale?->total_amount ?? 0);
-        $inventoryDueTotal = (float) $payment->validInventoryDueItems()
-            ->sum(fn ($item) => (float) ($item->inventorySaleItem?->subtotal ?? 0));
-        $scholarshipAmt = round((float) $payment->scholarship_received_amount, 2);
-        $freeStudentshipAmt = round((float) $payment->free_studentship_received_amount, 2);
+        $validDueItems = $payment->validInventoryDueItems();
+        $inventoryDueTotal = (float) $validDueItems->sum(fn ($item) => (float) ($item->inventorySaleItem?->subtotal ?? 0));
         $discountAmt = round((float) ($payment->discount_amount ?? 0), 2);
         $subtotal = round($feeSubtotal + $inventorySaleTotal + $inventoryDueTotal, 2);
-        $totalDue = round(max(0, $subtotal - $scholarshipAmt - $freeStudentshipAmt - $discountAmt), 2);
 
-        $paidCutoffDate = $payment->payment_date
-            ? Carbon::parse($payment->payment_date)->toDateString()
-            : null;
-
-        $paidByFee = collect();
-        if ($feeRecords->isNotEmpty() && $paidCutoffDate) {
-            $paidByFee = PaymentItem::query()
-                ->selectRaw('payment_items.fee_id as fee_id, SUM(payment_items.amount) as total_paid')
-                ->join('payments', 'payments.id', '=', 'payment_items.payment_id')
+        // Payment items of the same fees on this payment and on the ones collected before it.
+        $feeItemsSoFar = $feeRecords->isEmpty()
+            ? collect()
+            : $this->paymentsUpTo($payment, PaymentItem::query()->select('payment_items.*'))
                 ->whereIn('payment_items.fee_id', $feeRecords->pluck('id')->all())
-                ->where(function ($query) use ($payment, $paidCutoffDate) {
-                    $query->whereDate('payments.payment_date', '<', $paidCutoffDate)
-                        ->orWhere(function ($subQuery) use ($payment, $paidCutoffDate) {
-                            $subQuery->whereDate('payments.payment_date', '=', $paidCutoffDate)
-                                ->where('payments.id', '<=', $payment->id);
-                        });
-                })
-                ->groupBy('payment_items.fee_id')
-                ->pluck('total_paid', 'fee_id');
+                ->join('payments', 'payments.id', '=', 'payment_items.payment_id')
+                ->get();
+
+        // A fee's waiver is recorded once, on the first payment that collected it, so add up
+        // what this and earlier payments recorded. Very old payments only have the total on
+        // payments.scholarship_amount; use it when no payment item carries a breakdown.
+        $scholarshipAmt = round((float) $feeItemsSoFar->sum('scholarship_amount'), 2);
+        $freeStudentshipAmt = round((float) $feeItemsSoFar->sum('free_studentship_amount'), 2);
+        if ($scholarshipAmt <= 0 && $freeStudentshipAmt <= 0) {
+            $scholarshipAmt = round((float) $payment->scholarship_received_amount, 2);
         }
 
-        $feePaidTotal = round($feeRecords->sum(fn ($fee) => (float) ($paidByFee[$fee->id] ?? 0)), 2);
+        $previouslyPaid = (float) $feeItemsSoFar
+            ->where('payment_id', '!=', $payment->id)
+            ->sum(fn ($item) => (float) $item->amount);
+
+        // Inventory dues: the part of each sale item settled before this payment.
+        foreach ($validDueItems as $dueItem) {
+            $saleItem = $dueItem->inventorySaleItem;
+            $paidHereOrLater = (float) $this->paymentsUpTo($payment, PaymentInventoryItem::query(), true)
+                ->join('payments', 'payments.id', '=', 'payment_inventory_items.payment_id')
+                ->where('payment_inventory_items.inventory_sale_item_id', $saleItem->id)
+                ->sum('payment_inventory_items.amount');
+            $previouslyPaid += max(0, (float) ($saleItem->paid_amount ?? 0) - $paidHereOrLater);
+        }
+        $previouslyPaid = round($previouslyPaid, 2);
+
+        $totalDue = round(max(0, $subtotal - $scholarshipAmt - $freeStudentshipAmt - $discountAmt - $previouslyPaid), 2);
         $totalPaid = round((float) $payment->amount, 2);
         $balanceDue = round(max(0, $totalDue - $totalPaid), 2);
 
@@ -162,10 +172,29 @@ class PaymentController extends Controller
             'scholarshipAmt' => $scholarshipAmt,
             'freeStudentshipAmt' => $freeStudentshipAmt,
             'discountAmt' => $discountAmt,
+            'previouslyPaid' => $previouslyPaid,
             'totalDue' => $totalDue,
             'totalPaid' => $totalPaid,
             'balanceDue' => $balanceDue,
         ];
+    }
+
+    /**
+     * Limit a query joined to payments to the payments collected up to and including this one
+     * (or, with $fromHere, to this one and the ones collected after it), in the order the
+     * receipts were issued: by payment date, then by id.
+     */
+    private function paymentsUpTo(Payment $payment, $query, bool $fromHere = false)
+    {
+        $date = Carbon::parse($payment->payment_date ?: $payment->created_at)->toDateString();
+
+        return $query->where(function ($q) use ($payment, $date, $fromHere) {
+            $q->whereDate('payments.payment_date', $fromHere ? '>' : '<', $date)
+                ->orWhere(function ($same) use ($payment, $date, $fromHere) {
+                    $same->whereDate('payments.payment_date', '=', $date)
+                        ->where('payments.id', $fromHere ? '>=' : '<=', $payment->id);
+                });
+        });
     }
 
     public function edit(Payment $payment)
@@ -226,7 +255,7 @@ class PaymentController extends Controller
 
                     $fee = $item->fee;
                     $newItemAmount = round((float) ($vals['amount'] ?? $item->amount), 2);
-                    $newItemAmount = min(max(0, $newItemAmount), max(0, (float) ($fee?->net_amount ?? $newItemAmount)));
+                    $newItemAmount = min(max(0, $newItemAmount), max(0, $fee ? $this->feeNetAmount($fee) : $newItemAmount));
                     $item->amount = $newItemAmount;
                     $item->save();
 
@@ -329,7 +358,7 @@ class PaymentController extends Controller
 
                     $fee = $item->fee;
                     $fee->paid_amount += round($updatedAmount - $oldItemAmount, 2);
-                    $netAmount = max(0, (float) $fee->net_amount);
+                    $netAmount = $this->feeNetAmount($fee);
                     $fee->paid_amount = max(0, min($fee->paid_amount, $netAmount));
                     $fee->status = $fee->paid_amount <= 0 ? 'pending' : ($fee->paid_amount >= $netAmount ? 'paid' : 'partial');
                     $fee->save();
@@ -430,6 +459,7 @@ class PaymentController extends Controller
                 ->each
                 ->forceDelete();
 
+            $this->moveWaiversToNextPayment($payment->items);
             $payment->delete();
 
             foreach ($affectedFeeIds as $feeId) {
@@ -447,6 +477,7 @@ class PaymentController extends Controller
         DB::transaction(function () use ($paymentItem) {
             $payment = $paymentItem->payment;
             $feeId = $paymentItem->fee_id;
+            $this->moveWaiversToNextPayment(collect([$paymentItem]));
             $paymentItem->delete();
 
             if ($feeId) {
@@ -509,6 +540,55 @@ class PaymentController extends Controller
         return redirect()->back()->with('success', 'Inventory item removed successfully');
     }
 
+    /**
+     * What the student has to pay for a fee: its amount less the scholarship and free
+     * studentship recorded on its payment items (each recorded once per fee).
+     */
+    private function feeNetAmount(\App\Models\Fee $fee): float
+    {
+        $waivers = (float) PaymentItem::where('fee_id', $fee->id)
+            ->sum(DB::raw('COALESCE(scholarship_amount, 0) + COALESCE(free_studentship_amount, 0)'));
+
+        return max(0, round((float) $fee->net_amount - $waivers, 2));
+    }
+
+    /**
+     * A fee's waiver is recorded only on the first payment that collected it. Before such a
+     * payment item is deleted, hand its waiver to the fee's next remaining payment item, so the
+     * later receipts and the fee's balance still account for it.
+     */
+    private function moveWaiversToNextPayment($items): void
+    {
+        foreach ($items as $item) {
+            $scholarship = round((float) ($item->scholarship_amount ?? 0), 2);
+            $freeStudentship = round((float) ($item->free_studentship_amount ?? 0), 2);
+            if (! $item->fee_id || ($scholarship <= 0 && $freeStudentship <= 0)) {
+                continue;
+            }
+
+            $next = PaymentItem::query()
+                ->select('payment_items.*')
+                ->join('payments', 'payments.id', '=', 'payment_items.payment_id')
+                ->where('payment_items.fee_id', $item->fee_id)
+                ->where('payment_items.payment_id', '!=', $item->payment_id)
+                ->orderBy('payments.payment_date')
+                ->orderBy('payments.id')
+                ->lockForUpdate()
+                ->first();
+            if (! $next) {
+                continue;
+            }
+
+            $next->scholarship_amount = round((float) $next->scholarship_amount + $scholarship, 2);
+            $next->free_studentship_amount = round((float) $next->free_studentship_amount + $freeStudentship, 2);
+            $next->save();
+
+            if ($scholarship > 0) {
+                Payment::whereKey($next->payment_id)->increment('scholarship_amount', $scholarship);
+            }
+        }
+    }
+
     private function syncFeePaymentState(int $feeId, bool $deactivateWhenUnpaid = false): void
     {
         $fee = \App\Models\Fee::find($feeId);
@@ -517,7 +597,7 @@ class PaymentController extends Controller
         }
 
         $paid = (float) PaymentItem::where('fee_id', $feeId)->sum('amount');
-        $netAmount = max(0, (float) $fee->net_amount);
+        $netAmount = $this->feeNetAmount($fee);
         $fee->paid_amount = max(0, min($paid, $netAmount));
         $fee->status = $fee->paid_amount <= 0 ? 'pending' : ($fee->paid_amount >= $netAmount ? 'paid' : 'partial');
         if ($deactivateWhenUnpaid && $paid <= 0) {
