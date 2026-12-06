@@ -24,6 +24,18 @@ class Student extends Model
         'blood_group',
         'disable',
 
+        // ================= BANBEIS =================
+        'admission_no',
+        'admission_date',
+        'nationality',
+        'is_ethnic_minority',
+        'ethnic_group_id',
+        'monthly_income_range_id',
+        'present_union_ward',
+        'present_village',
+        'permanent_union_ward',
+        'permanent_village',
+
         // ================= FATHER =================
         'father_name',
         'father_nid_number',
@@ -84,6 +96,8 @@ class Student extends Model
         'religion' => 'integer',
         'blood_group' => 'integer',
         'disable' => 'boolean',
+        'admission_date' => 'date',
+        'is_ethnic_minority' => 'boolean',
     ];
 
     const A_POSITIVE = 1;
@@ -260,6 +274,21 @@ class Student extends Model
     public function postOffice()
     {
         return $this->belongsTo(PostOffice::class);
+    }
+
+    public function ethnicGroup()
+    {
+        return $this->belongsTo(EthnicGroup::class);
+    }
+
+    public function monthlyIncomeRange()
+    {
+        return $this->belongsTo(IncomeRange::class, 'monthly_income_range_id');
+    }
+
+    public function disabilityTypes()
+    {
+        return $this->belongsToMany(DisabilityType::class, 'student_disability_type')->withTimestamps();
     }
 
     public function academicInformations()
