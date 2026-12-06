@@ -56,7 +56,7 @@ class BanbeisSurveySettingsTest extends TestCase
     public function test_staff_without_the_permission_get_403(): void
     {
         $role = Role::create(['name' => 'Viewer']);
-        $role->permissions()->attach(Permission::create(['name' => 'view_banbeis_reports', 'display_name' => 'View BANBEIS Reports']));
+        $role->permissions()->attach(Permission::firstOrCreate(['name' => 'view_banbeis_reports'], ['display_name' => 'View BANBEIS Reports']));
         $user = User::factory()->create(['role_id' => $role->id]);
 
         $this->actingAs($user)->get(route('banbeis.surveys.index'))->assertForbidden();

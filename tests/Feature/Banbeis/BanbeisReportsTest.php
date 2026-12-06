@@ -190,6 +190,17 @@ class BanbeisReportsTest extends TestCase
         $this->assertSame([$six], array_column($r7['rows'], 'key'));
     }
 
+    public function test_every_report_builds_for_a_session_with_no_one_in_its_subset(): void
+    {
+        $empty = $this->makeSession('2030');
+        $this->enrolStudent($empty, $this->six); // one plain student: no disability, repeat, stipend or exam
+
+        foreach (ReportRegistry::all() as $number => $report) {
+            $expected = in_array($number, [1, 2, 4, 5, 6], true) ? 1 : 0;
+            $this->assertSame($expected, $report->build($empty)['grand_total']['total'], "Report {$number}");
+        }
+    }
+
     public function test_reports_8_and_10_count_their_subsets(): void
     {
         $six = 'class:' . $this->six->id;

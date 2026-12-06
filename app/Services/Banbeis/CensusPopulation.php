@@ -85,6 +85,7 @@ class CensusPopulation
         $checkedOut = $this->latestLogs($enrolments->pluck('id'), $date)
             ->filter(fn (StudentStatusLog $log) => $log->action === StudentStatusLog::ACTION_CHECKOUT);
 
-        return $enrolments->reject(fn (StudentAcademicInformation $e) => $checkedOut->has($e->id))->values();
+        // A plain collection of models: reports map it to ids and names, which an Eloquent collection mishandles when empty.
+        return $enrolments->reject(fn (StudentAcademicInformation $e) => $checkedOut->has($e->id))->values()->toBase();
     }
 }
