@@ -109,6 +109,72 @@
                         @endforeach
                     </select>
                 </div>
+
+                <div class="students-filter-group">
+                    <label for="students-religion-filter">{{ __('Religion') }}</label>
+                    <select name="religion" id="students-religion-filter" class="form-control students-filter-select">
+                        <option value="">{{ __('All Religions') }}</option>
+                        @foreach (\App\Models\Student::RELIGIONS as $key => $value)
+                            <option value="{{ $key }}" @selected((string) request('religion') === (string) $key)>{{ __($value) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="students-filter-group">
+                    <label for="students-shift_id-filter">{{ __('Shift') }}</label>
+                    <select name="shift_id" id="students-shift_id-filter" class="form-control students-filter-select">
+                        <option value="">{{ __('All Shifts') }}</option>
+                        @foreach (\App\Models\Shift::forDropdown(request('shift_id')) as $item)
+                            <option value="{{ $item->id }}" @selected((string) request('shift_id') === (string) $item->id)>{{ $item->label() }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="students-filter-group">
+                    <label for="students-version_id-filter">{{ __('Version') }}</label>
+                    <select name="version_id" id="students-version_id-filter" class="form-control students-filter-select">
+                        <option value="">{{ __('All Versions') }}</option>
+                        @foreach (\App\Models\Version::forDropdown(request('version_id')) as $item)
+                            <option value="{{ $item->id }}" @selected((string) request('version_id') === (string) $item->id)>{{ $item->label() }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="students-filter-group">
+                    <label for="students-is_ethnic_minority-filter">{{ __('Ethnic minority') }}</label>
+                    <select name="is_ethnic_minority" id="students-is_ethnic_minority-filter" class="form-control students-filter-select">
+                        <option value="">{{ __('Any') }}</option>
+                        <option value="1" @selected(request('is_ethnic_minority') === '1')>{{ __('Yes') }}</option>
+                        <option value="0" @selected(request('is_ethnic_minority') === '0')>{{ __('No') }}</option>
+                    </select>
+                </div>
+
+                <div class="students-filter-group">
+                    <label for="students-disable-filter">{{ __('Disability') }}</label>
+                    <select name="disable" id="students-disable-filter" class="form-control students-filter-select">
+                        <option value="">{{ __('Any') }}</option>
+                        <option value="1" @selected(request('disable') === '1')>{{ __('Yes') }}</option>
+                        <option value="0" @selected(request('disable') === '0')>{{ __('No') }}</option>
+                    </select>
+                </div>
+
+                <div class="students-filter-group">
+                    <label for="students-is_repeater-filter">{{ __('Repeater') }}</label>
+                    <select name="is_repeater" id="students-is_repeater-filter" class="form-control students-filter-select">
+                        <option value="">{{ __('Any') }}</option>
+                        <option value="1" @selected(request('is_repeater') === '1')>{{ __('Yes') }}</option>
+                        <option value="0" @selected(request('is_repeater') === '0')>{{ __('No') }}</option>
+                    </select>
+                </div>
+
+                <div class="students-filter-group">
+                    <label for="students-is_stipend_holder-filter">{{ __('Stipend holder') }}</label>
+                    <select name="is_stipend_holder" id="students-is_stipend_holder-filter" class="form-control students-filter-select">
+                        <option value="">{{ __('Any') }}</option>
+                        <option value="1" @selected(request('is_stipend_holder') === '1')>{{ __('Yes') }}</option>
+                        <option value="0" @selected(request('is_stipend_holder') === '0')>{{ __('No') }}</option>
+                    </select>
+                </div>
             </div>
 
         </div>

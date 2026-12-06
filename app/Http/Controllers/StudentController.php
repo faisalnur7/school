@@ -192,6 +192,34 @@ class StudentController extends Controller
             $query->where('gender', $request->gender);
         }
 
+        if ($request->filled('religion')) {
+            $query->where('religion', (int) $request->religion);
+        }
+
+        foreach (['is_ethnic_minority', 'disable'] as $flag) {
+            if (in_array((string) $request->input($flag), ['0', '1'], true)) {
+                $query->where($flag, (bool) $request->input($flag));
+            }
+        }
+
+        // Per-year filters look at the enrolment in the chosen session, else the current one.
+        $yearEnrolment = fn ($q) => $request->filled('academic_session_id')
+            ? $q->where('academic_session_id', $request->academic_session_id)
+            : $q->where('is_current', true);
+
+        foreach (['shift_id', 'version_id'] as $sectionField) {
+            if ($request->filled($sectionField)) {
+                $query->whereHas('academicInformations', fn ($q) => $yearEnrolment($q)
+                    ->whereHas('section', fn ($sq) => $sq->where($sectionField, (int) $request->input($sectionField))));
+            }
+        }
+
+        foreach (['is_repeater', 'is_stipend_holder'] as $flag) {
+            if (in_array((string) $request->input($flag), ['0', '1'], true)) {
+                $query->whereHas('academicInformations', fn ($q) => $yearEnrolment($q)->where($flag, (bool) $request->input($flag)));
+            }
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
