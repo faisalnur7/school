@@ -17,6 +17,8 @@ use App\Models\FeeCategory;
 use App\Models\FeeSet;
 use App\Models\FeeSetItem;
 use App\Models\Fee;
+use App\Models\Payment;
+use App\Models\User;
 use App\Models\Profession;
 use App\Models\SchoolSetting;
 use App\Models\StudentAcademicInformation;
@@ -739,6 +741,41 @@ class StudentController extends Controller
 
         $mpdf->WriteHTML(view('pages.students.list-pdf-end')->render());
         $mpdf->Output('student-list.pdf', 'D');
+    }
+
+    /**
+     * Delete a student added by mistake. A student with any money history (a payment, a fee with
+     * something paid, or an invoice) is kept: deleting them would wipe those records, so they should
+     * be checked out instead. Enrolments and the student app login go with the student; other
+     * linked rows are removed by the database's cascades.
+     */
+    public function destroy($id)
+    {
+        $student = Student::findOrFail($id);
+
+        $hasMoneyHistory = Payment::where('student_id', $student->id)->exists()
+            || Fee::where('student_id', $student->id)->where('paid_amount', '>', 0)->exists()
+            || DB::table('invoices')->where('student_id', $student->id)->exists();
+
+        if ($hasMoneyHistory) {
+            return back()->with('error', __(':name has payment records, so they can’t be deleted. Use Student Checkout instead.', ['name' => $student->full_name_en]));
+        }
+
+        $files = array_filter(array_map(fn ($column) => $student->{$column}, array_keys(Student::DOCUMENTS)));
+        $photo = $student->image;
+
+        DB::transaction(function () use ($student) {
+            $student->academicInformations()->delete();
+            User::where('student_id', $student->id)->delete();
+            $student->delete();
+        });
+
+        Storage::disk('local')->delete($files);
+        if ($photo && is_file(public_path($photo))) {
+            @unlink(public_path($photo));
+        }
+
+        return redirect()->route('students.index')->with('success', __('Student deleted.'));
     }
 
     public function edit($id)

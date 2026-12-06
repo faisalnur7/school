@@ -1377,6 +1377,12 @@
                 </a>
             </x-page-header>
 
+            @if(session('error'))
+                <div class="ds-alert-inline" role="alert" style="margin-bottom: var(--sp-3);">{{ session('error') }}</div>
+            @elseif(session('success'))
+                <div class="ds-alert-inline" role="status" style="margin-bottom: var(--sp-3); background: var(--c-success-soft); color: var(--c-success);">{{ session('success') }}</div>
+            @endif
+
             @include('pages.students.filter')
             @include('pages.students.table')
         </div>
