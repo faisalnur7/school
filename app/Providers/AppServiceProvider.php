@@ -16,7 +16,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Loads each session's BANBEIS population once per request.
+        $this->app->singleton(\App\Services\Banbeis\CensusPopulation::class);
     }
 
     /**
