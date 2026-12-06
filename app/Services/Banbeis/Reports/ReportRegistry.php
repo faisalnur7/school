@@ -15,7 +15,7 @@ class ReportRegistry
         7 => Report07Disabilities::class,
         8 => Report08Repeaters::class,
         9 => Report09PreviousYearLeavers::class,
-        10 => Report10Stipends::class,
+        10 => Report10StudentStrength::class,
     ];
 
     /** @return array<int, BanbeisReport> */

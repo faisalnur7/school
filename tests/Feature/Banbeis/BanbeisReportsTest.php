@@ -261,17 +261,23 @@ class BanbeisReportsTest extends TestCase
         }
     }
 
-    public function test_reports_8_and_10_count_their_subsets(): void
+    public function test_report_8_counts_repeaters(): void
     {
-        $six = 'class:' . $this->six->id;
-        $r8 = $this->report(8);
-        $this->assertSame(['boy' => 0, 'girl' => 1, 'total' => 1], $r8['grand_total']);
+        $this->assertSame(['boy' => 0, 'girl' => 1, 'total' => 1], $this->report(8)['grand_total']);
+    }
+
+    public function test_report_10_is_the_student_strength_report_on_the_reference_date(): void
+    {
+        $report = ReportRegistry::get(10);
+        $this->assertSame('Student Strength Report', $report->titleEn());
 
         $r10 = $this->report(10);
-        $pesp = StipendProgramme::where('name', 'PESP')->value('id');
-        $this->assertSame(1, $this->cell($r10, $six, "programme:{$pesp}", 'girl'));
-        $this->assertSame(1, $this->cell($r10, $six, 'missing', 'boy'));
-        $this->assertSame(2, $r10['grand_total']['total']);
+        $this->assertSame('strength', $r10['layout']);
+        $this->assertSame('2026-09-15', $r10['strength']['as_of']->toDateString(), 'Counted on the survey reference date');
+        $this->assertSame(['Six', 'Nine'], $r10['strength']['rows']->pluck('name')->all(), 'Empty classes hidden');
+        $this->assertSame(['Six', 'Nine', 'Ten'], $this->report(10, showEmpty: true)['strength']['rows']->pluck('name')->all());
+        $this->assertSame(9, $r10['strength']['totals']['present'], 'Nine on the roll on 15 Sep: the February dropout has left');
+        $this->assertSame([], $r10['rows'], 'No Boy/Girl grid for this report');
     }
 
     public function test_report_9_shows_no_previous_session_when_there_is_none(): void

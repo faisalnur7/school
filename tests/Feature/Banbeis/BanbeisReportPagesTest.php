@@ -124,6 +124,27 @@ class BanbeisReportPagesTest extends TestCase
             ->assertSee('ds-bgrid', false);
     }
 
+    public function test_report_10_shows_the_strength_table_on_screen_and_in_print_all(): void
+    {
+        $show = route('annual-survey.reports.show', ['number' => 10, 'academic_session_id' => $this->session->id]);
+        $this->actingAs($this->admin)->get($show)
+            ->assertOk()
+            ->assertSee('Student Strength Report')
+            ->assertSee('Seat confirmation')
+            ->assertSee('Present total')
+            ->assertDontSee('Stipend');
+
+        $this->actingAs($this->admin)->withSession(['locale' => 'bn'])->get($show)
+            ->assertOk()
+            ->assertSee('শ্রেণিভিত্তিক শিক্ষার্থী সংখ্যা')
+            ->assertSee('আসন নিশ্চিতকরণ');
+
+        $this->actingAs($this->admin)->withSession(['locale' => 'en'])
+            ->get(route('annual-survey.reports.print', ['academic_session_id' => $this->session->id]))
+            ->assertSee('Report 10: Student Strength Report')
+            ->assertSee('Seat confirmation');
+    }
+
     public function test_session_without_survey_shows_a_prompt_instead_of_the_report(): void
     {
         $other = $this->makeSession('2027', withSurvey: false);

@@ -5,6 +5,7 @@
     use App\Support\Banbeis\Num;
     $bn = app()->getLocale() === 'bn';
     $title = $bn ? $report->titleBn() : $report->titleEn();
+    $strength = $data && ($data['layout'] ?? 'grid') === 'strength' ? $data['strength'] : null;
 @endphp
 <div class="container-fluid py-3">
     <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
@@ -17,7 +18,9 @@
             <h1 class="ds-page-header__title">{{ Num::digits((string) $report->number()) }}. {{ $title }}</h1>
         </div>
         <div class="ds-stat-chips">
-            @if($data)
+            @if($strength)
+                <span class="ds-stat-chip ds-stat-chip--success">{{ __('Present') }} <strong>{{ Num::format($strength['totals']['present']) }}</strong></span>
+            @elseif($data)
                 <span class="ds-stat-chip">{{ __('Boy') }} <strong>{{ Num::format($data['grand_total']['boy']) }}</strong></span>
                 <span class="ds-stat-chip">{{ __('Girl') }} <strong>{{ Num::format($data['grand_total']['girl']) }}</strong></span>
                 <span class="ds-stat-chip ds-stat-chip--success">{{ __('Total') }} <strong>{{ Num::format($data['grand_total']['total']) }}</strong></span>
@@ -38,7 +41,9 @@
             <div class="ds-toolbar" style="font-size: var(--fs-sm);">
                 <span class="ds-muted">
                     {{ __('Session') }} {{ $session->name_en }}
-                    @if($data['reconciles_with_master'] && $data['reconciles_scope'] === 'listed_classes')
+                    @if($strength)
+                        · {{ __('As of the reference date :date. Students are counted from their admission date; dropouts and leavers by their checkout date.', ['date' => Num::date($strength['as_of'])]) }}
+                    @elseif($data['reconciles_with_master'] && $data['reconciles_scope'] === 'listed_classes')
                         · {{ __('Adds up to Report 1 for the classes shown.') }} {{ __('Students with missing details are shown under "Not recorded".') }}
                     @elseif($data['reconciles_with_master'])
                         · {{ __('Adds up to Report 1. Students with missing details are shown under "Not recorded".') }}
@@ -53,7 +58,9 @@
                 @endif
             </div>
 
-            @if($data['notice'])
+            @if($strength)
+                @include('pages.students.strength-report._table', ['report' => $strength])
+            @elseif($data['notice'])
                 <div class="ds-table__empty"><strong>{{ __($data['notice']) }}</strong></div>
             @else
                 @include('pages.banbeis.reports._grid', [

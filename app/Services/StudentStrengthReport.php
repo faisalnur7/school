@@ -25,11 +25,18 @@ class StudentStrengthReport
 {
     public const COLUMNS = ['prev', 'prev_dropout', 'available', 'seat', 'forms', 'fresh', 'total', 'dropout', 'other_left', 'present'];
 
+    private bool $byAdmissionDate = false;
+
     /**
+     * $byAdmissionDate counts an enrolment from the student's admission date (none
+     * recorded counts as admitted) instead of from when the row was entered, so a
+     * survey date before the data entry still sees the students.
+     *
      * @return array{session: AcademicSession, previous: ?AcademicSession, as_of: CarbonInterface, rows: Collection, totals: array, active_now: int}
      */
-    public function build(AcademicSession $session, CarbonInterface $asOf, bool $hideEmpty = true): array
+    public function build(AcademicSession $session, CarbonInterface $asOf, bool $hideEmpty = true, bool $byAdmissionDate = false): array
     {
+        $this->byAdmissionDate = $byAdmissionDate;
         $asOf = $asOf->copy()->endOfDay();
         $previous = $this->previousSession($session);
 
@@ -96,7 +103,12 @@ class StudentStrengthReport
     {
         return StudentAcademicInformation::query()
             ->where('academic_session_id', $session->id)
-            ->where('created_at', '<=', $asOf)
+            ->when(
+                $this->byAdmissionDate,
+                fn ($query) => $query->whereHas('student', fn ($q) => $q
+                    ->where(fn ($q) => $q->whereNull('admission_date')->orWhereDate('admission_date', '<=', $asOf->toDateString()))),
+                fn ($query) => $query->where('created_at', '<=', $asOf),
+            )
             ->when($promotionStatuses, fn ($query) => $query->whereIn('promotion_status', $promotionStatuses))
             ->toBase()
             ->select('school_class_id', DB::raw('COUNT(*) as total'))

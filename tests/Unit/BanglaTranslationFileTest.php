@@ -29,6 +29,7 @@ class BanglaTranslationFileTest extends TestCase
             glob($root . '/resources/views/pages/banbeis/*/*.blade.php'),
             glob($root . '/app/Http/Controllers/Banbeis/*.php'),
             glob($root . '/app/Services/Banbeis/Reports/*.php'),
+            [$root . '/resources/views/pages/students/strength-report/_table.blade.php'],
         );
         $this->assertNotEmpty($files);
 

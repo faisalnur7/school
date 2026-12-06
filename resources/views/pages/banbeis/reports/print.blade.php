@@ -34,6 +34,7 @@
         .ds-bgrid__subtotal td { background: #f2f2f2; }
         .ds-bgrid__indent { padding-left: 16px; }
         .ds-table__empty { text-align: center; padding: 12px; color: #444; }
+        .ds-table-wrap { overflow: visible; }
         .notice { padding: 16px; text-align: center; border: 1px dashed #999; }
         @page { size: A4 landscape; margin: 10mm; }
         @media print {
@@ -68,7 +69,11 @@
                 <h2>{{ __('Report :number', ['number' => Num::digits((string) $data['number'])]) }}: {{ $bn ? $data['title_bn'] : $data['title_en'] }}</h2>
             </div>
 
-            @if($data['notice'])
+            @if(($data['layout'] ?? 'grid') === 'strength')
+                @if($data['strength'])
+                    @include('pages.students.strength-report._table', ['report' => $data['strength']])
+                @endif
+            @elseif($data['notice'])
                 <div class="notice">{{ __($data['notice']) }}</div>
             @else
                 @include('pages.banbeis.reports._grid', [
