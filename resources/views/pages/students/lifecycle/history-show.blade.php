@@ -103,6 +103,7 @@
                         <strong class="text-green-700">Restored</strong> after {{ $log->status }}.
                     @else
                         <strong class="{{ $log->status === 'dropout' ? 'text-amber-800' : 'text-slate-800' }}">{{ ucfirst($log->status) }}</strong>
+                        @if($log->dropoutReason) — {{ $log->dropoutReason->label() }}@endif
                         @if($log->reason) — {{ $log->reason }}@endif
                         @if($log->last_attended_date) (last attended {{ $log->last_attended_date->format('d M Y') }})@endif
                         @if(! empty($log->fee_ids)) · {{ count($log->fee_ids) }} fee(s) switched off @endif

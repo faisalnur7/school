@@ -719,5 +719,9 @@
     "Choose the stipend programme.": "উপবৃত্তি কর্মসূচি নির্বাচন করুন।",
     "Shift": "শিফট",
     "Not set": "নির্ধারিত নয়",
-    "Shift · version": "শিফট · ভার্সন"
+    "Shift · version": "শিফট · ভার্সন",
+    "Dropout reason": "ঝরে পড়ার কারণ",
+    "Select reason": "কারণ নির্বাচন করুন",
+    "Note (optional)": "মন্তব্য (ঐচ্ছিক)",
+    "Choose why the student dropped out.": "শিক্ষার্থী কেন ঝরে পড়েছে তা নির্বাচন করুন।"
 }

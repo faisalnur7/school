@@ -991,10 +991,11 @@ class StudentLifecycleController extends Controller
             'checkout_type' => ['required', Rule::in(StudentAcademicInformation::CHECKOUT_STATUSES)],
             'checkout_date' => 'required|date',
             'last_attended_date' => 'nullable|date|before_or_equal:checkout_date',
-            'notes'         => [$isDropout ? 'required' : 'nullable', 'string', 'max:1000'],
+            'dropout_reason_id' => [$isDropout ? 'required' : 'nullable', 'integer', 'exists:dropout_reasons,id'],
+            'notes'         => ['nullable', 'string', 'max:1000'],
             'immediate_checkout' => 'nullable|boolean',
         ], [
-            'notes.required' => 'Give a reason for the dropout.',
+            'dropout_reason_id.required' => __('Choose why the student dropped out.'),
         ]);
 
         $record = StudentAcademicInformation::where('id', $id)
@@ -1062,12 +1063,12 @@ class StudentLifecycleController extends Controller
             Fee::whereIn('id', $feeIds)->update(['is_active' => 0]);
         }
 
-        $this->checkOut($record, 'dropout', $dropoutDate, $request->notes, $request->input('last_attended_date'), $feeIds);
+        $this->checkOut($record, 'dropout', $dropoutDate, $request->notes, $request->input('last_attended_date'), $feeIds, (int) $request->input('dropout_reason_id'));
 
         return count($feeIds);
     }
 
-    private function checkOut(StudentAcademicInformation $record, string $status, string $date, ?string $notes, ?string $lastAttended = null, array $feeIds = []): void
+    private function checkOut(StudentAcademicInformation $record, string $status, string $date, ?string $notes, ?string $lastAttended = null, array $feeIds = [], ?int $dropoutReasonId = null): void
     {
         $record->update([
             'academic_status' => $status,
@@ -1090,6 +1091,7 @@ class StudentLifecycleController extends Controller
             'reason' => $notes,
             'fee_ids' => $feeIds ?: null,
             'user_id' => auth()->id(),
+            'dropout_reason_id' => $dropoutReasonId ?: null,
         ]);
     }
 
@@ -1214,7 +1216,7 @@ class StudentLifecycleController extends Controller
             ->orderByDesc('academic_session_id')
             ->get();
 
-        $statusLogs = StudentStatusLog::with(['user', 'academicInformation.schoolClass', 'academicInformation.academicSession'])
+        $statusLogs = StudentStatusLog::with(['user', 'dropoutReason', 'academicInformation.schoolClass', 'academicInformation.academicSession'])
             ->where('student_id', $student->id)
             ->latest('effective_date')
             ->latest('id')

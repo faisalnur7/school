@@ -65,6 +65,7 @@
     @php
         // "Mark as dropout" on the student profile opens this page with ?type=dropout.
         $presetType = old('checkout_type', request('type') === 'dropout' ? 'dropout' : '');
+        $dropoutReasons = \App\Models\DropoutReason::forDropdown(old('dropout_reason_id'));
         $openFormFor = old('_rec_id') ?: ($presetType === 'dropout' && $students->count() === 1 ? $students->first()->id : null);
     @endphp
 
@@ -177,8 +178,17 @@
                             <input id="last-attended-{{ $rec->id }}" type="date" name="last_attended_date" value="{{ old('_rec_id') == $rec->id ? old('last_attended_date') : '' }}" class="form-control form-control-sm">
                         </div>
                     </div>
+                    <div class="js-dropout-only hidden mt-3">
+                        <label class="form-label text-xs font-semibold" for="dropout-reason-{{ $rec->id }}">{{ __('Dropout reason') }} <span class="text-red-500">*</span></label>
+                        <select id="dropout-reason-{{ $rec->id }}" name="dropout_reason_id" class="form-control form-control-sm js-dropout-reason">
+                            <option value="">{{ __('Select reason') }}</option>
+                            @foreach($dropoutReasons as $dropoutReason)
+                            <option value="{{ $dropoutReason->id }}" @selected(old('_rec_id') == $rec->id && (string) old('dropout_reason_id') === (string) $dropoutReason->id)>{{ $dropoutReason->label() }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                     <div class="mt-3">
-                        <label class="form-label text-xs font-semibold" for="notes-{{ $rec->id }}"><span class="js-notes-label">Notes</span> <span class="text-red-500 js-dropout-only hidden">*</span></label>
+                        <label class="form-label text-xs font-semibold" for="notes-{{ $rec->id }}"><span class="js-notes-label">Notes</span></label>
                         <input id="notes-{{ $rec->id }}" type="text" name="notes" maxlength="1000" value="{{ old('_rec_id') == $rec->id ? old('notes') : '' }}" class="form-control form-control-sm js-checkout-notes" placeholder="Optional notes">
                     </div>
                     <div class="js-dropout-only hidden mt-3">
@@ -250,10 +260,11 @@ function toggleCheckout(id) {
         form.querySelectorAll('.js-dropout-only').forEach((el) => el.classList.toggle('hidden', !isDropout));
         form.querySelectorAll('.js-not-dropout').forEach((el) => el.classList.toggle('hidden', isDropout));
         form.querySelector('.js-date-label').textContent = isDropout ? 'Dropout Date' : 'Checkout Date';
-        form.querySelector('.js-notes-label').textContent = isDropout ? 'Reason' : 'Notes';
+        form.querySelector('.js-notes-label').textContent = isDropout ? @json(__('Note (optional)')) : 'Notes';
+        const reason = form.querySelector('.js-dropout-reason');
+        if (reason) reason.required = isDropout;
         form.querySelector('.js-confirm-label').textContent = isDropout ? 'Mark as dropout' : 'Confirm Checkout';
         const notes = form.querySelector('.js-checkout-notes');
-        notes.required = isDropout;
         notes.placeholder = isDropout ? 'e.g. Absent since 21 Aug, guardian not reachable' : 'Optional notes';
         const immediate = form.querySelector('input[name="immediate_checkout"]');
         if (immediate && isDropout) immediate.checked = false;
