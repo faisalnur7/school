@@ -113,7 +113,6 @@ class BanbeisStudentFieldsTest extends TestCase
 
         $this->actingAs($this->admin)->post(route('students.store'), $this->payload([
             'admission_date' => '2026-01-05',
-            'nationality' => '',
             'monthly_income_range_id' => $range,
             'present_union_ward' => 'Ward 4',
             'present_village' => 'Kaptai',
@@ -127,6 +126,29 @@ class BanbeisStudentFieldsTest extends TestCase
         $this->assertSame($range, $student->monthly_income_range_id);
         $this->assertSame('Kaptai', $student->present_village);
         $this->assertSame('Ward 2', $student->permanent_union_ward);
+    }
+
+    public function test_nationality_is_not_on_the_form_and_saves_as_bangladeshi(): void
+    {
+        $this->actingAs($this->admin)->get(route('students.create'))->assertOk()->assertDontSee('name="nationality"', false);
+
+        $this->actingAs($this->admin)->post(route('students.store'), $this->payload(['nationality' => 'Indian']))
+            ->assertSessionHasNoErrors();
+        $student = Student::firstOrFail();
+        $this->assertSame('Bangladeshi', $student->nationality, 'The form cannot send another nationality');
+
+        $this->actingAs($this->admin)->get(route('students.edit', $student->id))->assertOk()->assertDontSee('name="nationality"', false);
+
+        // An empty value is filled in on edit; a value saved before keeps its place.
+        $student->forceFill(['nationality' => ''])->save();
+        $this->actingAs($this->admin)->post(route('students.update', $student->id), $this->payload(['student_cid' => $student->student_cid]))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Bangladeshi', $student->fresh()->nationality);
+
+        $student->forceFill(['nationality' => 'Myanmar'])->save();
+        $this->actingAs($this->admin)->post(route('students.update', $student->id), $this->payload(['student_cid' => $student->student_cid, 'nationality' => 'Indian']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Myanmar', $student->fresh()->nationality);
     }
 
     public function test_admission_number_is_not_on_the_form_or_saved_from_it(): void

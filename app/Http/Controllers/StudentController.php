@@ -955,7 +955,6 @@ class StudentController extends Controller
 
             // ================= BANBEIS =================
             'admission_date' => 'nullable|date',
-            'nationality' => 'nullable|string|max:100',
             'is_ethnic_minority' => 'nullable|boolean',
             'ethnic_group_id' => 'nullable|required_if:is_ethnic_minority,1|integer|exists:ethnic_groups,id',
             'monthly_income_range_id' => 'nullable|integer|exists:income_ranges,id',
@@ -1030,7 +1029,8 @@ class StudentController extends Controller
         ]);
 
         // No/Yes answers clear the details that only belong to "Yes".
-        $validated['nationality'] = filled($validated['nationality'] ?? null) ? $validated['nationality'] : 'Bangladeshi';
+        // Nationality is not on the form: a saved value stays, otherwise it is Bangladeshi.
+        $validated['nationality'] = filled($student?->nationality) ? $student->nationality : 'Bangladeshi';
         $validated['is_ethnic_minority'] = (bool) ($validated['is_ethnic_minority'] ?? false);
         if (! $validated['is_ethnic_minority']) {
             $validated['ethnic_group_id'] = null;
