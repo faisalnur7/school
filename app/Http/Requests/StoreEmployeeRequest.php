@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Requests;
 
+use App\Rules\MaxImageSize;
 use App\Models\Designation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -33,7 +34,7 @@ class StoreEmployeeRequest extends FormRequest
             'emergency_contact_phone' => 'nullable|string|max:30',
             'emergency_contact_relation' => 'nullable|string|max:50',
             'joining_date'         => 'required|date',
-            'photo'                => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
+            'photo'                => 'nullable|file|mimes:jpg,jpeg,png,webp|max:' . MaxImageSize::KB,
             'payment_method'       => 'required|in:cash,bank_transfer,mobile_wallet',
             'bank_name'            => 'nullable|string|max:100',
             'account_number'       => 'nullable|string|max:50',
@@ -44,7 +45,7 @@ class StoreEmployeeRequest extends FormRequest
             'qualifications.*.institution_name' => 'nullable|string|max:150',
             'qualifications.*.passing_year' => 'nullable|integer|min:1900|max:' . now()->year,
             'qualifications.*.result' => 'nullable|string|max:100',
-            'qualifications.*.document' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
+            'qualifications.*.document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:2048', new MaxImageSize],
         ];
     }
 

@@ -10,24 +10,16 @@ use App\Models\AdmissionApplicationDraft;
 use App\Models\AdmissionConversion;
 use App\Models\AdmissionExam;
 use App\Models\AdmissionExamClassSetting;
-use App\Models\Account;
-use App\Models\HandCash;
-use App\Models\Income;
-use App\Models\IncomeCategory;
 use App\Models\SchoolClass;
-use App\Models\Transaction;
 use App\Models\Division;
-use App\Models\District;
 use App\Models\FeeSet;
 use App\Models\Group;
-use App\Models\PoliceStation;
-use App\Models\PostOffice;
 use App\Models\Profession;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentAcademicInformation;
 use App\Services\AdmissionConversionService;
-use App\Services\JournalService;
+use App\Services\AdmissionFormIncomeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -307,53 +299,20 @@ class AdmissionController extends Controller
         $discountAmount = (int) ($data['discount_amount'] ?? 0);
         $amount = round($grossAmount - $discountAmount, 2);
 
-        $cash = HandCash::where('is_active', true)->first();
+        $incomes = app(AdmissionFormIncomeService::class);
+        $cash = $incomes->activeHandCash();
         if (! $cash) {
-            return back()->withErrors(['payment' => 'No active Hand Cash account. Create one under Accounts → Hand Cash first.']);
+            return back()->withErrors(['payment' => AdmissionFormIncomeService::NO_HAND_CASH_MESSAGE]);
         }
 
-        DB::transaction(function () use ($application, $data, $grossAmount, $discountAmount, $amount, $cash) {
-            $category = IncomeCategory::firstOrCreate(
-                ['slug' => 'admission-form'],
-                ['name' => 'Admission Form', 'is_active' => true]
-            );
-            $income = Income::create([
-                'income_category_id' => $category->id,
-                'title' => 'Admission form payment - ' . $application->application_number,
-                'amount' => $amount,
-                'income_date' => now()->format('Y-m-d'),
-                'payment_method' => 'Cash',
-                'reference_no' => $data['payment_reference'] ?? null,
-                'description' => $data['remarks'] ?? null,
-                'recorded_by' => auth()->id(),
-                'account_type' => HandCash::class,
-                'account_id' => $cash->id,
-            ]);
-
-            Transaction::create([
-                'reference_no' => Transaction::generateReference(),
-                'type' => 'income',
-                'income_category_id' => $category->id,
-                'amount' => $amount,
-                'description' => $data['remarks'] ?? 'Admission form payment.',
-                'transaction_date' => now()->format('Y-m-d'),
-                'payment_method' => 'Cash',
-                'reference_note' => $data['payment_reference'] ?? null,
-                'transactionable_type' => Income::class,
-                'transactionable_id' => $income->id,
-                'recorded_by' => auth()->id(),
-            ]);
-
-            JournalService::postSafe(
-                now()->toDateString(),
-                $income->title,
-                [
-                    ['account_id' => Account::resolveForSource(HandCash::class, $cash->id), 'debit' => $amount, 'credit' => 0],
-                    ['account_id' => Account::resolveForSource(IncomeCategory::class, $category->id), 'debit' => 0, 'credit' => $amount],
-                ],
-                Income::class,
-                $income->id,
-                auth()->id()
+        DB::transaction(function () use ($application, $data, $grossAmount, $discountAmount, $amount, $cash, $incomes) {
+            $incomes->record(
+                $cash,
+                'Admission form payment - ' . $application->application_number,
+                $amount,
+                $data['payment_reference'] ?? null,
+                $data['remarks'] ?? null,
+                $data['remarks'] ?? 'Admission form payment.',
             );
 
             $application->payment()->updateOrCreate([], [
@@ -831,6 +790,23 @@ class AdmissionController extends Controller
         return response($pdf->Output('', 'S'))->header('Content-Type', 'application/pdf')->header('Content-Disposition', 'attachment; filename="application-' . $application->application_number . '.pdf"');
     }
 
+    /** @return array{districts: \Illuminate\Support\Collection, policeStations: \Illuminate\Support\Collection, postOffices: \Illuminate\Support\Collection} */
+    private function publicFormAddressRows(array $draftData): array
+    {
+        $options = \App\Support\AddressOptions::forSelections(
+            \App\Support\AddressOptions::selectionsFrom(['present', 'permanent'], $draftData),
+            'name'
+        );
+
+        $merge = fn (string $key) => collect($options)->pluck($key)->flatten(1)->unique('id')->values();
+
+        return [
+            'districts' => $merge('districts'),
+            'policeStations' => $merge('policeStations'),
+            'postOffices' => $merge('postOffices'),
+        ];
+    }
+
     public function publicForm(Request $request)
     {
         $draft = null;
@@ -848,9 +824,8 @@ class AdmissionController extends Controller
             'sections' => Section::orderBy('name_en')->get(),
             'groups' => Group::orderBy('name_en')->get(),
             'divisions' => Division::orderBy('name')->get(),
-            'districts' => District::orderBy('name')->get(),
-            'policeStations' => PoliceStation::orderBy('name')->get(),
-            'postOffices' => PostOffice::orderBy('name')->get(),
+            // The view keeps only the rows under each chosen parent, so load just those (old input, then the draft).
+            ...$this->publicFormAddressRows($draft?->applicant_data ?? []),
             'professions' => Profession::orderBy('name')->get(),
             'feeSets' => FeeSet::all(),
             'nextStudentCid' => Student::generateNextCid(),
@@ -873,7 +848,7 @@ class AdmissionController extends Controller
         }
         $data = $request->validate([
             'academic_session_id' => 'nullable|exists:academic_sessions,id', 'school_class_id' => 'required|exists:school_classes,id', 'section_id' => 'nullable|exists:sections,id', 'group_id' => 'nullable|exists:groups,id',
-            'full_name_en' => 'required|string|max:255', 'full_name_bn' => 'nullable|string|max:255', 'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:200', 'dimensions:min_width=290,max_width=300,min_height=440,max_height=450'], 'date_of_birth' => 'nullable|date', 'birth_certificate_number' => 'nullable|string|max:255', 'gender' => 'required|integer|in:1,2', 'religion' => 'required|integer|in:1,2,3,4', 'blood_group' => 'nullable|integer', 'disable' => 'nullable|boolean',
+            'full_name_en' => 'required|string|max:255', 'full_name_bn' => 'nullable|string|max:255', 'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:' . \App\Rules\MaxImageSize::KB], 'date_of_birth' => 'nullable|date', 'birth_certificate_number' => 'nullable|string|max:255', 'gender' => 'required|integer|in:1,2', 'religion' => 'required|integer|in:1,2,3,4', 'blood_group' => 'nullable|integer', 'disable' => 'nullable|boolean',
             'father_name' => 'required|string|max:255', 'father_nid_number' => 'nullable|string|max:255', 'fathers_profession_id' => 'nullable|exists:professions,id', 'father_phone' => 'nullable|string|required_without:mother_phone|max:50', 'father_email' => 'nullable|email|max:255', 'mother_name' => 'required|string|max:255', 'mother_nid_number' => 'nullable|string|max:255', 'mothers_profession_id' => 'nullable|exists:professions,id', 'mother_phone' => 'nullable|string|required_without:father_phone|max:50', 'mother_email' => 'nullable|email|max:255', 'annual_income' => 'nullable|string|max:255',
             'present_address' => 'nullable|string', 'present_division_id' => 'nullable|exists:divisions,id', 'present_district_id' => 'nullable|exists:districts,id', 'present_police_station_id' => 'nullable|exists:police_stations,id', 'present_post_office_id' => 'nullable|exists:post_offices,id', 'permanent_address' => 'nullable|string', 'permanent_division_id' => 'nullable|exists:divisions,id', 'permanent_district_id' => 'nullable|exists:districts,id', 'permanent_police_station_id' => 'nullable|exists:police_stations,id', 'permanent_post_office_id' => 'nullable|exists:post_offices,id',
             'guardian_type' => 'nullable|integer|in:1,2,3', 'guardian_name' => 'nullable|required_if:guardian_type,3|string|max:255', 'guardian_relation' => 'nullable|required_if:guardian_type,3|string|max:255', 'guardian_profession_id' => 'nullable|exists:professions,id', 'guardian_address' => 'nullable|string', 'guardian_phone' => 'nullable|required_if:guardian_type,3|string|max:50', 'guardian_email' => 'nullable|email|max:255', 'previous_school' => 'nullable|string|max:255', 'previous_class_appeared' => 'nullable|string|max:255', 'tc_number' => 'nullable|string|max:255',
@@ -892,7 +867,7 @@ class AdmissionController extends Controller
         abort_unless($exam->classSettings->contains('school_class_id', (int) $data['school_class_id']), 422, 'This class is not configured for the active exam.');
         if ($request->hasFile('image')) {
             $image = $request->file('image');
-            $filename = time() . '_' . Str::random(12) . '.' . $image->getClientOriginalExtension();
+            $filename = time() . '_' . Str::random(12) . '.' . $image->extension();
             $image->move(public_path('uploads/admission-drafts'), $filename);
             $data['image'] = 'uploads/admission-drafts/' . $filename;
         }
@@ -1121,6 +1096,7 @@ class AdmissionController extends Controller
     {
         return [
             ['icon' => 'fa-calendar-alt', 'title' => 'Admission Exams', 'subtitle' => 'Create exams and classwise pass marks', 'route' => 'admissions.exams', 'permission' => 'view_admission_exams', 'from' => '#0f766e', 'to' => '#0d9488'],
+            ['icon' => 'fa-receipt', 'title' => 'Form Sales', 'subtitle' => 'Sell paper admission forms at the counter', 'route' => 'admissions.form-sales', 'permission' => 'view_admission_management', 'from' => '#b45309', 'to' => '#92400e'],
             ['icon' => 'fa-file-alt', 'title' => 'Applications', 'subtitle' => 'Review every submitted application', 'route' => 'admissions.applications', 'permission' => 'view_admission_applications', 'from' => '#2563eb', 'to' => '#1d4ed8'],
             ['icon' => 'fa-id-card', 'title' => 'Admit Cards', 'subtitle' => 'Generate and print paid applicants cards', 'route' => 'admissions.admit-cards', 'permission' => 'manage_admission_admit_cards', 'from' => '#7c3aed', 'to' => '#6d28d9'],
             ['icon' => 'fa-pen', 'title' => 'Merit and Results', 'subtitle' => 'Enter marks and view passed or failed lists', 'route' => 'admissions.results', 'permission' => 'view_admission_results', 'from' => '#dc2626', 'to' => '#b91c1c'],

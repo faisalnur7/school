@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\MaxImageSize;
 use App\Models\FreeStudentship;
 use App\Models\Student;
 use App\Models\AcademicSession;
@@ -223,7 +224,7 @@ class FreeStudentshipController extends Controller
             'students.*.permitted_by' => 'nullable|string|max:255',
             'students.*.discount_category_id' => 'nullable|exists:discount_categories,id',
             'attachments' => 'nullable|array',
-            'attachments.*' => 'nullable|image|max:300',
+            'attachments.*' => 'nullable|image|max:' . MaxImageSize::KB,
         ]);
 
         DB::beginTransaction();

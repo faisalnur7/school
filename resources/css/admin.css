@@ -3503,10 +3503,13 @@ html[data-theme='dark'] .ds-step__dot { background: var(--c-surface-muted); colo
 .ds-dl dd { margin: 1px 0 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-text); word-break: break-word; }
 .ds-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-3); }
 .ds-form-grid .ds-input, .ds-section .ds-input { width: 100%; }
+/* Only fields take a cell. Browser extensions (password managers, autofill) can insert their own element into the
+   row when a field is clicked, which would push the next field along and leave a gap; take those out of the flow. */
+.ds-form-grid > :not(.ds-field) { position: absolute !important; }
 /* layouts' global form rule gives some input types 40px and a white background but skips tel/url/search; keep every field in a form section the same. */
 .ds-section .ds-input:not(textarea) { min-height: 40px; height: 40px; }
 .ds-section .ds-input { background: var(--c-surface); border-color: var(--c-border); color: var(--c-text); }
-.ds-section textarea.ds-input { min-height: 84px; padding: var(--sp-2) var(--sp-3); }
+.ds-section textarea.ds-input { min-height: 64px; padding: var(--sp-2) var(--sp-3); }
 .ds-field__label b { color: var(--c-danger); font-weight: var(--fw-bold); }
 
 /* Segmented choice: radio inputs shown as a joined button group. */
@@ -3536,6 +3539,167 @@ html[data-theme='dark'] .ds-step__dot { background: var(--c-surface-muted); colo
 .ds-split__main { flex: 999 1 560px; min-width: 0; }
 .ds-split__side { flex: 1 1 320px; min-width: 0; }
 .ds-split .ds-card { margin-bottom: var(--sp-4); }
+
+/* ---------------------------------------------------------------------
+   Form pages: section heads with a note, hints and errors, sub-headings,
+   checkbox rows, notes, a photo picker and a document upload list.
+   Working example: the student admission/edit form (pages/students/form).
+   --------------------------------------------------------------------- */
+.ds-section__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1) var(--sp-3); margin-bottom: var(--sp-3); }
+.ds-section__head .ds-section__title { margin: 0; }
+.ds-section__note { font-size: var(--fs-xs); color: var(--c-text-muted); }
+.ds-subhead { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--c-text); }
+.ds-subhead:first-child { margin-top: 0; }
+.ds-form-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--sp-3) var(--sp-5); }
+.ds-form-columns .ds-form-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.ds-field--wide { grid-column: span 2; }
+.ds-field--full { grid-column: 1 / -1; }
+@media (max-width: 575.98px) { .ds-field--wide { grid-column: 1 / -1; } }
+.ds-field__hint { margin: 0; font-size: 11.5px; color: var(--c-text-muted); }
+.ds-field__error { margin: 0; font-size: var(--fs-xs); color: var(--c-danger) !important; }
+/* The layout's dark theme recolours every p and span with !important. */
+html[data-theme='dark'] body .content-wrapper .ds-field__error.ds-field__error,
+html[data-theme='dark'] body .content-wrapper .ds-doc__error.ds-doc__error { color: var(--c-danger) !important; }
+.ds-section .ds-input.is-invalid, .ds-seg.is-invalid, .ds-field.has-error .select2-selection { border-color: var(--c-danger) !important; }
+.ds-section .ds-input[readonly] { background: var(--c-surface-muted); color: var(--c-text-muted); }
+.ds-section .select2-container--default .select2-selection--single {
+    display: flex; align-items: center; height: 40px; min-height: 40px;
+    border-color: var(--c-border); border-radius: var(--r-sm); background: var(--c-surface);
+}
+.ds-section .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 38px; color: var(--c-text); }
+.ds-section .select2-container--default .select2-selection--single .select2-selection__arrow { height: 38px; }
+.ds-check-row { display: flex; align-items: center; gap: var(--sp-2); min-height: 36px; margin: var(--sp-3) 0 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-text); cursor: pointer; }
+.ds-check-row input { width: 18px; height: 18px; margin: 0; accent-color: var(--c-primary); }
+.ds-note { margin: 0; padding: 10px var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface-muted); font-size: var(--fs-sm); color: var(--c-text-muted); }
+.ds-alert-inline { margin: 0; padding: 10px var(--sp-3); border-radius: var(--r-sm); background: var(--c-danger-soft); color: var(--c-danger); font-size: var(--fs-sm); line-height: 1.45; }
+.ds-rules { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--c-text-muted); }
+
+/* Permanent address while "same as present" is ticked (scripts/common/load_location): its copied fields are hidden, and still sent. */
+.student-address-synced { display: none; }
+.ds-same-note { display: none; font-size: var(--fs-sm); color: var(--c-text-muted); }
+.student-address-synced + .ds-same-note { display: block; }
+
+/* Photo picker: a 2:3 drop area that becomes the preview. */
+.ds-photo {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1);
+    width: 100%; max-width: 170px; aspect-ratio: 2 / 3; margin: 0 auto var(--sp-3); padding: var(--sp-3);
+    border: 2px dashed var(--c-slate-300); border-radius: var(--r-md); background: var(--c-surface-muted);
+    color: var(--c-text-muted); font-size: var(--fs-sm); text-align: center; cursor: pointer; overflow: hidden;
+}
+html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
+.ds-photo:hover, .ds-photo.is-dragover { border-color: var(--c-primary); color: var(--c-primary); }
+.ds-photo:focus-within { box-shadow: 0 0 0 3px var(--c-focus); }
+.ds-photo.has-image { border-style: solid; border-color: var(--c-border); padding: 0; }
+.ds-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ds-photo__title { font-weight: var(--fw-semibold); color: var(--c-text); }
+.ds-photo input[type='file'], .ds-doc input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ds-photo__meta { margin: 0 0 var(--sp-2); font-size: var(--fs-xs); color: var(--c-text-muted); text-align: center; word-break: break-all; }
+.ds-photo__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+
+/* Photo crop step (pages/students/form): a 2:3 frame drawn on a canvas, dragged and zoomed. */
+.ds-crop-dialog { width: min(360px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface); color: var(--c-text); box-shadow: 0 20px 45px rgba(15, 23, 42, .25); }
+.ds-crop-dialog::backdrop { background: rgba(15, 23, 42, .55); }
+.ds-crop-dialog__head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--c-border); }
+.ds-crop-dialog__title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.ds-crop-dialog__close { border: 0; background: none; font-size: 22px; line-height: 1; color: var(--c-text-muted); cursor: pointer; }
+.ds-crop-dialog__close:hover { color: var(--c-text); }
+.ds-crop-dialog__body { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-4); }
+.ds-crop-frame { width: 200px; height: 300px; border-radius: var(--r-sm); overflow: hidden; background: var(--c-surface-muted); box-shadow: 0 0 0 1px var(--c-border); }
+.ds-crop-frame canvas { display: block; width: 200px; height: 300px; touch-action: none; cursor: grab; }
+.ds-crop-frame canvas:active { cursor: grabbing; }
+.ds-crop-frame canvas:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.ds-crop-zoom { display: flex; align-items: center; gap: var(--sp-2); width: 100%; margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--c-text-muted); }
+.ds-crop-zoom input { flex: 1; accent-color: var(--c-primary); }
+.ds-crop-dialog__hint { margin: 0; font-size: var(--fs-xs); color: var(--c-text-muted); }
+.ds-crop-dialog__hint { text-align: center; }
+.ds-crop-bg { display: flex; align-items: center; gap: var(--sp-2); width: 100%; }
+.ds-crop-bg__label { font-size: var(--fs-sm); color: var(--c-text-muted); }
+.ds-crop-bg__swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.ds-crop-swatch { position: relative; width: 26px; height: 26px; padding: 0; margin: 0; border: 1px solid var(--c-border); border-radius: 50%; background: var(--swatch, var(--c-surface)); cursor: pointer; overflow: hidden; }
+.ds-crop-swatch.is-active { box-shadow: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--c-primary); }
+.ds-crop-swatch:focus-visible, .ds-crop-swatch:focus-within { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.ds-crop-swatch:disabled, .ds-crop-bg.is-busy .ds-crop-swatch { cursor: progress; opacity: .6; }
+/* "Original": the photo's own background, shown as a diagonal split. */
+.ds-crop-swatch--original { background: linear-gradient(135deg, var(--c-surface) 45%, var(--c-text-muted) 45%, var(--c-text-muted) 55%, var(--c-surface) 55%); }
+.ds-crop-swatch--custom { background: conic-gradient(#ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444); }
+.ds-crop-swatch--custom.is-active { background: var(--swatch); }
+.ds-crop-swatch--custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ds-crop-dialog__foot { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--c-border); }
+
+/* Document uploads: one row per file with its state and Upload / View / Remove. */
+.ds-docs { margin-bottom: var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow: hidden; }
+.ds-doc { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px var(--sp-3); border-bottom: 1px solid var(--c-border); }
+.ds-doc:last-child { border-bottom: 0; }
+.ds-doc[hidden] { display: none; }
+.ds-doc__icon { display: flex; flex: 0 0 32px; align-items: center; justify-content: center; height: 32px; border-radius: var(--r-sm); background: var(--c-surface-muted); color: var(--c-text-muted); }
+.ds-doc.is-done .ds-doc__icon { background: var(--c-success-soft); color: var(--c-success); }
+.ds-doc.is-removing .ds-doc__icon { background: var(--c-danger-soft); color: var(--c-danger); }
+.ds-doc__body { display: flex; flex: 1 1 130px; flex-direction: column; gap: 1px; min-width: 0; }
+.ds-doc__label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-text); }
+.ds-doc__meta { overflow: hidden; font-size: var(--fs-xs); color: var(--c-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.ds-doc.is-removing .ds-doc__meta, .ds-doc__error { color: var(--c-danger) !important; }
+.ds-doc__error { font-size: var(--fs-xs); }
+.ds-doc__scan { flex: 1 0 100%; padding-left: 42px; font-size: var(--fs-xs); color: var(--c-text-muted); }
+.ds-doc__scan:empty { display: none; }
+.ds-doc__scan .ds-btn { margin: 4px 0 0; }
+.ds-doc__actions { display: flex; flex: 0 0 auto; gap: 6px; margin-left: auto; }
+.ds-doc input[type='file']:focus-visible + .ds-btn, .ds-photo__actions input[type='file']:focus-visible + .ds-btn { box-shadow: 0 0 0 3px var(--c-focus); }
+.ds-doc-note { margin: 0; padding: 10px var(--sp-3); font-size: var(--fs-xs); color: var(--c-text-muted); background: var(--c-surface-muted); }
+
+/* A sub-heading with a control on its right, e.g. "Permanent address  [ ] Same as present address". */
+.ds-subhead-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px var(--sp-3); margin-bottom: var(--sp-2); }
+.ds-subhead-row .ds-subhead { margin: 0; }
+.ds-subhead-row .ds-check-row { min-height: 24px; margin: 0; font-weight: var(--fw-regular); }
+
+/* Photo picker with its rules: stacked in the side column, side by side when the columns stack (below). */
+.ds-photo-row { display: flex; flex-direction: column; align-items: center; }
+.ds-photo-row__info { width: 100%; }
+
+/* Save bar that stays at the bottom of the screen on a long form. */
+.ds-form-bar {
+    position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2);
+    margin-top: var(--sp-1); padding: 10px var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-md) var(--r-md) 0 0;
+    background: var(--c-surface); box-shadow: 0 -6px 16px rgba(15, 23, 42, .08);
+}
+.ds-form-bar__note { margin-right: auto; font-size: var(--fs-xs); color: var(--c-text-muted); }
+/* The layout's overflow-x: hidden on body and .content-wrapper makes them scroll boxes, so sticky would never stick; clip hides the same overflow without that. */
+body:has(.ds-form-bar), body:has(.ds-form-bar) .content-wrapper { overflow-x: clip !important; }
+
+/* Side column first when a .ds-split--side-first stacks (main 560px + side 320px + gap no longer fit). */
+.ds-split--side-first { container-type: inline-size; }
+@container (max-width: 895.98px) {
+    .ds-split--side-first > .ds-split__side { order: -1; }
+    .ds-split--side-first > .ds-split__side > .ds-card:last-child { margin-bottom: 0; }
+    .ds-photo-row { flex-direction: row; align-items: flex-start; gap: var(--sp-3); }
+    .ds-photo-row .ds-photo { flex: 0 0 104px; max-width: 104px; margin: 0; padding: var(--sp-2); font-size: var(--fs-xs); }
+    .ds-photo-row .ds-photo__actions { justify-content: flex-start; margin-bottom: var(--sp-2); }
+}
+/* Side by side: the photo and documents stay in view while the long form scrolls, below the fixed 71px top bar.
+   If the column is taller than the screen it scrolls by itself, so nothing is cut off. */
+@container (min-width: 896px) {
+    .ds-split--side-first > .ds-split__side {
+        position: sticky; top: calc(71px + var(--sp-3));
+        max-height: calc(100vh - 71px - var(--sp-3) * 2); overflow-y: auto; overscroll-behavior: contain;
+    }
+    .ds-split--side-first > .ds-split__side > .ds-card:last-child { margin-bottom: 0; }
+}
+/* Wide enough when stacked: the photo and the documents sit side by side in the one card. */
+@container (min-width: 640px) and (max-width: 895.98px) {
+    .ds-split--side-first > .ds-split__side > .ds-card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+    .ds-split--side-first > .ds-split__side > .ds-card > .ds-section { border-bottom: 0; }
+    .ds-split--side-first > .ds-split__side > .ds-card > .ds-section + .ds-section { border-left: 1px solid var(--c-border); }
+}
+
+@media (max-width: 575.98px) {
+    /* Short fields (selects, phone, NID) two to a row on phones; long ones (.ds-phone-full) keep the full width. */
+    .ds-form-grid--pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-2); }
+    .ds-form-grid--pairs > .ds-phone-full { grid-column: 1 / -1; }
+    .ds-form-bar { padding: var(--sp-2) var(--sp-3); }
+    .ds-form-bar__note { display: none; }
+    .ds-form-bar { flex-wrap: nowrap; }
+    .ds-form-bar .ds-btn { flex: 1 1 0; justify-content: center; padding-inline: var(--sp-2); white-space: nowrap; }
+}
+@media (max-width: 767.98px) { .ds-hide-phone { display: none !important; } }
 
 @media (max-width: 767.98px) {
     .ds-pipeline__step, .ds-step { flex-basis: 50%; border-bottom: 1px solid var(--c-border); }

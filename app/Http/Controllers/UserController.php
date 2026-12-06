@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\MaxImageSize;
 use App\Models\User;
 use App\Models\Role;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ class UserController extends Controller
             'role_id' => ['nullable', Rule::exists('roles', 'id')->where(fn ($query) => $query->where('is_reserved', false))],
             'is_active' => 'nullable|boolean',
             'login_verification_enabled' => 'nullable|boolean',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:' . MaxImageSize::KB,
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
@@ -63,7 +64,7 @@ class UserController extends Controller
             if (! is_dir(public_path($path))) {
                 mkdir(public_path($path), 0775, true);
             }
-            $filename = 'user_'.time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
+            $filename = 'user_'.time().'_'.uniqid().'.'.$file->extension();
             $file->move(public_path($path), $filename);
             $validated['image'] = $path.'/'.$filename;
         }
@@ -92,7 +93,7 @@ class UserController extends Controller
             'role_id' => ['nullable', Rule::in($this->assignableRoles()->pluck('id')->all())],
             'is_active' => 'nullable|boolean',
             'login_verification_enabled' => 'nullable|boolean',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:' . MaxImageSize::KB,
         ]);
 
         $user->name = $data['name'];
@@ -111,7 +112,7 @@ class UserController extends Controller
             if (! is_dir(public_path($path))) {
                 mkdir(public_path($path), 0775, true);
             }
-            $filename = 'user_'.$user->id.'_'.time().'.'.$file->getClientOriginalExtension();
+            $filename = 'user_'.$user->id.'_'.time().'.'.$file->extension();
             $file->move(public_path($path), $filename);
             $user->image = $path.'/'.$filename;
         }

@@ -223,6 +223,7 @@ Route::get('/marks/sweep', function (\Illuminate\Http\Request $request) {
 })->name('marks.sweep');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/admin-search/entries', \App\Http\Controllers\AdminSearchController::class)->name('admin.search-entries');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -273,6 +274,12 @@ Route::group(['middleware' => ['auth']], function () {
         Route::get('/admit-cards', [AdmissionController::class, 'admitCards'])->name('admissions.admit-cards');
         Route::get('/results', [AdmissionController::class, 'results'])->name('admissions.results');
         Route::get('/results/pdf', [AdmissionController::class, 'resultsPdf'])->name('admissions.results.pdf');
+        Route::get('/form-sales', [\App\Http\Controllers\AdmissionFormSaleController::class, 'index'])->name('admissions.form-sales');
+        Route::get('/form-sales/{sale}/receipt', [\App\Http\Controllers\AdmissionFormSaleController::class, 'receipt'])->name('admissions.form-sales.receipt');
+    });
+    Route::middleware('permission:sell_admission_forms')->prefix('admissions/form-sales')->group(function () {
+        Route::post('/', [\App\Http\Controllers\AdmissionFormSaleController::class, 'store'])->name('admissions.form-sales.store');
+        Route::post('/{sale}/cancel', [\App\Http\Controllers\AdmissionFormSaleController::class, 'cancel'])->name('admissions.form-sales.cancel');
     });
     Route::middleware('permission:view_admission_exams')->prefix('admissions/exams')->group(function () {
         Route::get('/', [AdmissionController::class, 'exams'])->name('admissions.exams');
@@ -558,6 +565,16 @@ Route::group(['middleware' => ['auth']], function () {
     });
 
     // ------------------- Students -------------------
+    // Used by the admission, create and edit forms, so any permission that opens one of them will do.
+    Route::post('/students/scan-document', \App\Http\Controllers\DocumentScanController::class)
+        ->middleware(['permission:view_students,view_card_add_student,create_students,edit_students', 'throttle:20,1'])
+        ->name('students.scan-document');
+
+    // Before the /students/{id}/... routes, which would otherwise catch these URLs.
+    Route::middleware('permission:view_student_strength_report')->group(function () {
+        Route::get('/students/strength-report', [\App\Http\Controllers\StudentStrengthReportController::class, 'index'])->name('students.strength-report');
+        Route::get('/students/strength-report/pdf', [\App\Http\Controllers\StudentStrengthReportController::class, 'pdf'])->name('students.strength-report.pdf');
+    });
     Route::middleware('permission:view_students,view_card_add_student')->group(function () {
         Route::get('/students/admission', [\App\Http\Controllers\StudentLifecycleController::class, 'admissionForm'])->name('students.admission');
         Route::post('/students/admission', [\App\Http\Controllers\StudentLifecycleController::class, 'admissionStore'])->name('students.admission.store');
@@ -586,8 +603,9 @@ Route::group(['middleware' => ['auth']], function () {
         Route::get('/students/id-cards/pdf', [\App\Http\Controllers\GenerateIdCardController::class, 'pdf'])->name('students.id-cards.pdf');
         Route::get('/students/id-cards/settings', [\App\Http\Controllers\GenerateIdCardController::class, 'settings'])->name('students.id-cards.settings.edit');
         Route::get('/students', [StudentController::class, 'index'])->name('students.index');
-        Route::get('/students/{id}', [StudentController::class, 'show'])->name('students.show');
+        Route::get('/students/{id}', [StudentController::class, 'show'])->whereNumber('id')->name('students.show');
         Route::get('/students/{id}/pdf', [StudentController::class, 'pdf'])->name('students.pdf');
+        Route::get('/students/{id}/documents/{document}', [StudentController::class, 'document'])->name('students.document');
         Route::get('/students/pdf/list', [StudentController::class, 'listPdf'])->name('students.list-pdf');
         Route::get('/students/progress', [StudentController::class, 'progressTracking'])->name('students.progress');
         Route::get('students/export', [StudentController::class, 'export'])->name('students.export');

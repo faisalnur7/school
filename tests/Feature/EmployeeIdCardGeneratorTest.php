@@ -60,12 +60,11 @@ class EmployeeIdCardGeneratorTest extends TestCase
             ->assertDontSee('Student Name')
             ->assertSee('Back to cards');
 
-        $this->assertStringContainsString(
-            'btn-danger',
-            $this->actingAs($admin)
-                ->get(route('hr.employee-id-cards', ['employee_type' => 'staff', 'employee_search' => 'EMP-001']))
-                ->getContent()
-        );
+        // The PDF button (it was once styled btn-danger; this used to match that class name in the layout's inline CSS).
+        $this->actingAs($admin)
+            ->get(route('hr.employee-id-cards', ['employee_type' => 'staff', 'employee_search' => 'EMP-001']))
+            ->assertSee('href="' . e(route('hr.employee-id-cards.pdf', ['employee_type' => 'staff', 'employee_search' => 'EMP-001'])) . '"', false)
+            ->assertSee('title="PDF"', false);
     }
 
     public function test_empty_employee_id_card_pdf_redirects_without_generating_a_file(): void

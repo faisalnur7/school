@@ -6,7 +6,7 @@
         <i class="fas fa-sign-out-alt text-white text-5xl opacity-80"></i>
         <div>
             <h3 class="text-white text-3xl font-bold m-0">Student Checkout</h3>
-            <p class="text-red-200 text-sm mt-1 mb-0">Transfer, graduate, withdraw, or expel a student</p>
+            <p class="text-red-200 text-sm mt-1 mb-0">Transfer, graduate, withdraw, expel, or mark a student as a dropout</p>
         </div>
     </div>
 
@@ -55,6 +55,18 @@
             </div>
         </form>
     </div>
+
+    @if($errors->any() && ! $students->contains('id', (int) old('_rec_id')))
+    <div class="bg-red-100 border border-red-300 text-red-700 px-4 py-3 rounded-xl mb-4 text-sm">
+        @foreach($errors->all() as $e)<p class="mb-0">{{ $e }}</p>@endforeach
+    </div>
+    @endif
+
+    @php
+        // "Mark as dropout" on the student profile opens this page with ?type=dropout.
+        $presetType = old('checkout_type', request('type') === 'dropout' ? 'dropout' : '');
+        $openFormFor = old('_rec_id') ?: ($presetType === 'dropout' && $students->count() === 1 ? $students->first()->id : null);
+    @endphp
 
     @if($students->isNotEmpty())
     <div class="space-y-4">
@@ -132,7 +144,7 @@
             </div>
             @endif
 
-            <div id="checkout-{{ $rec->id }}" class="hidden border-t border-slate-100 bg-slate-50 px-4 py-4">
+            <div id="checkout-{{ $rec->id }}" class="{{ $openFormFor == $rec->id ? '' : 'hidden' }} border-t border-slate-100 bg-slate-50 px-4 py-4 js-checkout-form" data-rec="{{ $rec->id }}">
                 <form method="POST" action="{{ route('students.checkout.store', $rec->id) }}">
                     @csrf
                     @if($errors->any() && old('_rec_id') == $rec->id)
@@ -142,32 +154,59 @@
                     @endif
                     <input type="hidden" name="_rec_id" value="{{ $rec->id }}">
                     @if($hasDues)
-                    <div class="bg-yellow-50 border border-yellow-300 text-yellow-800 px-3 py-2 rounded mb-3 text-sm">
+                    <div class="bg-yellow-50 border border-yellow-300 text-yellow-800 px-3 py-2 rounded mb-3 text-sm js-not-dropout">
                         This student has pending dues (৳{{ number_format($rec->totalDue, 2) }}). To continue checkout now, enable Immediate Checkout below. Remaining unpaid fees will be unassigned.
                     </div>
                     @endif
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                         <div>
                             <label class="form-label text-xs font-semibold">Checkout Type <span class="text-red-500">*</span></label>
-                            <select name="checkout_type" class="form-control form-control-sm" required>
+                            <select name="checkout_type" class="form-control form-control-sm js-checkout-type" required>
                                 <option value="">Select Type</option>
-                                <option value="transferred">Transferred</option>
-                                <option value="graduated">Graduated</option>
-                                <option value="withdrawn">Withdrawn</option>
-                                <option value="expelled">Expelled</option>
+                                @foreach(['transferred' => 'Transferred', 'graduated' => 'Graduated', 'withdrawn' => 'Withdrawn', 'expelled' => 'Expelled', 'dropout' => 'Dropout (not attending)'] as $value => $label)
+                                <option value="{{ $value }}" @selected($openFormFor == $rec->id && $presetType === $value)>{{ $label }}</option>
+                                @endforeach
                             </select>
                         </div>
                         <div>
-                            <label class="form-label text-xs font-semibold">Checkout Date <span class="text-red-500">*</span></label>
-                            <input type="date" name="checkout_date" value="{{ date('Y-m-d') }}" class="form-control form-control-sm" required>
+                            <label class="form-label text-xs font-semibold"><span class="js-date-label">Checkout Date</span> <span class="text-red-500">*</span></label>
+                            <input type="date" name="checkout_date" value="{{ old('_rec_id') == $rec->id ? old('checkout_date', date('Y-m-d')) : date('Y-m-d') }}" class="form-control form-control-sm js-checkout-date" required>
                         </div>
-                        <div>
-                            <label class="form-label text-xs font-semibold">Notes</label>
-                            <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional notes">
+                        <div class="js-dropout-only hidden">
+                            <label class="form-label text-xs font-semibold" for="last-attended-{{ $rec->id }}">Last day attended</label>
+                            <input id="last-attended-{{ $rec->id }}" type="date" name="last_attended_date" value="{{ old('_rec_id') == $rec->id ? old('last_attended_date') : '' }}" class="form-control form-control-sm">
                         </div>
                     </div>
-                    @if($hasDues)
                     <div class="mt-3">
+                        <label class="form-label text-xs font-semibold" for="notes-{{ $rec->id }}"><span class="js-notes-label">Notes</span> <span class="text-red-500 js-dropout-only hidden">*</span></label>
+                        <input id="notes-{{ $rec->id }}" type="text" name="notes" maxlength="1000" value="{{ old('_rec_id') == $rec->id ? old('notes') : '' }}" class="form-control form-control-sm js-checkout-notes" placeholder="Optional notes">
+                    </div>
+                    <div class="js-dropout-only hidden mt-3">
+                        @if($rec->pendingFees->isNotEmpty())
+                        <p class="text-xs font-semibold text-slate-600 mb-1">What happens to the unpaid fees</p>
+                        <div class="overflow-x-auto">
+                            <table class="table table-sm mb-0 text-xs bg-white">
+                                <thead><tr class="bg-slate-100"><th>Fee</th><th>Due Date</th><th class="text-right">Balance</th><th>After dropout</th></tr></thead>
+                                <tbody>
+                                    @foreach($rec->pendingFees as $fee)
+                                    @php $balance = max(0, $fee->amount - ($fee->scholarship_discount ?? 0) - ($fee->paid_amount ?? 0)); @endphp
+                                    <tr class="js-fee-row" data-due="{{ $fee->due_date?->format('Y-m-d') }}" data-partly-paid="{{ (float) ($fee->paid_amount ?? 0) > 0 ? 1 : 0 }}" data-balance="{{ $balance }}">
+                                        <td>{{ $fee->feeSet->name ?? '—' }}</td>
+                                        <td>{{ $fee->due_date ? $fee->due_date->format('d M Y') : '—' }}</td>
+                                        <td class="text-right">৳{{ number_format($balance, 2) }}</td>
+                                        <td class="js-fee-fate"></td>
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-2 mb-0">Still owed: <strong>৳<span class="js-owed">0.00</span></strong> · Switched off: <strong>৳<span class="js-off">0.00</span></strong>. Switched-off fees come back on if the student is restored.</p>
+                        @else
+                        <p class="text-xs text-slate-600 mb-0">No unpaid fees. Nothing changes in fees.</p>
+                        @endif
+                    </div>
+                    @if($hasDues)
+                    <div class="mt-3 js-not-dropout">
                         <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                             <input type="checkbox" name="immediate_checkout" value="1">
                             <span>Immediate Checkout (unassign all remaining unpaid fees)</span>
@@ -177,7 +216,7 @@
                     <div class="flex gap-2 mt-3">
                         <button type="submit" class="btn btn-sm btn-danger"
                             data-confirm="{{ __('Check out :name?', ['name' => $rec->student->full_name_en]) }}" data-confirm-action="{{ __('Check out student') }}" data-confirm-cancel="{{ __('Not now') }}">
-                            <i class="fas fa-check mr-1"></i> Confirm Checkout
+                            <i class="fas fa-check mr-1"></i> <span class="js-confirm-label">Confirm Checkout</span>
                         </button>
                         <button type="button" class="btn btn-sm btn-secondary" onclick="toggleCheckout({{ $rec->id }})">Cancel</button>
                     </div>
@@ -202,5 +241,45 @@ function toggleCheckout(id) {
     const row = document.getElementById('checkout-' + id);
     row.classList.toggle('hidden');
 }
+
+// Dropout shows its own fields and a preview of which unpaid fees stay owed and which are switched off.
+(function () {
+    const money = (n) => n.toFixed(2);
+    function refresh(form) {
+        const isDropout = form.querySelector('.js-checkout-type').value === 'dropout';
+        form.querySelectorAll('.js-dropout-only').forEach((el) => el.classList.toggle('hidden', !isDropout));
+        form.querySelectorAll('.js-not-dropout').forEach((el) => el.classList.toggle('hidden', isDropout));
+        form.querySelector('.js-date-label').textContent = isDropout ? 'Dropout Date' : 'Checkout Date';
+        form.querySelector('.js-notes-label').textContent = isDropout ? 'Reason' : 'Notes';
+        form.querySelector('.js-confirm-label').textContent = isDropout ? 'Mark as dropout' : 'Confirm Checkout';
+        const notes = form.querySelector('.js-checkout-notes');
+        notes.required = isDropout;
+        notes.placeholder = isDropout ? 'e.g. Absent since 21 Aug, guardian not reachable' : 'Optional notes';
+        const immediate = form.querySelector('input[name="immediate_checkout"]');
+        if (immediate && isDropout) immediate.checked = false;
+        if (!isDropout) return;
+        const date = form.querySelector('.js-checkout-date').value;
+        let owed = 0, off = 0;
+        form.querySelectorAll('.js-fee-row').forEach((row) => {
+            const balance = parseFloat(row.dataset.balance) || 0;
+            const switchedOff = row.dataset.due && date && row.dataset.due > date && row.dataset.partlyPaid !== '1';
+            row.querySelector('.js-fee-fate').textContent = switchedOff ? 'Switched off' : (row.dataset.partlyPaid === '1' && row.dataset.due > date ? 'Stays (partly paid)' : 'Stays as due');
+            row.classList.toggle('text-slate-400', switchedOff);
+            if (switchedOff) off += balance; else owed += balance;
+        });
+        const owedEl = form.querySelector('.js-owed'), offEl = form.querySelector('.js-off');
+        if (owedEl) owedEl.textContent = money(owed);
+        if (offEl) offEl.textContent = money(off);
+    }
+    document.addEventListener('change', (event) => {
+        const form = event.target.closest && event.target.closest('.js-checkout-form');
+        if (form && (event.target.matches('.js-checkout-type') || event.target.matches('.js-checkout-date'))) refresh(form);
+    });
+    // Select2 fires its change through jQuery, which a native listener doesn't hear.
+    if (window.jQuery) {
+        jQuery(document).on('change', '.js-checkout-type', function () { refresh(this.closest('.js-checkout-form')); });
+    }
+    document.querySelectorAll('.js-checkout-form').forEach(refresh);
+})();
 </script>
 @endsection

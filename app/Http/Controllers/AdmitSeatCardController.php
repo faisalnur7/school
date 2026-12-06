@@ -428,7 +428,7 @@ class AdmitSeatCardController extends Controller
                 mkdir($directory, 0755, true);
             }
 
-            $filename = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+            $filename = time() . '_' . uniqid() . '.' . $image->extension();
             $image->move($directory, $filename);
             $payload['card_logo'] = 'uploads/card_settings/' . $filename;
         }
@@ -441,7 +441,7 @@ class AdmitSeatCardController extends Controller
                 mkdir($directory, 0755, true);
             }
 
-            $filename = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+            $filename = time() . '_' . uniqid() . '.' . $image->extension();
             $image->move($directory, $filename);
             $payload['card_principal_signature'] = 'uploads/card_settings/' . $filename;
         }

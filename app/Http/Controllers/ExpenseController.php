@@ -282,7 +282,7 @@ class ExpenseController extends Controller
         }
 
         $referenceSlug = preg_replace('/[^A-Za-z0-9_-]+/', '_', $referenceNo) ?: 'expense';
-        $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'bin');
+        $extension = $file->extension() ?: 'bin';
         $filename = $referenceSlug . '-' . now()->format('His') . '-' . substr(md5(uniqid((string) mt_rand(), true)), 0, 8) . '.' . $extension;
 
         $file->move($directory, $filename);

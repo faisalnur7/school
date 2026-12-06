@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\MaxImageSize;
 use App\Models\Event;
 use Illuminate\Http\Request;
 
@@ -26,7 +27,7 @@ class EventController extends Controller
             'description' => ['nullable', 'string'],
             'event_date' => ['nullable', 'date'],
             'location' => ['nullable', 'string', 'max:255'],
-            'image' => ['nullable', 'image', 'max:3072'],
+            'image' => ['nullable', 'image', 'max:' . MaxImageSize::KB],
             'is_published' => ['nullable', 'boolean'],
             'published_at' => ['nullable', 'date'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
@@ -59,7 +60,7 @@ class EventController extends Controller
             'description' => ['nullable', 'string'],
             'event_date' => ['nullable', 'date'],
             'location' => ['nullable', 'string', 'max:255'],
-            'image' => ['nullable', 'image', 'max:3072'],
+            'image' => ['nullable', 'image', 'max:' . MaxImageSize::KB],
             'is_published' => ['nullable', 'boolean'],
             'published_at' => ['nullable', 'date'],
             'sort_order' => ['nullable', 'integer', 'min:0'],

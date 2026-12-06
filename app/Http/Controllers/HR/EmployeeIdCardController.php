@@ -134,7 +134,7 @@ class EmployeeIdCardController extends Controller
                 if (!is_dir($directory)) {
                     mkdir($directory, 0755, true);
                 }
-                $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $filename = time() . '_' . uniqid() . '.' . $file->extension();
                 $file->move($directory, $filename);
                 $payload[$fileField] = 'uploads/card_settings/' . $filename;
             }

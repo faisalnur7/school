@@ -74,7 +74,7 @@ class EmployeeController extends Controller
 
             if ($request->hasFile('photo')) {
                 $file = $request->file('photo');
-                $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $filename = time() . '_' . uniqid() . '.' . $file->extension();
                 $file->move(public_path('uploads/employees'), $filename);
                 $data['photo'] = 'uploads/employees/' . $filename;
             }
@@ -143,7 +143,7 @@ class EmployeeController extends Controller
                     unlink(public_path($employee->photo));
                 }
                 $file = $request->file('photo');
-                $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $filename = time() . '_' . uniqid() . '.' . $file->extension();
                 $file->move(public_path('uploads/employees'), $filename);
                 $data['photo'] = 'uploads/employees/' . $filename;
             } else {
@@ -234,7 +234,7 @@ class EmployeeController extends Controller
                 if (!is_dir($directory)) {
                     mkdir($directory, 0755, true);
                 }
-                $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $filename = time() . '_' . uniqid() . '.' . $file->extension();
                 $file->move($directory, $filename);
                 $record->document_path = 'uploads/employees/qualifications/' . $filename;
                 $record->document_original_name = $file->getClientOriginalName();

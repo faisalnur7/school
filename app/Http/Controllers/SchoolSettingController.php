@@ -25,7 +25,7 @@ class SchoolSettingController extends Controller
 
         if ($request->hasFile('logo')) {
             $image    = $request->file('logo');
-            $filename = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+            $filename = time() . '_' . uniqid() . '.' . $image->extension();
             $image->move(public_path('uploads/school_settings'), $filename);
             $validated['logo'] = 'uploads/school_settings/' . $filename;
         } else {
@@ -34,7 +34,7 @@ class SchoolSettingController extends Controller
 
         if ($request->hasFile('favicon')) {
             $image    = $request->file('favicon');
-            $filename = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+            $filename = time() . '_' . uniqid() . '.' . $image->extension();
             $image->move(public_path('uploads/school_settings'), $filename);
             $validated['favicon'] = 'uploads/school_settings/' . $filename;
         } else {
@@ -43,7 +43,7 @@ class SchoolSettingController extends Controller
 
         if ($request->hasFile('letter_head')) {
             $file     = $request->file('letter_head');
-            $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $filename = time() . '_' . uniqid() . '.' . $file->extension();
             $file->move(public_path('uploads/school_settings'), $filename);
             $validated['letter_head'] = 'uploads/school_settings/' . $filename;
         } else {
@@ -52,7 +52,7 @@ class SchoolSettingController extends Controller
 
         if ($request->hasFile('whatsapp_qr')) {
             $image    = $request->file('whatsapp_qr');
-            $filename = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+            $filename = time() . '_' . uniqid() . '.' . $image->extension();
             $image->move(public_path('uploads/school_settings'), $filename);
             $validated['whatsapp_qr'] = 'uploads/school_settings/' . $filename;
         } else {
@@ -61,7 +61,7 @@ class SchoolSettingController extends Controller
 
         if ($request->hasFile('principal_signature')) {
             $image    = $request->file('principal_signature');
-            $filename = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+            $filename = time() . '_' . uniqid() . '.' . $image->extension();
             $image->move(public_path('uploads/school_settings'), $filename);
             $validated['principal_signature'] = 'uploads/school_settings/' . $filename;
         } else {

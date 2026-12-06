@@ -90,7 +90,7 @@
                             @endif
                             <div class="custom-file">
                                 <input type="file" name="cover_image" class="custom-file-input" id="coverImage" accept="image/*">
-                                <label class="custom-file-label" for="coverImage">Choose image (max 2MB)</label>
+                                <label class="custom-file-label" for="coverImage">Choose image (max {{ \App\Rules\MaxImageSize::KB }} KB)</label>
                             </div>
                             <small class="text-muted">Recommended: 1440×500px. Used as the page hero background.</small>
                         </div>
@@ -206,7 +206,7 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label class="font-weight-bold">Photo <small class="text-muted">(max 2MB)</small></label>
+                                    <label class="font-weight-bold">Photo <small class="text-muted">(max {{ \App\Rules\MaxImageSize::KB }} KB)</small></label>
                                     <div class="custom-file">
                                         <input type="file" name="image" class="custom-file-input" id="sectionImage" accept="image/*">
                                         <label class="custom-file-label" for="sectionImage">Choose photo</label>

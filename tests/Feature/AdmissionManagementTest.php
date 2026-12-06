@@ -84,7 +84,7 @@ class AdmissionManagementTest extends TestCase
         $page->assertSee('action="' . route('public.admission.store') . '"', false)
             ->assertSee('value="' . $class->id . '"', false)
             ->assertSee('data-step="5"', false)
-            ->assertSee('300 × 450 pixels, under 200 KB');
+            ->assertSee('300 × 450 pixels, under 400 KB');
     }
 
     public function test_public_form_reopens_a_draft_with_its_answers_and_the_failing_step(): void
@@ -110,6 +110,29 @@ class AdmissionManagementTest extends TestCase
             'father_phone' => '01700000000', 'guardian_type' => 3,
         ])->assertSessionHasErrors('guardian_name');
         $this->get(route('public.admission.form'))->assertSee('data-start-step="3"', false);
+    }
+
+    public function test_a_public_photo_is_named_by_its_content(): void
+    {
+        [, $class] = $this->examSetup();
+        $answers = [
+            'school_class_id' => $class->id, 'full_name_en' => 'Photo Applicant', 'gender' => 1, 'religion' => 1,
+            'father_name' => 'Father', 'mother_name' => 'Mother', 'father_phone' => '01700000000',
+        ];
+
+        $this->post(route('public.admission.store'), $answers + ['image' => \Illuminate\Http\UploadedFile::fake()->image('photo.jpg', 300, 450)->size(\App\Rules\MaxImageSize::KB + 1)])
+            ->assertSessionHasErrors('image');
+
+        // A valid image named .html would be served as a web page from the public folder, script and all.
+        $response = $this->post(route('public.admission.store'), $answers + ['image' => $this->disguisedImage('photo.html')]);
+        $token = basename(parse_url($response->headers->get('Location'), PHP_URL_PATH));
+        $saved = \App\Models\AdmissionApplicationDraft::where('token_hash', hash('sha256', $token))->firstOrFail()->image_path;
+
+        try {
+            $this->assertStringEndsWith('.jpg', $saved);
+        } finally {
+            @unlink(public_path($saved));
+        }
     }
 
     public function test_editing_a_draft_without_a_new_photo_keeps_the_saved_photo(): void

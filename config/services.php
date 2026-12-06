@@ -39,4 +39,13 @@ return [
         'service_account_json' => env('FIREBASE_SERVICE_ACCOUNT_JSON'),
     ],
 
+    // Reads the details on birth certificates uploaded on the student form.
+    // Without a key staff type them.
+    // Use a key from a project with billing: Google may review and reuse what is sent on the free tier.
+    // Flash rather than Flash-Lite: Flash-Lite misreads handwritten Bangla digits.
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash'),
+    ],
+
 ];

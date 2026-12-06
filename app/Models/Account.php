@@ -27,10 +27,28 @@ class Account extends Model
      * Derive balance from journal entry lines using the account's normal balance side.
      * Assets and expenses increase with debit, while liabilities, equity and income increase with credit.
      */
+    /** Load the journal debit/credit totals in the same query, for the balance accessor. */
+    public function scopeWithJournalTotals($query)
+    {
+        return $query
+            ->withSum('journalLines as journal_debit_total', 'debit')
+            ->withSum('journalLines as journal_credit_total', 'credit');
+    }
+
     public function getBalanceAttribute(): float
     {
-        $debit   = (float) $this->journalLines()->sum('debit');
-        $credit  = (float) $this->journalLines()->sum('credit');
+        // Prefer sums the query already loaded (withJournalTotals) or loaded lines,
+        // so a list of accounts doesn't run two queries per account.
+        if (array_key_exists('journal_debit_total', $this->attributes)) {
+            $debit  = (float) $this->attributes['journal_debit_total'];
+            $credit = (float) $this->attributes['journal_credit_total'];
+        } elseif ($this->relationLoaded('journalLines')) {
+            $debit  = (float) $this->journalLines->sum('debit');
+            $credit = (float) $this->journalLines->sum('credit');
+        } else {
+            $debit  = (float) $this->journalLines()->sum('debit');
+            $credit = (float) $this->journalLines()->sum('credit');
+        }
         $opening = (float) ($this->opening_balance ?? 0);
 
         return match ($this->type) {
@@ -41,11 +59,16 @@ class Account extends Model
 
     public function getReferenceLabelAttribute(): string
     {
-        if (!$this->reference_type || !$this->reference_id) {
+        // Only bank, mobile banking and hand-cash references have their own label;
+        // anything else (income/expense categories, …) shows the account name, so skip the lookup.
+        if (!$this->reference_type || !$this->reference_id
+            || !in_array($this->reference_type, [BankAccount::class, MobileBankingAccount::class, HandCash::class], true)) {
             return $this->name;
         }
 
-        $ref = $this->reference_type::find($this->reference_id);
+        $ref = $this->relationLoaded('reference')
+            ? $this->reference
+            : $this->reference_type::find($this->reference_id);
 
         if (!$ref) return $this->name;
 

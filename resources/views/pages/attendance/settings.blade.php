@@ -169,6 +169,9 @@
 @endsection
 
 @section('scripts')
+{{-- Only this page uses daterangepicker; moment comes from the layout. --}}
+<link rel="stylesheet" href="{{ asset('assets/plugins/daterangepicker/daterangepicker.css') }}">
+<script src="{{ asset('assets/plugins/daterangepicker/daterangepicker.js') }}"></script>
 <script>
 $(function () {
 
