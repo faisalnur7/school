@@ -36,7 +36,7 @@ class BanbeisReportPagesTest extends TestCase
 
     public function test_index_lists_the_eleven_reports(): void
     {
-        $response = $this->actingAs($this->admin)->get(route('banbeis.reports.index'))->assertOk();
+        $response = $this->actingAs($this->admin)->get(route('annual-survey.reports.index'))->assertOk();
         foreach (ReportRegistry::all() as $report) {
             $response->assertSee($report->titleEn());
         }
@@ -45,18 +45,18 @@ class BanbeisReportPagesTest extends TestCase
     public function test_report_shows_the_survey_dates_and_links_numbers_to_students(): void
     {
         $this->actingAs($this->admin)
-            ->get(route('banbeis.reports.show', ['number' => 4, 'academic_session_id' => $this->session->id]))
+            ->get(route('annual-survey.reports.show', ['number' => 4, 'academic_session_id' => $this->session->id]))
             ->assertOk()
             ->assertSee('Students by religion')
             ->assertSee('15 Sep 2026')
             ->assertSee('01 Jan 2026')
             ->assertSee('Not recorded')
-            ->assertSee(e(route('banbeis.reports.cell', ['number' => 4, 'academic_session_id' => $this->session->id, 'row' => 'class:' . $this->six->id, 'group' => 'missing', 'gender' => 'girl'])), false);
+            ->assertSee(e(route('annual-survey.reports.cell', ['number' => 4, 'academic_session_id' => $this->session->id, 'row' => 'class:' . $this->six->id, 'group' => 'missing', 'gender' => 'girl'])), false);
     }
 
     public function test_cell_lists_exactly_the_students_counted_in_it(): void
     {
-        $url = fn (string $group, string $gender) => route('banbeis.reports.cell', ['number' => 4, 'academic_session_id' => $this->session->id, 'row' => 'class:' . $this->six->id, 'group' => $group, 'gender' => $gender]);
+        $url = fn (string $group, string $gender) => route('annual-survey.reports.cell', ['number' => 4, 'academic_session_id' => $this->session->id, 'row' => 'class:' . $this->six->id, 'group' => $group, 'gender' => $gender]);
 
         $this->actingAs($this->admin)->get($url('missing', 'girl'))
             ->assertOk()
@@ -76,9 +76,9 @@ class BanbeisReportPagesTest extends TestCase
     public function test_row_column_and_grand_totals_link_to_their_students(): void
     {
         $six = 'class:' . $this->six->id;
-        $url = fn (string $row, string $group, string $gender = 'total') => route('banbeis.reports.cell', ['number' => 4, 'academic_session_id' => $this->session->id, 'row' => $row, 'group' => $group, 'gender' => $gender]);
+        $url = fn (string $row, string $group, string $gender = 'total') => route('annual-survey.reports.cell', ['number' => 4, 'academic_session_id' => $this->session->id, 'row' => $row, 'group' => $group, 'gender' => $gender]);
 
-        $this->actingAs($this->admin)->get(route('banbeis.reports.show', ['number' => 4, 'academic_session_id' => $this->session->id]))
+        $this->actingAs($this->admin)->get(route('annual-survey.reports.show', ['number' => 4, 'academic_session_id' => $this->session->id]))
             ->assertSee(e($url($six, '*', 'girl')), false)
             ->assertSee(e($url('*', 'missing')), false)
             ->assertSee(e($url('*', '*')), false);
@@ -105,7 +105,7 @@ class BanbeisReportPagesTest extends TestCase
         $this->assertSame('Registered', $data['headline_label_en']);
 
         $this->actingAs($this->admin)
-            ->get(route('banbeis.reports.show', ['number' => 11, 'academic_session_id' => $this->session->id]))
+            ->get(route('annual-survey.reports.show', ['number' => 11, 'academic_session_id' => $this->session->id]))
             ->assertSee('Registered · Total <strong>1</strong>', false)
             ->assertDontSee('<strong>3</strong>', false);
     }
@@ -113,12 +113,12 @@ class BanbeisReportPagesTest extends TestCase
     public function test_report_3_says_it_adds_up_only_for_the_classes_shown(): void
     {
         $this->actingAs($this->admin)
-            ->get(route('banbeis.reports.show', ['number' => 3, 'academic_session_id' => $this->session->id]))
+            ->get(route('annual-survey.reports.show', ['number' => 3, 'academic_session_id' => $this->session->id]))
             ->assertSee('Adds up to Report 1 for the classes shown.')
             ->assertDontSee('Adds up to Report 1. Students');
 
         $this->actingAs($this->admin)
-            ->get(route('banbeis.reports.show', ['number' => 4, 'academic_session_id' => $this->session->id]))
+            ->get(route('annual-survey.reports.show', ['number' => 4, 'academic_session_id' => $this->session->id]))
             ->assertSee('Adds up to Report 1. Students');
     }
 
@@ -127,9 +127,9 @@ class BanbeisReportPagesTest extends TestCase
         $other = $this->makeSession('2027', withSurvey: false);
 
         $this->actingAs($this->admin)
-            ->get(route('banbeis.reports.show', ['number' => 1, 'academic_session_id' => $other->id]))
+            ->get(route('annual-survey.reports.show', ['number' => 1, 'academic_session_id' => $other->id]))
             ->assertOk()
-            ->assertSee('Set up the BANBEIS survey for this session')
+            ->assertSee('Set up the annual survey for this session')
             ->assertDontSee('Grand total');
     }
 
@@ -138,7 +138,7 @@ class BanbeisReportPagesTest extends TestCase
         \App\Models\SchoolSetting::create(['id' => 1, 'name' => 'Model School', 'name_bn' => 'মডেল স্কুল', 'eiin' => '123456', 'address' => 'Dhaka']);
 
         $response = $this->actingAs($this->admin)
-            ->get(route('banbeis.reports.print', ['academic_session_id' => $this->session->id]))
+            ->get(route('annual-survey.reports.print', ['academic_session_id' => $this->session->id]))
             ->assertOk()
             ->assertSee('Model School')
             ->assertSee('123456')
@@ -151,7 +151,7 @@ class BanbeisReportPagesTest extends TestCase
     public function test_bangla_ui_shows_bangla_titles_and_digits(): void
     {
         $this->actingAs($this->admin)->withSession(['locale' => 'bn'])
-            ->get(route('banbeis.reports.show', ['number' => 1, 'academic_session_id' => $this->session->id]))
+            ->get(route('annual-survey.reports.show', ['number' => 1, 'academic_session_id' => $this->session->id]))
             ->assertOk()
             ->assertSee('শ্রেণি ও লিঙ্গভিত্তিক শিক্ষার্থী')
             ->assertSee('১৫ সেপ্টেম্বর ২০২৬')
@@ -165,9 +165,9 @@ class BanbeisReportPagesTest extends TestCase
         $role->permissions()->attach(Permission::create(['name' => 'view_students', 'display_name' => 'View Students']));
         $clerk = User::factory()->create(['role_id' => $role->id]);
 
-        $this->actingAs($clerk)->get(route('banbeis.reports.index'))->assertForbidden();
-        $this->actingAs($clerk)->get(route('banbeis.reports.show', ['number' => 1]))->assertForbidden();
-        $this->actingAs($clerk)->get(route('banbeis.reports.cell', ['number' => 1, 'row' => 'x', 'group' => 'students', 'gender' => 'boy']))->assertForbidden();
-        $this->actingAs($clerk)->get(route('banbeis.reports.print'))->assertForbidden();
+        $this->actingAs($clerk)->get(route('annual-survey.reports.index'))->assertForbidden();
+        $this->actingAs($clerk)->get(route('annual-survey.reports.show', ['number' => 1]))->assertForbidden();
+        $this->actingAs($clerk)->get(route('annual-survey.reports.cell', ['number' => 1, 'row' => 'x', 'group' => 'students', 'gender' => 'boy']))->assertForbidden();
+        $this->actingAs($clerk)->get(route('annual-survey.reports.print'))->assertForbidden();
     }
 }

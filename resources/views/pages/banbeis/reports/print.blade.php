@@ -9,7 +9,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ __('BANBEIS Reports') }} · {{ $session->name_en }}</title>
+    <title>{{ __('Annual Survey Reports') }} · {{ $session->name_en }}</title>
     <style>
         /* A print document, not an admin page: kept self-contained so it prints the same everywhere. */
         body { font-family: 'Noto Sans Bengali', 'SolaimanLipi', 'Nikosh', system-ui, sans-serif; color: #111; margin: 24px; font-size: 12px; }
@@ -47,11 +47,11 @@
 <body>
     <div class="toolbar">
         <button type="button" onclick="window.print()">{{ __('Print') }}</button>
-        <a href="{{ route('banbeis.reports.index', ['academic_session_id' => $session->id]) }}">{{ __('Back to BANBEIS Reports') }}</a>
+        <a href="{{ route('annual-survey.reports.index', ['academic_session_id' => $session->id]) }}">{{ __('Back to Annual Survey Reports') }}</a>
     </div>
 
     @if(! $survey)
-        <div class="notice">{{ __('Set up the BANBEIS survey for this session') }}</div>
+        <div class="notice">{{ __('Set up the annual survey for this session') }}</div>
     @endif
 
     @foreach($reports as $data)

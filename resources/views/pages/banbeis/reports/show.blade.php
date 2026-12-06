@@ -11,7 +11,7 @@
         <div>
             <div class="ds-crumb">
                 <a href="{{ route('students.hub') }}">{{ __('Students') }}</a> /
-                <a href="{{ route('banbeis.reports.index', ['academic_session_id' => $session?->id]) }}">{{ __('BANBEIS Reports') }}</a> /
+                <a href="{{ route('annual-survey.reports.index', ['academic_session_id' => $session?->id]) }}">{{ __('Annual Survey Reports') }}</a> /
                 {{ __('Report :number', ['number' => Num::digits((string) $report->number())]) }}
             </div>
             <h1 class="ds-page-header__title">{{ Num::digits((string) $report->number()) }}. {{ $title }}</h1>
@@ -24,16 +24,16 @@
                 <span class="ds-stat-chip ds-stat-chip--success">{{ $prefix }}{{ __('Total') }} <strong>{{ Num::format($data['headline']['total']) }}</strong></span>
             @endif
             @if($report->number() > 1)
-                <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ route('banbeis.reports.show', ['number' => $report->number() - 1] + request()->only('academic_session_id', 'show_empty')) }}" aria-label="{{ __('Previous report') }}"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+                <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ route('annual-survey.reports.show', ['number' => $report->number() - 1] + request()->only('academic_session_id', 'show_empty')) }}" aria-label="{{ __('Previous report') }}"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
             @endif
             @if($report->number() < max($numbers))
-                <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ route('banbeis.reports.show', ['number' => $report->number() + 1] + request()->only('academic_session_id', 'show_empty')) }}" aria-label="{{ __('Next report') }}"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+                <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ route('annual-survey.reports.show', ['number' => $report->number() + 1] + request()->only('academic_session_id', 'show_empty')) }}" aria-label="{{ __('Next report') }}"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
             @endif
         </div>
     </header>
 
     <div class="ds-card">
-        @include('pages.banbeis.reports._survey-bar', ['action' => route('banbeis.reports.show', $report->number())])
+        @include('pages.banbeis.reports._survey-bar', ['action' => route('annual-survey.reports.show', $report->number())])
 
         @if($data)
             <div class="ds-toolbar" style="font-size: var(--fs-sm);">
@@ -59,7 +59,7 @@
             @else
                 @include('pages.banbeis.reports._grid', [
                     'data' => $data + ['row_header' => $report->number() === 6 ? __('Age') : ($report->number() === 11 ? __('Exam · Group') : __('Class'))],
-                    'cellUrl' => fn ($row, $group, $gender) => route('banbeis.reports.cell', ['number' => $report->number(), 'academic_session_id' => $session->id, 'row' => $row, 'group' => $group, 'gender' => $gender]),
+                    'cellUrl' => fn ($row, $group, $gender) => route('annual-survey.reports.cell', ['number' => $report->number(), 'academic_session_id' => $session->id, 'row' => $row, 'group' => $group, 'gender' => $gender]),
                 ])
             @endif
 
@@ -70,7 +70,7 @@
                     </div>
                     @include('pages.banbeis.reports._grid', [
                         'data' => $table + ['row_header' => __('Reason')],
-                        'cellUrl' => fn ($row, $group, $gender) => route('banbeis.reports.cell', ['number' => $report->number(), 'academic_session_id' => $session->id, 'table' => $index + 1, 'row' => $row, 'group' => $group, 'gender' => $gender]),
+                        'cellUrl' => fn ($row, $group, $gender) => route('annual-survey.reports.cell', ['number' => $report->number(), 'academic_session_id' => $session->id, 'table' => $index + 1, 'row' => $row, 'group' => $group, 'gender' => $gender]),
                     ])
                 @endif
             @endforeach

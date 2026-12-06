@@ -146,6 +146,7 @@ class AppServiceProvider extends ServiceProvider
             'student-payment-report.' => ['route' => 'fees.hub', 'label' => __('Fees')],
             'student-ledger-report.' => ['route' => 'fees.hub', 'label' => __('Fees')],
             'students.' => ['route' => 'students.hub', 'label' => __('Students')],
+            'annual-survey.' => ['route' => 'students.hub', 'label' => __('Students')],
             'teacher-section-assignments.' => ['route' => 'academics.hub', 'label' => __('Academics')],
             'teachers.' => ['route' => 'academics.hub', 'label' => __('Academics')],
             'lms.' => ['route' => 'academics.hub', 'label' => __('Academics')],

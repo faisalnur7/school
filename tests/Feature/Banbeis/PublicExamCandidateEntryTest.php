@@ -38,7 +38,7 @@ class PublicExamCandidateEntryTest extends TestCase
 
     private function save(array $rows)
     {
-        return $this->actingAs($this->admin)->post(route('banbeis.public-exams.save'), [
+        return $this->actingAs($this->admin)->post(route('annual-survey.public-exams.save'), [
             'academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id, 'rows' => $rows,
         ]);
     }
@@ -46,7 +46,7 @@ class PublicExamCandidateEntryTest extends TestCase
     public function test_page_lists_the_class_active_students(): void
     {
         $this->actingAs($this->admin)
-            ->get(route('banbeis.public-exams.index', ['academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id]))
+            ->get(route('annual-survey.public-exams.index', ['academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id]))
             ->assertOk()
             ->assertSee('Public Exam Candidates')
             ->assertSee('Anika')
@@ -103,7 +103,7 @@ class PublicExamCandidateEntryTest extends TestCase
         $this->logStatus($this->b->fresh(), 'checkout', 'transferred', '2026-11-01');
 
         $this->actingAs($this->admin)
-            ->get(route('banbeis.public-exams.index', ['academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id]))
+            ->get(route('annual-survey.public-exams.index', ['academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id]))
             ->assertOk()
             ->assertSee('Babul')
             ->assertSee('Left the school')
@@ -116,7 +116,7 @@ class PublicExamCandidateEntryTest extends TestCase
 
     public function test_rows_can_arrive_as_one_json_field(): void
     {
-        $this->actingAs($this->admin)->post(route('banbeis.public-exams.save'), [
+        $this->actingAs($this->admin)->post(route('annual-survey.public-exams.save'), [
             'academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id,
             'expected_rows' => 2,
             'rows_json' => json_encode([
@@ -132,7 +132,7 @@ class PublicExamCandidateEntryTest extends TestCase
     public function test_a_save_missing_rows_is_refused_instead_of_partly_saved(): void
     {
         // What PHP's max_input_vars does to a big class: the last rows never arrive.
-        $this->actingAs($this->admin)->post(route('banbeis.public-exams.save'), [
+        $this->actingAs($this->admin)->post(route('annual-survey.public-exams.save'), [
             'academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id,
             'expected_rows' => 2,
             'rows' => [$this->a->student_id => ['is_registered' => '1']],
@@ -156,7 +156,7 @@ class PublicExamCandidateEntryTest extends TestCase
         $this->logStatus($lateLeaver, 'checkout', 'transferred', '2026-10-01'); // after 15 Sep
 
         $this->actingAs($this->admin)
-            ->get(route('banbeis.public-exams.index', ['academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id]))
+            ->get(route('annual-survey.public-exams.index', ['academic_session_id' => $this->session->id, 'exam' => 'SSC', 'school_class_id' => $this->ten->id]))
             ->assertSee('Graduated Gita')
             ->assertSee('Late Leaver')
             ->assertDontSee('Left Already'); // left in February, before the reference date
@@ -169,10 +169,10 @@ class PublicExamCandidateEntryTest extends TestCase
     public function test_staff_without_the_permission_get_403(): void
     {
         $role = Role::create(['name' => 'Viewer']);
-        $role->permissions()->attach(Permission::firstOrCreate(['name' => 'view_banbeis_reports'], ['display_name' => 'View BANBEIS Reports']));
+        $role->permissions()->attach(Permission::firstOrCreate(['name' => 'view_annual_survey_reports'], ['display_name' => 'View Annual Survey Reports']));
         $viewer = User::factory()->create(['role_id' => $role->id]);
 
-        $this->actingAs($viewer)->get(route('banbeis.public-exams.index'))->assertForbidden();
-        $this->actingAs($viewer)->post(route('banbeis.public-exams.save'), [])->assertForbidden();
+        $this->actingAs($viewer)->get(route('annual-survey.public-exams.index'))->assertForbidden();
+        $this->actingAs($viewer)->post(route('annual-survey.public-exams.save'), [])->assertForbidden();
     }
 }

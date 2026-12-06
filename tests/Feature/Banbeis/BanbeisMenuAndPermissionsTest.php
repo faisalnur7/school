@@ -13,7 +13,7 @@ class BanbeisMenuAndPermissionsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PERMISSIONS = ['view_banbeis_reports', 'manage_banbeis_settings', 'manage_public_exam_results'];
+    private const PERMISSIONS = ['view_annual_survey_reports', 'manage_annual_survey_settings', 'manage_public_exam_results'];
 
     public function test_backfill_gives_admin_and_super_admin_the_three_permissions(): void
     {
@@ -40,7 +40,7 @@ class BanbeisMenuAndPermissionsTest extends TestCase
     public function test_students_hub_shows_banbeis_to_permitted_staff_only(): void
     {
         $admin = User::factory()->create(['is_super_admin' => true]);
-        $this->actingAs($admin)->get(route('students.hub'))->assertOk()->assertSee('BANBEIS')->assertSee(route('banbeis.reports.index'), false);
+        $this->actingAs($admin)->get(route('students.hub'))->assertOk()->assertSee('Annual Survey')->assertSee(route('annual-survey.reports.index'), false);
 
         $role = Role::create(['name' => 'Clerk']);
         $role->permissions()->attach([
@@ -48,16 +48,16 @@ class BanbeisMenuAndPermissionsTest extends TestCase
             Permission::create(['name' => 'view_card_student_list', 'display_name' => 'View Student List Card'])->id,
         ]);
         $clerk = User::factory()->create(['role_id' => $role->id]);
-        $this->actingAs($clerk)->get(route('students.hub'))->assertOk()->assertDontSee(route('banbeis.reports.index'), false);
+        $this->actingAs($clerk)->get(route('students.hub'))->assertOk()->assertDontSee(route('annual-survey.reports.index'), false);
     }
 
     public function test_hub_switcher_lists_banbeis_pages_on_a_banbeis_page(): void
     {
         $admin = User::factory()->create(['is_super_admin' => true]);
 
-        $this->actingAs($admin)->get(route('banbeis.public-exams.index'))
+        $this->actingAs($admin)->get(route('annual-survey.public-exams.index'))
             ->assertOk()
-            ->assertSee(route('banbeis.surveys.index'), false)
-            ->assertSee(route('banbeis.reports.index'), false);
+            ->assertSee(route('annual-survey.surveys.index'), false)
+            ->assertSee(route('annual-survey.reports.index'), false);
     }
 }

@@ -9,8 +9,8 @@ return new class extends Migration
 {
     /** permission => [category, display name, roles that get it] */
     private const PERMISSIONS = [
-        'view_banbeis_reports' => ['Students', 'View BANBEIS Reports', ['Super Admin', 'Admin']],
-        'manage_banbeis_settings' => ['Students', 'Manage BANBEIS Survey Settings', ['Super Admin', 'Admin']],
+        'view_annual_survey_reports' => ['Students', 'View Annual Survey Reports', ['Super Admin', 'Admin']],
+        'manage_annual_survey_settings' => ['Students', 'Manage Annual Survey Settings', ['Super Admin', 'Admin']],
         'manage_public_exam_results' => ['Students', 'Manage Public Exam Candidates', ['Super Admin', 'Admin']],
     ];
 

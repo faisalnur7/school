@@ -12,8 +12,8 @@
     <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
         <div>
             <div class="ds-crumb">
-                <a href="{{ route('banbeis.reports.index', ['academic_session_id' => $session->id]) }}">{{ __('BANBEIS Reports') }}</a> /
-                <a href="{{ route('banbeis.reports.show', ['number' => $report->number(), 'academic_session_id' => $session->id]) }}">{{ Num::digits((string) $report->number()) }}. {{ $bn ? $report->titleBn() : $report->titleEn() }}</a>
+                <a href="{{ route('annual-survey.reports.index', ['academic_session_id' => $session->id]) }}">{{ __('Annual Survey Reports') }}</a> /
+                <a href="{{ route('annual-survey.reports.show', ['number' => $report->number(), 'academic_session_id' => $session->id]) }}">{{ Num::digits((string) $report->number()) }}. {{ $bn ? $report->titleBn() : $report->titleEn() }}</a>
             </div>
             <h1 class="ds-page-header__title">{{ $label($rowItem) }} · {{ $label($groupItem) }} · {{ $genderLabel }}</h1>
         </div>

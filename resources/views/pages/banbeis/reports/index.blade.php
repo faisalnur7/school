@@ -4,12 +4,12 @@
 <div class="container-fluid py-3">
     <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
         <div>
-            <div class="ds-crumb"><a href="{{ route('students.hub') }}">{{ __('Students') }}</a> / {{ __('BANBEIS') }}</div>
-            <h1 class="ds-page-header__title">{{ __('BANBEIS Reports') }}</h1>
+            <div class="ds-crumb"><a href="{{ route('students.hub') }}">{{ __('Students') }}</a> / {{ __('Annual Survey') }}</div>
+            <h1 class="ds-page-header__title">{{ __('Annual Survey Reports') }}</h1>
         </div>
         <div class="ds-stat-chips">
             @if($session && $survey)
-                <a href="{{ route('banbeis.reports.print', ['academic_session_id' => $session->id]) }}" target="_blank" rel="noopener" class="ds-btn ds-btn--secondary">
+                <a href="{{ route('annual-survey.reports.print', ['academic_session_id' => $session->id]) }}" target="_blank" rel="noopener" class="ds-btn ds-btn--secondary">
                     <i class="fas fa-print" aria-hidden="true"></i>{{ __('Print all') }}
                 </a>
             @endif
@@ -17,7 +17,7 @@
     </header>
 
     <div class="ds-card">
-        @include('pages.banbeis.reports._survey-bar', ['action' => route('banbeis.reports.index')])
+        @include('pages.banbeis.reports._survey-bar', ['action' => route('annual-survey.reports.index')])
 
         @if($session && $survey)
             <div class="ds-table-wrap">
@@ -31,7 +31,7 @@
                     </thead>
                     <tbody>
                         @foreach($reports as $number => $report)
-                            @php $url = route('banbeis.reports.show', ['number' => $number, 'academic_session_id' => $session->id]); @endphp
+                            @php $url = route('annual-survey.reports.show', ['number' => $number, 'academic_session_id' => $session->id]); @endphp
                             <tr>
                                 <td><span class="ds-code">{{ \App\Support\Banbeis\Num::digits((string) $number) }}</span></td>
                                 <td>

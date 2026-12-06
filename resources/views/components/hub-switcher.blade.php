@@ -2,7 +2,7 @@
     $hubModules = [
         ['label' => __('Academics'), 'icon' => 'fa-school', 'route' => 'academics.hub', 'permission' => 'view_academics', 'match' => ['academics.hub', 'classes.*', 'sections.*', 'groups.*', 'sessions.*', 'subjects.*', 'classrooms.*', 'routines.*', 'class-schedules.*']],
         ['label' => __('Admissions'), 'icon' => 'fa-user-plus', 'route' => 'admissions.hub', 'permission' => 'view_admission_management', 'match' => ['admissions.*']],
-        ['label' => __('Students'), 'icon' => 'fa-user-graduate', 'route' => 'students.hub', 'permission' => 'view_students', 'match' => ['students.*', 'teacher-section-assignments.*', 'banbeis.*']],
+        ['label' => __('Students'), 'icon' => 'fa-user-graduate', 'route' => 'students.hub', 'permission' => 'view_students', 'match' => ['students.*', 'teacher-section-assignments.*', 'annual-survey.*']],
         ['label' => __('Attendance'), 'icon' => 'fa-clipboard-check', 'route' => 'attendance.hub', 'permission' => 'view_attendance', 'match' => ['attendance.*']],
         ['label' => __('Exams & Results'), 'icon' => 'fa-poll', 'route' => 'results.hub', 'permission' => 'view_results', 'match' => ['results.*', 'exams.*', 'student-subjects.*', 'result.*']],
         ['label' => __('Fees'), 'icon' => 'fa-coins', 'route' => 'fees.hub', 'permission' => 'view_fees', 'match' => ['fees.*', 'fee-categories.*', 'fee-sets.*', 'scholarships.*', 'free-studentships.*', 'transports.*', 'payments.*']],
@@ -51,9 +51,9 @@
             ['label' => __('Student Checkout'), 'route' => 'students.checkout', 'permission' => 'view_card_student_checkout', 'match' => ['students.checkout']],
             ['label' => __('Checked Out List'), 'route' => 'students.checked-out', 'permission' => 'view_card_student_checkout', 'match' => ['students.checked-out']],
             ['label' => __('Student Strength'), 'route' => 'students.strength-report', 'permission' => 'view_student_strength_report', 'match' => ['students.strength-report*']],
-            ['label' => __('BANBEIS Reports'), 'route' => 'banbeis.reports.index', 'permission' => 'view_banbeis_reports', 'match' => ['banbeis.reports.*']],
-            ['label' => __('BANBEIS Survey Settings'), 'route' => 'banbeis.surveys.index', 'permission' => 'manage_banbeis_settings', 'match' => ['banbeis.surveys.*']],
-            ['label' => __('Public Exam Candidates'), 'route' => 'banbeis.public-exams.index', 'permission' => 'manage_public_exam_results', 'match' => ['banbeis.public-exams.*']],
+            ['label' => __('Annual Survey Reports'), 'route' => 'annual-survey.reports.index', 'permission' => 'view_annual_survey_reports', 'match' => ['annual-survey.reports.*']],
+            ['label' => __('Annual Survey Settings'), 'route' => 'annual-survey.surveys.index', 'permission' => 'manage_annual_survey_settings', 'match' => ['annual-survey.surveys.*']],
+            ['label' => __('Public Exam Candidates'), 'route' => 'annual-survey.public-exams.index', 'permission' => 'manage_public_exam_results', 'match' => ['annual-survey.public-exams.*']],
             ['label' => __('Birthdays'), 'route' => 'students.birthdays', 'permission' => 'view_card_student_birthdays', 'match' => ['students.birthdays']],
         ],
         'results.hub' => [

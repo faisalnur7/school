@@ -12,7 +12,7 @@
 <div class="container-fluid py-3">
     <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
         <div>
-            <div class="ds-crumb"><a href="{{ route('students.hub') }}">{{ __('Students') }}</a> / {{ __('BANBEIS') }}</div>
+            <div class="ds-crumb"><a href="{{ route('students.hub') }}">{{ __('Students') }}</a> / {{ __('Annual Survey') }}</div>
             <h1 class="ds-page-header__title">{{ __('Public Exam Candidates') }}</h1>
         </div>
         @if($class)
@@ -26,7 +26,7 @@
     </header>
 
     <div class="ds-card">
-        <form method="GET" action="{{ route('banbeis.public-exams.index') }}" class="ds-toolbar">
+        <form method="GET" action="{{ route('annual-survey.public-exams.index') }}" class="ds-toolbar">
             <select name="academic_session_id" class="ds-input" aria-label="{{ __('Session') }}">
                 @foreach($sessions as $s)
                     <option value="{{ $s->id }}" @selected($session && $session->id === $s->id)>{{ __('Session') }} {{ $s->name_en }}</option>
@@ -54,7 +54,7 @@
         @if(! $class)
             <div class="ds-table__empty">{{ __('Choose the session, exam and class to load its students.') }}</div>
         @else
-            <form method="POST" action="{{ route('banbeis.public-exams.save') }}" id="public-exam-form">
+            <form method="POST" action="{{ route('annual-survey.public-exams.save') }}" id="public-exam-form">
                 @csrf
                 <input type="hidden" name="academic_session_id" value="{{ $session->id }}">
                 <input type="hidden" name="exam" value="{{ $exam }}">

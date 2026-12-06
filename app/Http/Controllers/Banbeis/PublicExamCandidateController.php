@@ -110,7 +110,7 @@ class PublicExamCandidateController extends Controller
             }
         });
 
-        return redirect()->route('banbeis.public-exams.index', [
+        return redirect()->route('annual-survey.public-exams.index', [
             'academic_session_id' => $data['academic_session_id'], 'exam' => $data['exam'], 'school_class_id' => $data['school_class_id'],
         ])->with('success', __('Public exam candidates saved.'));
     }

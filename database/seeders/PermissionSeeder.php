@@ -109,8 +109,8 @@ class PermissionSeeder extends Seeder
                 ['name' => 'view_card_academic_history', 'display_name' => 'View Academic History Card'],
                 ['name' => 'view_card_student_certificates', 'display_name' => 'View Student Certificates Card'],
                 ['name' => 'view_student_strength_report', 'display_name' => 'View Student Strength Report'],
-                ['name' => 'view_banbeis_reports', 'display_name' => 'View BANBEIS Reports'],
-                ['name' => 'manage_banbeis_settings', 'display_name' => 'Manage BANBEIS Survey Settings'],
+                ['name' => 'view_annual_survey_reports', 'display_name' => 'View Annual Survey Reports'],
+                ['name' => 'manage_annual_survey_settings', 'display_name' => 'Manage Annual Survey Settings'],
                 ['name' => 'manage_public_exam_results', 'display_name' => 'Manage Public Exam Candidates'],
             ]],
             ['name' => 'Fee Collection', 'sort' => 5, 'permissions' => [

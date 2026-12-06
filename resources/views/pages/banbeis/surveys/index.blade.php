@@ -4,14 +4,14 @@
 <div class="container-fluid py-3">
     <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
         <div>
-            <div class="ds-crumb"><a href="{{ route('students.hub') }}">{{ __('Students') }}</a> / {{ __('BANBEIS') }}</div>
-            <h1 class="ds-page-header__title">{{ __('BANBEIS Survey Settings') }}</h1>
+            <div class="ds-crumb"><a href="{{ route('students.hub') }}">{{ __('Students') }}</a> / {{ __('Annual Survey') }}</div>
+            <h1 class="ds-page-header__title">{{ __('Annual Survey Settings') }}</h1>
         </div>
         <div class="ds-stat-chips">
             <span class="ds-stat-chip">{{ __('Sessions') }} <strong>{{ number_format($sessions->count()) }}</strong></span>
             <span class="ds-stat-chip ds-stat-chip--success">{{ __('Set up') }} <strong>{{ number_format($surveys->count()) }}</strong></span>
-            @if(Route::has('banbeis.reports.index') && auth()->user()?->hasPermission('view_banbeis_reports'))
-                <a href="{{ route('banbeis.reports.index') }}" class="ds-btn ds-btn--secondary"><i class="fas fa-table" aria-hidden="true"></i>{{ __('BANBEIS Reports') }}</a>
+            @if(Route::has('annual-survey.reports.index') && auth()->user()?->hasPermission('view_annual_survey_reports'))
+                <a href="{{ route('annual-survey.reports.index') }}" class="ds-btn ds-btn--secondary"><i class="fas fa-table" aria-hidden="true"></i>{{ __('Annual Survey Reports') }}</a>
             @endif
         </div>
     </header>
@@ -58,7 +58,7 @@
                             <td><input form="{{ $formId }}" type="date" name="age_reference_date" class="ds-input" style="max-width: 170px;" aria-label="{{ __('Age reference date') }}" value="{{ $survey?->age_reference_date->toDateString() ?? $defaults['age_reference_date'] }}" required></td>
                             <td><input form="{{ $formId }}" type="text" name="notes" class="ds-input" maxlength="1000" aria-label="{{ __('Notes') }}" value="{{ $survey?->notes }}"></td>
                             <td class="ds-actions">
-                                <form id="{{ $formId }}" method="POST" action="{{ $survey ? route('banbeis.surveys.update', $survey) : route('banbeis.surveys.store') }}">
+                                <form id="{{ $formId }}" method="POST" action="{{ $survey ? route('annual-survey.surveys.update', $survey) : route('annual-survey.surveys.store') }}">
                                     @csrf
                                     @if($survey)
                                         @method('PUT')

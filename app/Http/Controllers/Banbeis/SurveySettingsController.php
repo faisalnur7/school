@@ -26,7 +26,7 @@ class SurveySettingsController extends Controller
             'age_reference_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ], [
-            'academic_session_id.unique' => __('This session already has BANBEIS survey settings.'),
+            'academic_session_id.unique' => __('This session already has annual survey settings.'),
         ]);
 
         $session = AcademicSession::findOrFail($data['academic_session_id']);
@@ -35,8 +35,8 @@ class SurveySettingsController extends Controller
             array_filter($data, fn ($value) => $value !== null),
         ));
 
-        return redirect($this->sameSiteUrl((string) $request->input('return_to'), $request) ?? route('banbeis.surveys.index'))
-            ->with('success', __('BANBEIS survey settings saved.'));
+        return redirect($this->sameSiteUrl((string) $request->input('return_to'), $request) ?? route('annual-survey.surveys.index'))
+            ->with('success', __('Annual survey settings saved.'));
     }
 
     /** The URL to go back to, only when it points at this site (never another host). */
@@ -59,6 +59,6 @@ class SurveySettingsController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]));
 
-        return redirect()->route('banbeis.surveys.index')->with('success', __('BANBEIS survey settings saved.'));
+        return redirect()->route('annual-survey.surveys.index')->with('success', __('Annual survey settings saved.'));
     }
 }

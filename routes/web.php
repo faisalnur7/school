@@ -579,20 +579,20 @@ Route::group(['middleware' => ['auth']], function () {
         ->name('students.scan-document');
 
     // ------------------- BANBEIS -------------------
-    Route::middleware('permission:manage_banbeis_settings')->prefix('banbeis/surveys')->name('banbeis.surveys.')->group(function () {
+    Route::middleware('permission:manage_annual_survey_settings')->prefix('annual-survey/settings')->name('annual-survey.surveys.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Banbeis\SurveySettingsController::class, 'index'])->name('index');
         Route::post('/', [\App\Http\Controllers\Banbeis\SurveySettingsController::class, 'store'])->name('store');
         Route::put('/{survey}', [\App\Http\Controllers\Banbeis\SurveySettingsController::class, 'update'])->name('update');
     });
 
-    Route::middleware('permission:view_banbeis_reports')->prefix('banbeis/reports')->name('banbeis.reports.')->group(function () {
+    Route::middleware('permission:view_annual_survey_reports')->prefix('annual-survey/reports')->name('annual-survey.reports.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'index'])->name('index');
         Route::get('/print', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'print'])->name('print');
         Route::get('/{number}', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'show'])->whereNumber('number')->name('show');
         Route::get('/{number}/cell', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'cell'])->whereNumber('number')->name('cell');
     });
 
-    Route::middleware('permission:manage_public_exam_results')->prefix('banbeis/public-exams')->name('banbeis.public-exams.')->group(function () {
+    Route::middleware('permission:manage_public_exam_results')->prefix('annual-survey/public-exams')->name('annual-survey.public-exams.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Banbeis\PublicExamCandidateController::class, 'index'])->name('index');
         Route::post('/', [\App\Http\Controllers\Banbeis\PublicExamCandidateController::class, 'save'])->name('save');
     });
