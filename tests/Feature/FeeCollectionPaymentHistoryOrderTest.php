@@ -130,11 +130,11 @@ class FeeCollectionPaymentHistoryOrderTest extends TestCase
 
         // Discount is stored in BDT, so no "%" next to the amount even for a percentage discount.
         $this->assertStringContainsString('RCPT-DISC', $discounted);
-        $this->assertMatchesRegularExpression('#payment-history-deduction-label">Discount</span>\s*<span class="payment-history-deduction-amount is-discount">-100\.00</span>#', $discounted);
+        $this->assertMatchesRegularExpression('#payment-history-deduction-label">Discount</span>\s*<span class="payment-history-deduction-amount is-discount">−100\.00</span>#u', $discounted);
         $this->assertStringNotContainsString('Scholarship</span>', $discounted);
         $this->assertStringNotContainsString('%', strip_tags($discounted));
 
         $this->assertStringContainsString('RCPT-PLAIN', $plain);
-        $this->assertStringContainsString('payment-history-deductions is-empty', $plain);
+        $this->assertStringNotContainsString('payment-history-deduction-label', $plain);
     }
 }
