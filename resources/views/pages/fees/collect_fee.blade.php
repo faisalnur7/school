@@ -4274,6 +4274,54 @@
             background: var(--c-surface);
         }
 
+        /* Collect tab sidebar: theme tokens, so light and dark follow the rest of the page */
+        html body .fee-collect-page .fcp-cats-card {
+            border: 1px solid var(--c-border) !important;
+            background: var(--c-surface) !important;
+            box-shadow: none !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-col .cat-item,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item {
+            cursor: pointer;
+            border: 1px solid transparent !important;
+            border-radius: 8px !important;
+            background: transparent !important;
+            color: var(--c-text-muted) !important;
+            font-size: 13px;
+            font-weight: 500;
+            transition: background .12s, color .12s, border-color .12s;
+        }
+
+        html body .fee-collect-page .fcp-cats-col .cat-item:hover,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item:hover {
+            background: var(--c-bg) !important;
+            color: var(--c-text) !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-col .cat-item.active,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item.active {
+            background: var(--c-primary-soft) !important;
+            border-color: var(--c-primary) !important;
+            color: var(--c-primary) !important;
+            font-weight: 600;
+        }
+
+        html body .fee-collect-page .fcp-cats-col .cat-item .badge,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item .badge {
+            background: var(--c-bg) !important;
+            color: var(--c-text-muted) !important;
+            font-weight: 600 !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-col .cat-item.active .badge,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item.active .badge {
+            background: var(--c-primary) !important;
+            color: var(--c-on-primary) !important;
+        }
+
         .fee-collect-page .fcp-items-toolbar {
             display: flex;
             align-items: center;
@@ -5113,7 +5161,7 @@
 
                     {{-- LEFT: categories (fee sets and inventory) --}}
                     <div class="col-12 col-lg-3 col-xl-2 fcp-cats-col">
-                        <div class="card border-0 shadow-sm rounded-4 mb-3 category-panel-card">
+                        <div class="card border-0 shadow-sm rounded-4 mb-3 category-panel-card fcp-cats-card">
                             <div class="card-header bg-white border-bottom py-3 px-4" style="border-color:#f1f5f9!important">
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="fs-5"><i class="fas fa-folder" aria-hidden="true"></i></span>
@@ -5123,22 +5171,22 @@
                             <div class="card-body p-3">
                                 <div class="d-flex flex-column gap-2" id="categoryList">
                                     <div class="cat-item d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
-                                        style="background:#f8fafc;cursor:pointer" data-cat="__due">
-                                        <span class="cat-name text-secondary fw-medium" style="font-size:13px">{{ __('All due') }}</span>
-                                        <span class="cat-badge badge rounded-pill mono" style="font-size:11px;background:#e2e8f0;color:#64748b">{{ $dueTabCount }}</span>
+                                        data-cat="__due">
+                                        <span class="cat-name text-secondary fw-medium">{{ __('All due') }}</span>
+                                        <span class="cat-badge badge rounded-pill mono">{{ $dueTabCount }}</span>
                                     </div>
                                     @foreach ($feeSets as $feeSetId => $fees)
                                         <div class="cat-item d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
-                                            style="background:#f8fafc;cursor:pointer" data-cat="{{ $feeSetId }}">
-                                            <span class="cat-name text-secondary fw-medium" style="font-size:13px">{{ $fees->first()->feeSet->name }}</span>
-                                            <span class="cat-badge badge rounded-pill mono" style="font-size:11px;background:#e2e8f0;color:#64748b">{{ $fees->count() }}</span>
+                                            data-cat="{{ $feeSetId }}">
+                                            <span class="cat-name text-secondary fw-medium">{{ $fees->first()->feeSet->name }}</span>
+                                            <span class="cat-badge badge rounded-pill mono">{{ $fees->count() }}</span>
                                         </div>
                                     @endforeach
                                 </div>
                             </div>
                         </div>
 
-                        <div class="card border-0 shadow-sm rounded-4 category-panel-card">
+                        <div class="card border-0 shadow-sm rounded-4 category-panel-card fcp-cats-card">
                             <div class="card-header bg-white border-bottom py-3 px-4" style="border-color:#f1f5f9!important">
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="fs-5"><i class="fas fa-box" aria-hidden="true"></i></span>
@@ -5150,9 +5198,9 @@
                                     <div class="d-flex flex-column gap-2" id="invCategoryList">
                                         @foreach ($inventoryCategories as $cat)
                                             <div class="inv-cat-item d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
-                                                style="background:#f8fafc;cursor:pointer" data-inv-cat="{{ $cat->id }}">
-                                                <span class="text-secondary fw-medium" style="font-size:13px">{{ $cat->name }}</span>
-                                                <span class="badge rounded-pill mono" style="font-size:11px;background:#e2e8f0;color:#64748b">{{ $cat->items->count() }}</span>
+                                                data-inv-cat="{{ $cat->id }}">
+                                                <span class="text-secondary fw-medium">{{ $cat->name }}</span>
+                                                <span class="badge rounded-pill mono">{{ $cat->items->count() }}</span>
                                             </div>
                                         @endforeach
                                     </div>
@@ -5360,7 +5408,7 @@
                                     <div class="scroll-area" style="max-height:360px">
                                         <div id="cartEmpty" class="mobile-empty-cart text-center py-5 text-muted">
                                             <div style="font-size:40px;opacity:.18"><i class="fas fa-shopping-cart" aria-hidden="true"></i></div>
-                                            <p class="mt-3 mb-0 fw-medium" style="font-size:13px">
+                                            <p class="mt-3 mb-0 fw-medium">
                                                 {{ __('Tick fees or items on the left to add them.') }}
                                             </p>
                                         </div>
