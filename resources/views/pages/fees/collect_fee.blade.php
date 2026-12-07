@@ -4254,7 +4254,8 @@
         .fee-collect-page .assigned-fees-tabs {
             flex-wrap: nowrap;
             overflow-x: auto;
-            scrollbar-width: thin;
+            overflow-y: hidden;
+            scrollbar-width: none;
         }
 
         .fee-collect-page .assigned-fees-tabs .nav-item {
@@ -4671,6 +4672,8 @@
         .fee-collect-page .assigned-fees-tabs {
             gap: 2px;
             padding: 0;
+            overflow-y: hidden;
+            scrollbar-width: none;
         }
 
         .fee-collect-page .assigned-fees-tabs .nav-link,
