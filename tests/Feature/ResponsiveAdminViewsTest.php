@@ -794,7 +794,7 @@ class ResponsiveAdminViewsTest extends TestCase
         $this->assertStringContainsString('assigned-fees-save', $source);
         $this->assertStringContainsString('grid-template-columns: repeat(2, minmax(0, 1fr));', $source);
         $this->assertStringContainsString('position: sticky;', $source);
-        $this->assertStringContainsString('Paid fees stay locked. Inactive fees are excluded from collection.', $source);
+        $this->assertStringContainsString("Paid fees are locked. An inactive fee isn't charged and doesn't count towards Due. Changes apply when you save.", $source);
     }
 
     public function test_assigned_fees_mobile_actions_use_the_full_available_width(): void
@@ -1008,7 +1008,7 @@ class ResponsiveAdminViewsTest extends TestCase
             $source
         );
         $this->assertMatchesRegularExpression(
-            '/\.assigned-fees-table tbody tr \{[^}]*grid-template-areas:\s*"name name status"\s*"date date date"\s*"amount paid due"\s*"active action action";/s',
+            '/\.assigned-fees-table tbody tr \{[^}]*grid-template-areas:\s*"name name status"\s*"date date date"\s*"amount paid due"\s*"action action action";/s',
             $source
         );
         $this->assertStringContainsString('data-label="{{ __(\'Amount\') }}"', $source);
@@ -1024,7 +1024,7 @@ class ResponsiveAdminViewsTest extends TestCase
         // The label follows the switch: Active or Inactive.
         $this->assertStringContainsString("{{ \$fee->is_active ? __('Active') : __('Inactive') }}</span>", $source);
         $this->assertMatchesRegularExpression(
-            '/td\.af-active \.custom-switch \{[^}]*min-height: 44px;/s',
+            '/td\.af-status \.custom-switch \{[^}]*min-height: 44px;/s',
             $source
         );
         $this->assertMatchesRegularExpression(

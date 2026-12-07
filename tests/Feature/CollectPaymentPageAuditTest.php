@@ -87,7 +87,7 @@ class CollectPaymentPageAuditTest extends TestCase
         $response = $this->page();
 
         // 1,200 gross − 720 free studentship = 480 due; the waiver is shown, not hidden in Due.
-        $response->assertSee('−৳720.00', false);
+        $response->assertSee('−720.00 Free studentship', false);
         $response->assertSee('Free studentship', false);
         $groups = collect($response->viewData('assignedFeeGroups'));
         $this->assertEqualsWithDelta(720, $groups->sum('total_waived'), 0.001);

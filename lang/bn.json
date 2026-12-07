@@ -951,5 +951,12 @@
     "Waivers": "মওকুফ",
     "or": "অথবা",
     "this payment": "এই পেমেন্ট",
-    "✓ Added": "✓ যোগ হয়েছে"
+    "✓ Added": "✓ যোগ হয়েছে",
+    "Assigned fees": "নির্ধারিত ফি",
+    "Assigned fees for :session": ":session-এর নির্ধারিত ফি",
+    "No unsaved changes": "কোনো অসংরক্ষিত পরিবর্তন নেই",
+    "Discard": "বাতিল করুন",
+    ":name active": ":name সক্রিয়",
+    "Amount history": "পরিমাণের ইতিহাস",
+    "Paid fees are locked. An inactive fee isn't charged and doesn't count towards Due. Changes apply when you save.": "পরিশোধিত ফি লক করা থাকে। নিষ্ক্রিয় ফি ধার্য হয় না এবং বকেয়ায় ধরা হয় না। সংরক্ষণ করলে পরিবর্তন কার্যকর হবে।"
 }

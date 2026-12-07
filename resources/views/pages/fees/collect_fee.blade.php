@@ -1006,7 +1006,7 @@
                     "name name status"
                     "date date date"
                     "amount paid due"
-                    "active action action";
+                    "action action action";
                 column-gap: 0.75rem;
                 row-gap: 0.5rem;
                 padding: 0.875rem 1rem;
@@ -1108,10 +1108,6 @@
                 align-self: start;
             }
 
-            .fee-collect-page .assigned-fees-table tbody td.af-active {
-                grid-area: active;
-                align-self: center;
-            }
 
             .fee-collect-page .assigned-fees-table tbody td.af-action {
                 grid-area: action;
@@ -1134,13 +1130,13 @@
             }
 
             /* Switch with a visible label and a 44px tall tap area */
-            .fee-collect-page .assigned-fees-table td.af-active .custom-switch {
+            .fee-collect-page .assigned-fees-table td.af-status .custom-switch {
                 min-height: 44px;
                 display: flex;
                 align-items: center;
             }
 
-            .fee-collect-page .assigned-fees-table td.af-active .custom-control-label {
+            .fee-collect-page .assigned-fees-table td.af-status .custom-control-label {
                 padding: 10px 0;
                 font-size: 0.875rem;
                 font-weight: 600;
@@ -1148,11 +1144,11 @@
                 cursor: pointer;
             }
 
-            .fee-collect-page .assigned-fees-table td.af-active .custom-control-label::before {
+            .fee-collect-page .assigned-fees-table td.af-status .custom-control-label::before {
                 top: calc(10px + 0.25rem);
             }
 
-            .fee-collect-page .assigned-fees-table td.af-active .custom-control-label::after {
+            .fee-collect-page .assigned-fees-table td.af-status .custom-control-label::after {
                 top: calc(10px + 0.25rem + 2px);
             }
 
@@ -1177,7 +1173,7 @@
                 border-top-color: rgba(148, 163, 184, 0.14) !important;
             }
 
-            html[data-theme='dark'] .fee-collect-page .assigned-fees-table td.af-active .custom-control-label {
+            html[data-theme='dark'] .fee-collect-page .assigned-fees-table td.af-status .custom-control-label {
                 color: #e2e8f0;
             }
 
@@ -4271,6 +4267,188 @@
             display: none;
         }
 
+        /* Fees tab: chips, underline tabs, one toolbar row, plain table */
+        .fee-collect-page .fcp-fees-head,
+        .fee-collect-page .fcp-fees-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        .fee-collect-page .fcp-fees-toolbar {
+            padding: 10px 16px;
+        }
+
+        .fee-collect-page .fcp-fees-title {
+            margin: 0 8px 0 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--c-text);
+        }
+
+        .fee-collect-page .fcp-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 28px;
+            padding: 0 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            color: var(--c-text-muted);
+            white-space: nowrap;
+        }
+
+        .fee-collect-page .fcp-chip strong {
+            color: var(--c-text);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .fee-collect-page .fcp-chip--danger {
+            background: var(--c-danger-soft);
+            border-color: #fecaca;
+            color: #b91c1c;
+        }
+
+        .fee-collect-page .fcp-chip--danger strong {
+            color: #991b1b;
+        }
+
+        html[data-theme='dark'] .fee-collect-page .fcp-chip--danger,
+        html[data-theme='dark'] .fee-collect-page .fcp-chip--danger strong {
+            color: #fca5a5;
+        }
+
+        .fee-collect-page .fcp-fees-save-group {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .fee-collect-page .fcp-fees-dirty {
+            font-size: 13px;
+            color: var(--c-text-muted);
+        }
+
+        .fee-collect-page .js-discard-fees[hidden] {
+            display: none !important;
+        }
+
+        .fee-collect-page .fcp-sub {
+            display: block;
+            font-size: 12px;
+            color: var(--c-text-muted);
+            font-weight: 400;
+            margin-top: 1px;
+        }
+
+        .fee-collect-page .assigned-fees-tabs-wrap {
+            background: none;
+            border-bottom: 1px solid var(--c-border);
+            padding: 0 12px !important;
+        }
+
+        .fee-collect-page .assigned-fees-tabs {
+            gap: 2px;
+            padding: 0;
+        }
+
+        .fee-collect-page .assigned-fees-tabs .nav-link,
+        .fee-collect-page .assigned-fees-tabs .nav-link:hover,
+        .fee-collect-page .assigned-fees-tabs .nav-link.active {
+            border: 0;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+            background: none;
+            box-shadow: none;
+            padding: 10px 12px;
+            margin-bottom: -1px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--c-text-muted);
+        }
+
+        .fee-collect-page .assigned-fees-tabs .nav-link:hover {
+            color: var(--c-text);
+        }
+
+        .fee-collect-page .assigned-fees-tabs .nav-link.active {
+            color: var(--c-primary);
+            font-weight: 600;
+            border-bottom-color: var(--c-primary);
+        }
+
+        .fee-collect-page .assigned-fees-tabs .badge {
+            background: var(--c-surface-muted);
+            color: var(--c-text-muted);
+            border: 0;
+            font-weight: 500;
+        }
+
+        .fee-collect-page .assigned-fees-tabs .nav-link.active .badge {
+            background: var(--c-primary-soft);
+            color: var(--c-primary);
+        }
+
+        .fee-collect-page .assigned-fees-table .custom-control-input:checked ~ .custom-control-label::before {
+            background-color: var(--c-primary);
+            border-color: var(--c-primary);
+        }
+
+        .fee-collect-page .assigned-fees-table .custom-control-input:focus ~ .custom-control-label::before {
+            box-shadow: 0 0 0 0.2rem var(--c-primary-soft);
+        }
+
+        .fee-collect-page .fcp-fees-note {
+            padding: 10px 16px;
+            font-size: 12px;
+            color: var(--c-text-muted);
+        }
+
+        .fee-collect-page .assigned-fees-pane {
+            padding: 0;
+        }
+
+        .fee-collect-page .assigned-fees-card {
+            background: var(--c-surface);
+        }
+
+        @media (min-width: 1024px) {
+            .fee-collect-page .assigned-fees-table-shell {
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+        }
+
+        @media (max-width: 1023.98px) {
+            .fee-collect-page .fcp-fees-save-group {
+                display: none;
+            }
+
+            .fee-collect-page .assigned-fees-tabs .nav-link,
+            .fee-collect-page .assigned-fees-tabs .nav-link.active {
+                background: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+
+            .fee-collect-page .assigned-fees-table td.af-action .ds-btn {
+                min-height: 40px;
+            }
+
+            .fee-collect-page .fcp-fees-head,
+            .fee-collect-page .fcp-fees-toolbar {
+                padding: 10px 12px;
+            }
+        }
+
         /* History tab */
         .fee-collect-page .payment-history-head th {
             background: var(--c-surface-muted);
@@ -5024,42 +5202,29 @@
                     $assignedFeeGroups = collect($assignedFeeGroups ?? []);
                 @endphp
                 <div class="card border-0 shadow-sm rounded-4 assigned-fees-card">
-                    <div class="card-header bg-white border-bottom py-3 px-4" style="border-color:#f1f5f9!important">
-                        <div class="d-flex align-items-start gap-3 flex-wrap assigned-fees-toolbar">
-                            <div class="flex-grow-1 min-w-0">
-                                <div class="d-flex align-items-center gap-2 flex-wrap">
-                                    <span class="fs-5"><i class="fas fa-receipt" aria-hidden="true"></i></span>
-                                    <span class="panel-eyebrow">{{ __('Assigned Fees') }}</span>
-                                    <span class="badge rounded-pill fcp-count-badge">
-                                        {{ trans_choice(':count category|:count categories', $assignedFeeGroups->count(), ['count' => $assignedFeeGroups->count()]) }}
-                                    </span>
-                                </div>
-                                <div class="small text-muted mt-2">
-                                    {{ __('Paid fees stay locked. Inactive fees are excluded from collection.') }}
-                                </div>
-                            </div>
-                            <div class="ms-auto assigned-fees-actions">
-                                @if ($student)
-                                    <button type="button" class="btn btn-sm btn-outline-secondary assigned-fees-add" data-toggle="modal" data-target="#addIndividualFeeModal">
-                                        <i class="fas fa-plus mr-1" aria-hidden="true"></i>{{ __('Add individual fee') }}
-                                    </button>
-                                @endif
-                                <div class="assigned-fees-bulk-actions">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary js-set-all-fees" data-state="1">
-                                        {{ __('Activate all') }}
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary js-set-all-fees" data-state="0">
-                                        {{ __('Deactivate all') }}
-                                    </button>
-                                </div>
-                                <button type="submit" class="btn btn-sm btn-primary assigned-fees-save" form="feeActivationForm" disabled>
-                                    {{ __('Save changes') }}<span class="assigned-fees-save-count"></span>
-                                </button>
-                            </div>
-                        </div>
+                    @php
+                        $feeRows = $assignedFeeGroups->flatMap(fn ($group) => $group['fees']);
+                        $inactiveTotal = $feeRows
+                            ->filter(fn ($fee) => $fee->status !== 'paid' && ! $fee->is_active)
+                            ->sum(fn ($fee) => (float) ($fee->due_amount ?? max(0, (float) ($fee->amount ?? 0) - (float) ($fee->paid_amount ?? 0))));
+                        $feeSessionName = $info?->academicSession?->name_en;
+                        $waivedTotal = (float) $assignedFeeGroups->sum('total_waived');
+                    @endphp
+                    <div class="fcp-fees-head">
+                        <h2 class="fcp-fees-title">{{ $feeSessionName ? __('Assigned fees for :session', ['session' => $feeSessionName]) : __('Assigned fees') }}</h2>
+                        <span class="fcp-chip">{{ __('Gross') }} <strong>৳ {{ number_format($assignedFeeGroups->sum('total_amount'), 2) }}</strong></span>
+                        <span class="fcp-chip">{{ __('Waived') }} <strong>{{ $waivedTotal > 0 ? '−' : '' }}৳ {{ number_format($waivedTotal, 2) }}</strong></span>
+                        <span class="fcp-chip">{{ __('Paid') }} <strong>৳ {{ number_format($assignedFeeGroups->sum('total_paid'), 2) }}</strong></span>
+                        <span class="fcp-chip fcp-chip--danger">{{ __('Due (active)') }} <strong>৳ {{ number_format($assignedFeeGroups->sum('total_due'), 2) }}</strong></span>
+                        <span class="fcp-chip">{{ __('Inactive') }} <strong>৳ {{ number_format($inactiveTotal, 2) }}</strong></span>
                     </div>
                     <div class="card-body p-0">
                         @if (($assignedFees ?? collect())->isEmpty())
+                            <div class="fcp-fees-toolbar">
+                                <button type="button" class="ds-btn ds-btn--secondary" data-toggle="modal" data-target="#addIndividualFeeModal">
+                                    <i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add individual fee') }}
+                                </button>
+                            </div>
                             <div class="assigned-fees-empty">
                                 <div class="mb-2" style="font-size:40px;opacity:.22"><i class="fas fa-receipt" aria-hidden="true"></i></div>
                                 <div class="fw-semibold text-dark">{{ __('No assigned fees found for this student.') }}</div>
@@ -5090,36 +5255,26 @@
                                     </ul>
                                 </div>
 
-                                <div class="px-0 pb-3">
+                                <div class="fcp-fees-toolbar">
+                                    <button type="button" class="ds-btn ds-btn--secondary assigned-fees-add" data-toggle="modal" data-target="#addIndividualFeeModal">
+                                        <i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add individual fee') }}
+                                    </button>
+                                    <button type="button" class="ds-btn ds-btn--secondary js-set-all-fees" data-state="1">{{ __('Activate all') }}</button>
+                                    <button type="button" class="ds-btn ds-btn--secondary js-set-all-fees" data-state="0">{{ __('Deactivate all') }}</button>
+                                    <div class="fcp-fees-save-group">
+                                        <span class="fcp-fees-dirty assigned-fees-dirty-text" aria-live="polite">{{ __('No unsaved changes') }}</span>
+                                        <button type="button" class="ds-btn ds-btn--secondary js-discard-fees" hidden>{{ __('Discard') }}</button>
+                                        <button type="submit" class="ds-btn ds-btn--primary assigned-fees-save" form="feeActivationForm" disabled>{{ __('Save changes') }}<span class="assigned-fees-save-count"></span></button>
+                                    </div>
+                                </div>
+
+                                <div class="px-0">
                                     @foreach ($assignedFeeGroups as $group)
                                         <div
                                             id="assignedFeeCategoryPane-{{ $group['key'] }}"
                                             class="assigned-fees-pane {{ $loop->first ? 'active' : '' }}"
                                             role="tabpanel"
                                         >
-                                            <div class="assigned-fees-summary">
-                                                <div class="assigned-fees-summary-card">
-                                                    <span class="assigned-fees-summary-label">{{ __('Assigned') }}</span>
-                                                    <div class="assigned-fees-summary-value">{{ $group['count'] }}</div>
-                                                </div>
-                                                <div class="assigned-fees-summary-card">
-                                                    <span class="assigned-fees-summary-label">{{ __('Gross') }}</span>
-                                                    <div class="assigned-fees-summary-value">৳{{ number_format($group['total_amount'], 2) }}</div>
-                                                </div>
-                                                <div class="assigned-fees-summary-card">
-                                                    <span class="assigned-fees-summary-label">{{ __('Waived') }}</span>
-                                                    <div class="assigned-fees-summary-value">{{ ($group['total_waived'] ?? 0) > 0 ? '−' : '' }}৳{{ number_format($group['total_waived'] ?? 0, 2) }}</div>
-                                                </div>
-                                                <div class="assigned-fees-summary-card">
-                                                    <span class="assigned-fees-summary-label">{{ __('Paid') }}</span>
-                                                    <div class="assigned-fees-summary-value assigned-fees-paid-amount">৳{{ number_format($group['total_paid'], 2) }}</div>
-                                                </div>
-                                                <div class="assigned-fees-summary-card">
-                                                    <span class="assigned-fees-summary-label">{{ __('Due (active)') }}</span>
-                                                    <div class="assigned-fees-summary-value assigned-fees-due-amount">৳{{ number_format($group['total_due'], 2) }}</div>
-                                                </div>
-                                            </div>
-
                                             <div class="assigned-fees-table-shell">
                                                 <div class="assigned-fees-table-responsive">
                                                     <table class="table assigned-fees-table align-middle" data-no-stack>
@@ -5127,12 +5282,11 @@
                                                             <tr>
                                                                 <th>{{ __('Fee') }}</th>
                                                                 <th>{{ __('Due date') }}</th>
+                                                                <th>{{ __('Status') }}</th>
                                                                 <th class="text-end">{{ __('Amount (৳)') }}</th>
                                                                 <th class="text-end">{{ __('Paid (৳)') }}</th>
                                                                 <th class="text-end">{{ __('Due (৳)') }}</th>
-                                                                <th>{{ __('Status') }}</th>
-                                                                <th>{{ __('Active') }}</th>
-                                                                <th>{{ __('Actions') }}</th>
+                                                                <th class="text-end">{{ __('Actions') }}</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
@@ -5143,8 +5297,6 @@
                                                                         ->filter()
                                                                         ->unique()
                                                                         ->values() ?? collect();
-                                                                @endphp
-                                                                @php
                                                                     $feeWaiver = $fee->getWaiver();
                                                                     $feeWaived = (float) $fee->waiver_amount;
                                                                     $hasFreeStudentship = (float) ($feeWaiver->free_studentship ?? 0) > 0;
@@ -5154,46 +5306,21 @@
                                                                         : ($hasFreeStudentship ? __('Free studentship') : __('Scholarship'));
                                                                     $feeLocked = $fee->status === 'paid';
                                                                     $feeNotCharged = ! $feeLocked && ! $fee->is_active;
+                                                                    $feeDue = (float) ($fee->due_amount ?? max(0, (float) ($fee->amount ?? 0) - (float) ($fee->paid_amount ?? 0)));
+                                                                    $feeName = $fee->feeSet->name ?? __('Fee');
                                                                 @endphp
                                                                 <tr class="{{ $feeNotCharged ? 'assigned-fees-row--inactive' : '' }}">
                                                                     <td class="af-name">
                                                                         <div class="fw-semibold">{{ $fee->feeSet->name ?? '—' }}</div>
+                                                                        <span class="fcp-sub">{{ $feeCategoryNames->isNotEmpty() ? $feeCategoryNames->implode(' · ') : __('Uncategorized') }}</span>
                                                                         @if (filled($fee->remarks))
-                                                                            <div class="small text-muted assigned-fees-remarks">{{ $fee->remarks }}</div>
+                                                                            <span class="fcp-sub assigned-fees-remarks">{{ $fee->remarks }}</span>
                                                                         @endif
-                                                                        <div class="assigned-fees-pill-group {{ $feeCategoryNames->count() === 1 && $feeCategoryNames->first() === $group['label'] ? 'assigned-fees-pill-group--same-as-tab' : '' }}">
-                                                                            @forelse ($feeCategoryNames as $categoryName)
-                                                                                <span class="assigned-fees-pill">{{ $categoryName }}</span>
-                                                                            @empty
-                                                                                <span class="assigned-fees-pill assigned-fees-pill--muted">{{ __('Uncategorized') }}</span>
-                                                                            @endforelse
-                                                                        </div>
                                                                     </td>
                                                                     <td class="af-date" data-label="{{ __('Due date') }}">{{ optional($fee->due_date)->format('d M Y') ?? '—' }}</td>
-                                                                    <td class="af-amount text-end" data-label="{{ __('Amount') }}">
-                                                                        ৳{{ number_format($fee->amount ?? 0, 2) }}
-                                                                        @if ($feeWaived > 0)
-                                                                            <span class="assigned-fees-waiver">−৳{{ number_format($feeWaived, 2) }} {{ $waiverLabel }}</span>
-                                                                        @endif
-                                                                    </td>
-                                                                    <td class="af-paid text-end {{ (float) ($fee->paid_amount ?? 0) > 0 ? 'assigned-fees-paid-amount' : 'text-muted' }}" data-label="{{ __('Paid') }}">৳{{ number_format($fee->paid_amount ?? 0, 2) }}</td>
-                                                                    @php
-                                                                        $feeDue = (float) ($fee->due_amount ?? max(0, (float) ($fee->amount ?? 0) - (float) ($fee->paid_amount ?? 0)));
-                                                                    @endphp
-                                                                    <td class="af-due text-end {{ $feeDue > 0 && ! $feeNotCharged ? 'assigned-fees-due-amount' : 'text-muted' }}" data-label="{{ __('Due') }}">
-                                                                        ৳{{ number_format($feeDue, 2) }}
-                                                                        @if ($feeNotCharged)
-                                                                            <span class="assigned-fees-sub">{{ __('Not charged') }}</span>
-                                                                        @endif
-                                                                    </td>
                                                                     <td class="af-status">
-                                                                        <span class="student-profile-badge {{ $feeLocked ? 'student-profile-badge--success' : 'student-profile-badge--warning' }}">
-                                                                            {{ __(ucfirst($fee->status ?? 'pending')) }}
-                                                                        </span>
-                                                                    </td>
-                                                                    <td class="af-active">
                                                                         @if ($feeLocked)
-                                                                            <span class="student-profile-badge student-profile-badge--success"><i class="fas fa-lock mr-1" aria-hidden="true"></i>{{ __('Locked') }}</span>
+                                                                            <span class="ds-tag"><i class="fas fa-lock" aria-hidden="true"></i>{{ __('Locked') }}</span>
                                                                         @else
                                                                             <div class="custom-control custom-switch">
                                                                                 <input
@@ -5202,39 +5329,47 @@
                                                                                     id="assignedFeeSwitch{{ $fee->id }}"
                                                                                     name="active_fee_ids[]"
                                                                                     value="{{ $fee->id }}"
+                                                                                    aria-label="{{ __(':name active', ['name' => $feeName]) }}"
                                                                                     {{ $fee->is_active ? 'checked' : '' }}
                                                                                 >
                                                                                 <label class="custom-control-label" for="assignedFeeSwitch{{ $fee->id }}"><span class="assigned-fee-active-text {{ $fee->is_active ? '' : 'is-inactive' }}">{{ $fee->is_active ? __('Active') : __('Inactive') }}</span></label>
                                                                             </div>
                                                                         @endif
                                                                     </td>
+                                                                    <td class="af-amount text-end" data-label="{{ __('Amount') }}">
+                                                                        <span class="fcp-num">{{ number_format($fee->amount ?? 0, 2) }}</span>
+                                                                        @if ($feeWaived > 0)
+                                                                            <span class="assigned-fees-waiver">−{{ number_format($feeWaived, 2) }} {{ $waiverLabel }}</span>
+                                                                        @endif
+                                                                    </td>
+                                                                    <td class="af-paid text-end fcp-num {{ (float) ($fee->paid_amount ?? 0) > 0 ? 'assigned-fees-paid-amount' : 'text-muted' }}" data-label="{{ __('Paid') }}">{{ number_format($fee->paid_amount ?? 0, 2) }}</td>
+                                                                    <td class="af-due text-end {{ $feeDue > 0 && ! $feeNotCharged ? 'assigned-fees-due-amount' : 'text-muted' }}" data-label="{{ __('Due') }}">
+                                                                        <span class="fcp-num">{{ number_format($feeDue, 2) }}</span>
+                                                                        @if ($feeNotCharged)
+                                                                            <span class="assigned-fees-sub">{{ __('Not charged') }}</span>
+                                                                        @endif
+                                                                    </td>
                                                                     <td class="af-action">
-                                                                        <div class="d-flex flex-wrap align-items-center gap-1">
+                                                                        <div class="d-flex flex-wrap align-items-center justify-content-end gap-1">
                                                                             @if (in_array($fee->status, ['pending', 'partial'], true))
                                                                                 <button
                                                                                     type="button"
-                                                                                    class="btn btn-sm btn-outline-secondary js-edit-assigned-fee"
+                                                                                    class="ds-btn ds-btn--secondary ds-btn--sm js-edit-assigned-fee"
                                                                                     data-toggle="modal"
                                                                                     data-target="#editAssignedFeeModal"
                                                                                     data-action="{{ route('fees.update', $fee->id) }}"
-                                                                                    data-fee-name="{{ $fee->feeSet->name ?? __('Fee') }}"
+                                                                                    data-fee-name="{{ $feeName }}"
                                                                                     data-amount="{{ number_format((float) ($fee->amount ?? 0), 2, '.', '') }}"
                                                                                 >
-                                                                                    <i class="fas fa-edit" aria-hidden="true"></i>
                                                                                     <span class="assigned-fee-edit-label">{{ __('Edit amount') }}</span>
                                                                                 </button>
                                                                             @else
                                                                                 <span class="text-muted mr-1 assigned-fee-locked-note" aria-hidden="true">—</span>
                                                                             @endif
                                                                             @if ($fee->amountHistories->isNotEmpty())
-                                                                                <button
-                                                                                    type="button"
-                                                                                    class="btn btn-sm btn-outline-secondary"
-                                                                                    data-toggle="modal"
-                                                                                    data-target="#feeAmountHistoryModal{{ $fee->id }}"
-                                                                                >
-                                                                                    <i class="fas fa-history mr-1" aria-hidden="true"></i>{{ __('History') }}
-                                                                                </button>
+                                                                                <x-row-actions :label="__('More actions for :name', ['name' => $feeName])">
+                                                                                    <x-row-actions.item icon="fa-history" data-toggle="modal" data-target="#feeAmountHistoryModal{{ $fee->id }}">{{ __('Amount history') }}</x-row-actions.item>
+                                                                                </x-row-actions>
                                                                             @endif
                                                                         </div>
                                                                     </td>
@@ -5250,11 +5385,13 @@
                             </form>
                         @endif
                     </div>
+                    <p class="fcp-fees-note mb-0">{{ __("Paid fees are locked. An inactive fee isn't charged and doesn't count towards Due. Changes apply when you save.") }}</p>
                 </div>
                 {{-- Phones: Save sits at the bottom of the screen once a switch changes. --}}
                 <div class="fcp-unsaved-bar" id="feeActivationUnsavedBar" hidden>
                     <span class="fcp-unsaved-bar__text" aria-live="polite"></span>
-                    <button type="submit" class="btn btn-primary" form="feeActivationForm">{{ __('Save changes') }}</button>
+                    <button type="button" class="ds-btn ds-btn--secondary js-discard-fees">{{ __('Discard') }}</button>
+                    <button type="submit" class="ds-btn ds-btn--primary" form="feeActivationForm">{{ __('Save changes') }}</button>
                 </div>
             </div>
 
@@ -5571,7 +5708,8 @@
                 'back_to_cart' => __('Back to cart'),
                 'payment_collected' => __('Payment collected'),
                 'receipt' => __('Receipt'),
-                'unsaved_one' => trans_choice(':count unsaved change|:count unsaved changes', 1, ['count' => ':count']),
+                'no_unsaved' => __('No unsaved changes'),
+            'unsaved_one' => trans_choice(':count unsaved change|:count unsaved changes', 1, ['count' => ':count']),
                 'unsaved_many' => trans_choice(':count unsaved change|:count unsaved changes', 2, ['count' => ':count']),
                 'active' => __('Active'),
                 'inactive' => __('Inactive'),
@@ -6759,8 +6897,19 @@
 
                 const $bar = $('#feeActivationUnsavedBar');
                 $bar.prop('hidden', changed === 0);
-                $bar.find('.fcp-unsaved-bar__text').text(changed ? (changed === 1 ? T.unsaved_one : T.unsaved_many).replace(':count', changed) : '');
+                const dirtyText = changed ? (changed === 1 ? T.unsaved_one : T.unsaved_many).replace(':count', changed) : T.no_unsaved;
+                $bar.find('.fcp-unsaved-bar__text').text(dirtyText);
+                $('.assigned-fees-dirty-text').text(dirtyText);
+                $('.js-discard-fees').prop('hidden', changed === 0);
             }
+
+            $(document).on('click', '.js-discard-fees', function() {
+                $feeToggles.each(function() {
+                    this.checked = !!$(this).data('initial');
+                    syncFeeToggleLabel(this);
+                });
+                syncFeeActivationSave();
+            });
 
             $feeToggles.on('change', function() {
                 syncFeeToggleLabel(this);
