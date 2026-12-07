@@ -4357,22 +4357,26 @@
             background: var(--c-primary-soft) !important;
             color: var(--c-primary) !important;
             font-weight: 600;
-            box-shadow: inset 3px 0 0 var(--c-primary) !important;
+            box-shadow: none !important;
         }
 
-        /* "All due" is the overview, so it sits apart from the individual categories */
+        /* The layout's overflow-x: hidden turns body and .content-wrapper into scroll boxes, which stops sticky; clip hides the same overflow without that. */
+        body:has(.fcp-cats-sticky),
+        body:has(.fcp-cats-sticky) .content-wrapper {
+            overflow-x: clip !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-sticky {
+            position: sticky;
+            top: 12px;
+            max-height: calc(100vh - 24px);
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        /* "All due" is the overview, so it keeps a little space from the individual categories */
         html body .fee-collect-page .fcp-cats-col .cat-item[data-cat="__due"] {
             margin-bottom: 8px;
-        }
-
-        html body .fee-collect-page .fcp-cats-col .cat-item[data-cat="__due"]::after {
-            content: '';
-            position: absolute;
-            left: 4px;
-            right: 4px;
-            bottom: -5px;
-            height: 1px;
-            background: var(--c-border);
         }
 
         html body .fee-collect-page .fcp-cats-col .cat-item .badge,
@@ -5231,6 +5235,7 @@
 
                     {{-- LEFT: categories (fee sets and inventory) --}}
                     <div class="col-12 col-lg-3 col-xl-2 fcp-cats-col">
+                      <div class="fcp-cats-sticky">
                         <div class="card border-0 shadow-sm rounded-4 mb-3 category-panel-card fcp-cats-card">
                             <div class="card-header bg-white border-bottom py-3 px-4" style="border-color:#f1f5f9!important">
                                 <div class="d-flex align-items-center gap-2">
@@ -5279,6 +5284,7 @@
                                 @endif
                             </div>
                         </div>
+                      </div>
                     </div>
 
                     {{-- MIDDLE: search and one table of fees and items --}}
