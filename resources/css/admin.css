@@ -3506,6 +3506,15 @@ html[data-theme='dark'] .ds-step__dot { background: var(--c-surface-muted); colo
 /* Only fields take a cell. Browser extensions (password managers, autofill) can insert their own element into the
    row when a field is clicked, which would push the next field along and leave a gap; take those out of the flow. */
 .ds-form-grid > :not(.ds-field) { position: absolute !important; }
+/* A short set of fields (the student form's class placement) on one row when the section is wide enough for
+   each to stay readable (about 130px); a narrower section, such as beside the photo column, wraps as usual. */
+.ds-section:has(> .ds-form-grid--one-row) { container-type: inline-size; }
+@container (min-width: 700px) and (max-width: 979.98px) {
+    .ds-form-grid--one-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (min-width: 980px) {
+    .ds-form-grid--one-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
 /* layouts' global form rule gives some input types 40px and a white background but skips tel/url/search; keep every field in a form section the same. */
 .ds-section .ds-input:not(textarea) { min-height: 40px; height: 40px; }
 .ds-section .ds-input { background: var(--c-surface); border-color: var(--c-border); color: var(--c-text); }
@@ -3655,12 +3664,16 @@ html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
 .ds-photo-row { display: flex; flex-direction: column; align-items: center; }
 .ds-photo-row__info { width: 100%; }
 
-/* Save bar that stays at the bottom of the screen on a long form. */
+/* Save bar that stays at the bottom of the screen on a long form. At the end of the form it rests like a card;
+   while it floats over the fields (.is-floating, set by the form's script) it gets square bottom corners and a shadow.
+   bottom: -1px lets the script see when it is stuck. */
 .ds-form-bar {
-    position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2);
-    margin-top: var(--sp-1); padding: 10px var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-md) var(--r-md) 0 0;
-    background: var(--c-surface); box-shadow: 0 -6px 16px rgba(15, 23, 42, .08);
+    position: sticky; bottom: -1px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2);
+    padding: 10px var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-lg);
+    background: var(--c-surface); box-shadow: var(--shadow-card);
+    transition: box-shadow .15s ease, border-radius .15s ease;
 }
+.ds-form-bar.is-floating { border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom-color: transparent; box-shadow: 0 -8px 24px rgba(15, 23, 42, .12); }
 .ds-form-bar__note { margin-right: auto; font-size: var(--fs-xs); color: var(--c-text-muted); }
 /* The layout's overflow-x: hidden on body and .content-wrapper makes them scroll boxes, so sticky would never stick; clip hides the same overflow without that. */
 body:has(.ds-form-bar), body:has(.ds-form-bar) .content-wrapper { overflow-x: clip !important; }
@@ -4646,3 +4659,32 @@ html[data-theme='dark'] .select2-container--default .select2-selection__placehol
     .auth-panel__top { padding-right: 48px; }
     .auth-title { font-size: 26px; }
 }
+
+/* ==========================================================================
+   BANBEIS report grid (pages/banbeis/reports/_grid): Boy / Girl / Total per column group
+   ========================================================================== */
+.ds-bgrid th, .ds-bgrid td { white-space: nowrap; }
+.ds-bgrid th.ds-bgrid__group { text-align: center; border-bottom: 1px solid var(--c-border); }
+.ds-bgrid .ds-bgrid__first { border-left: 1px solid var(--c-border); }
+.ds-bgrid .ds-bgrid__strong { font-weight: var(--fw-semibold); }
+.ds-bgrid .ds-bgrid__total { background: var(--c-surface-muted); }
+.ds-bgrid .ds-bgrid__missing { background: var(--c-warning-soft); }
+.ds-bgrid tr.ds-bgrid__subtotal td { background: var(--c-surface-muted); font-weight: var(--fw-semibold); }
+.ds-bgrid td.ds-bgrid__indent { padding-left: var(--sp-5); }
+.ds-bgrid tfoot td { font-weight: var(--fw-semibold); border-top: 2px solid var(--c-border); }
+/* The row label column (class, age, reason) stays in place when a wide grid scrolls sideways.
+   Highlighted cells layer their tint over the surface colour, so nothing shows through. */
+.ds-bgrid th:first-child,
+.ds-bgrid td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--c-surface);
+    box-shadow: inset -1px 0 0 var(--c-border);
+}
+.ds-bgrid thead th:first-child { z-index: 2; background: var(--c-surface-muted); }
+.ds-bgrid tr.ds-bgrid__missing td:first-child { background: linear-gradient(var(--c-warning-soft), var(--c-warning-soft)), var(--c-surface); }
+.ds-bgrid tr.ds-bgrid__subtotal td:first-child,
+.ds-bgrid tfoot td:first-child { background: linear-gradient(var(--c-surface-muted), var(--c-surface-muted)), var(--c-surface); }
+.ds-bgrid td a { color: var(--c-primary); text-decoration: none; }
+.ds-bgrid td a:hover { text-decoration: underline; }

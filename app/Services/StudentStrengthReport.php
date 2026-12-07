@@ -25,18 +25,25 @@ class StudentStrengthReport
 {
     public const COLUMNS = ['prev', 'prev_dropout', 'available', 'seat', 'forms', 'fresh', 'total', 'dropout', 'other_left', 'present'];
 
+    private bool $byAdmissionDate = false;
+
     /**
+     * $byAdmissionDate counts an enrolment from the student's admission date (none
+     * recorded counts as admitted) instead of from when the row was entered, so a
+     * survey date before the data entry still sees the students.
+     *
      * @return array{session: AcademicSession, previous: ?AcademicSession, as_of: CarbonInterface, rows: Collection, totals: array, active_now: int}
      */
-    public function build(AcademicSession $session, CarbonInterface $asOf, bool $hideEmpty = true): array
+    public function build(AcademicSession $session, CarbonInterface $asOf, bool $hideEmpty = true, bool $byAdmissionDate = false): array
     {
+        $this->byAdmissionDate = $byAdmissionDate;
         $asOf = $asOf->copy()->endOfDay();
         $previous = $this->previousSession($session);
 
         $prev = $previous ? $this->countEnrolments($previous, $asOf) : collect();
         $prevLeft = $previous ? $this->leaversByClass($previous, $asOf) : ['dropout' => collect(), 'other' => collect()];
         $seat = $this->countEnrolments($session, $asOf, ['promoted', 'retained']);
-        $fresh = $this->countEnrolments($session, $asOf, ['new_admission']);
+        $fresh = $this->countEnrolments($session, $asOf, StudentAcademicInformation::JOINING_STATUSES);
         $forms = $this->formsSold($session, $asOf);
         $left = $this->leaversByClass($session, $asOf);
 
@@ -89,16 +96,19 @@ class StudentStrengthReport
     /** The session whose year is one before this one ("2026" before "2027"), if it exists. */
     public function previousSession(AcademicSession $session): ?AcademicSession
     {
-        $year = $session->year() - 1;
-
-        return AcademicSession::whereKeyNot($session->id)->get()->first(fn (AcademicSession $s) => $s->year() === $year);
+        return $session->previous();
     }
 
     private function countEnrolments(AcademicSession $session, CarbonInterface $asOf, ?array $promotionStatuses = null): Collection
     {
         return StudentAcademicInformation::query()
             ->where('academic_session_id', $session->id)
-            ->where('created_at', '<=', $asOf)
+            ->when(
+                $this->byAdmissionDate,
+                fn ($query) => $query->whereHas('student', fn ($q) => $q
+                    ->where(fn ($q) => $q->whereNull('admission_date')->orWhereDate('admission_date', '<=', $asOf->toDateString()))),
+                fn ($query) => $query->where('created_at', '<=', $asOf),
+            )
             ->when($promotionStatuses, fn ($query) => $query->whereIn('promotion_status', $promotionStatuses))
             ->toBase()
             ->select('school_class_id', DB::raw('COUNT(*) as total'))

@@ -20,13 +20,20 @@ class StudentStatusLog extends Model
         'reason',
         'fee_ids',
         'user_id',
+        'dropout_reason_id',
     ];
 
     protected $casts = [
         'effective_date' => 'date',
         'last_attended_date' => 'date',
         'fee_ids' => 'array',
+        'dropout_reason_id' => 'integer',
     ];
+
+    public function dropoutReason()
+    {
+        return $this->belongsTo(DropoutReason::class);
+    }
 
     public function student()
     {

@@ -91,21 +91,27 @@ class StudentDueSummaryService
         $selectedCategoryKeys = $this->resolveSelectedCategoryKeys($request, $availableCategories);
         $selectedLookup = array_flip($selectedCategoryKeys);
 
+        // Scholarships and free studentships per fee and category, as fee collection charges them.
+        $waivers = app(FeeWaiverService::class)->forFees($students->flatMap->fees->values());
+
         foreach ($students as $student) {
             $academicInfo = $student->academicInformations->first();
 
             $feeLines = $student->fees
                 ->groupBy('fee_set_id')
-                ->flatMap(function ($group) use ($selectedLookup) {
+                ->flatMap(function ($group) use ($selectedLookup, $waivers) {
                     $feeSet = $group->first()->feeSet;
                     $items = $feeSet?->items ?? collect();
                     $setTotal = (float) $items->sum('amount');
                     if ($setTotal <= 0) return collect();
+
+                    $service = app(FeeWaiverService::class);
+                    $linesByFee = $group->mapWithKeys(fn ($f) => [$f->id => collect($service->lines($f, $waivers[$f->id] ?? null))->keyBy(fn ($l) => $l['item']->id)]);
+
                     return $items->filter(fn ($item) => $item->category && $item->category->status && isset($selectedLookup['fee_' . $item->category->id]))
-                        ->map(function ($item) use ($group, $setTotal, $feeSet) {
-                            $share = (float) $item->amount / $setTotal;
-                            $amount = $group->sum(fn($f) => ((float) $f->amount - (float) $f->scholarship_discount) * $share);
-                            $paid = $group->sum(fn($f) => (float) $f->paid_amount * $share);
+                        ->map(function ($item) use ($group, $feeSet, $linesByFee) {
+                            $amount = $group->sum(fn ($f) => (float) ($linesByFee[$f->id][$item->id]['net'] ?? 0));
+                            $paid = $group->sum(fn ($f) => (float) $f->paid_amount * (float) ($linesByFee[$f->id][$item->id]['paid_share'] ?? 0));
                             return (object)[
                                 'type' => 'fee',
                                 'category_key' => 'fee_' . $item->category->id,

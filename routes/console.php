@@ -141,3 +141,42 @@ Artisan::command('results:sweep-marks {--session=} {--all}', function (ResultMar
         ));
     }
 })->purpose('Sweep generated result marks from the target cohorts or the full session when --all is used.');
+
+Artisan::command('students:check-birth-reg', function () {
+    // Birth registration numbers that break the 17-digit, one-per-student rule. The rule only applies when a
+    // number is entered or changed, so older records can still hold these; fix them on the student form.
+    $students = Student::query()
+        ->whereNotNull('birth_certificate_number')
+        ->where('birth_certificate_number', '!=', '')
+        ->orderBy('id')
+        ->get(['id', 'student_cid', 'full_name_en', 'birth_certificate_number']);
+    $counts = $students->countBy('birth_certificate_number');
+
+    $rows = $students->map(function (Student $student) use ($counts) {
+        $problems = [];
+        if (! preg_match('/\A\d{17}\z/', $student->birth_certificate_number)) {
+            $problems[] = 'invalid';
+        }
+        if ($counts[$student->birth_certificate_number] > 1) {
+            $problems[] = 'duplicate';
+        }
+
+        return $problems ? [$student->id, $student->student_cid, $student->full_name_en, $student->birth_certificate_number, implode(', ', $problems)] : null;
+    })->filter()->values();
+
+    if ($rows->isEmpty()) {
+        $this->info('Every birth registration number is 17 digits and used once.');
+
+        return 0;
+    }
+
+    $this->table(['ID', 'Student ID', 'Name', 'Number', 'Problem'], $rows->all());
+    $this->line(sprintf(
+        '%d student(s) need fixing: %d invalid, %d sharing a number.',
+        $rows->count(),
+        $rows->filter(fn ($row) => str_contains($row[4], 'invalid'))->count(),
+        $rows->filter(fn ($row) => str_contains($row[4], 'duplicate'))->count(),
+    ));
+
+    return 0;
+})->purpose('List students whose birth registration number is not 17 digits or is shared with another student');

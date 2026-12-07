@@ -10,7 +10,7 @@ class SectionController extends Controller
 {
     public function index()
     {
-        $data['sections'] = Section::with('schoolClass')->latest()->get();
+        $data['sections'] = Section::with('schoolClass', 'shift', 'version')->latest()->get();
         return view('pages.sections..index', $data);
     }
 
@@ -18,6 +18,8 @@ class SectionController extends Controller
     {
         $data['sections'] = Section::with('schoolClass')->latest()->get();
         $data['classes'] = SchoolClass::where('status', 1)->get();
+        $data['shifts'] = \App\Models\Shift::forDropdown();
+        $data['versions'] = \App\Models\Version::forDropdown();
         return view('pages.sections.create', $data);
     }
 
@@ -27,9 +29,11 @@ class SectionController extends Controller
             'school_class_id' => 'required|exists:school_classes,id',
             'name_en' => 'required',
             'name_bn' => 'required',
+            'shift_id' => 'nullable|integer|exists:shifts,id',
+            'version_id' => 'nullable|integer|exists:versions,id',
         ]);
 
-        Section::create($request->all());
+        Section::create($request->only('school_class_id', 'name_en', 'name_bn', 'shift_id', 'version_id'));
 
         return redirect()->route('sections.index')
             ->with('success', 'Section created successfully');
@@ -40,6 +44,8 @@ class SectionController extends Controller
         $data['sections'] = Section::with('schoolClass')->latest()->get();
         $data['section'] = Section::findOrFail($id);
         $data['classes'] = SchoolClass::where('status', 1)->get();
+        $data['shifts'] = \App\Models\Shift::forDropdown($data['section']->shift_id);
+        $data['versions'] = \App\Models\Version::forDropdown($data['section']->version_id);
 
         return view('pages.sections..edit', $data);
     }
@@ -50,10 +56,12 @@ class SectionController extends Controller
             'school_class_id' => 'required|exists:school_classes,id',
             'name_en' => 'required',
             'name_bn' => 'required',
+            'shift_id' => 'nullable|integer|exists:shifts,id',
+            'version_id' => 'nullable|integer|exists:versions,id',
         ]);
 
         $section = Section::findOrFail($id);
-        $section->update($request->all());
+        $section->update($request->only('school_class_id', 'name_en', 'name_bn', 'shift_id', 'version_id'));
 
         return redirect()->route('sections.index')
             ->with('success', 'Section updated successfully');

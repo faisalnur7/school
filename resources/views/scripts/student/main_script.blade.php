@@ -127,11 +127,37 @@
         $('input[name="guardian_type"]').on('change', toggleGuardian);
         toggleGuardian();
 
+        // ============= ETHNIC GROUP / DISABILITY TYPES (only for "Yes") =============
+
+        // A hidden field is also disabled: the browser won't block the submit on a hidden required
+        // field, and the server clears these values when the answer is No.
+        function showYesField(field, shown) {
+            $(field).prop('hidden', !shown).find('select, input, textarea').prop('disabled', !shown);
+        }
+
+        function toggleYesDetails() {
+            showYesField('#ethnicGroupField', $('#isEthnicMinority').val() === '1');
+            showYesField('#disabilityTypesField', $('#disableSelect').val() === '1');
+        }
+
+        $('#isEthnicMinority, #disableSelect').on('change', toggleYesDetails);
+
+        toggleYesDetails();
+
+        // ============= SAVE BAR: card at the end of the form, floating style while stuck =============
+
+        const formBar = document.querySelector('.ds-form-bar');
+        if (formBar && 'IntersectionObserver' in window) {
+            // The bar sits at bottom: -1px, so while it is stuck one pixel is always off screen.
+            new IntersectionObserver(([entry]) => formBar.classList.toggle('is-floating', entry.intersectionRatio < 1), { threshold: [1] })
+                .observe(formBar);
+        }
+
         // ============= SAME ADDRESS (edit form) =============
 
         @isset($student)
             @php
-                $addressParts = ['division_id', 'district_id', 'police_station_id', 'post_office_id', 'address'];
+                $addressParts = ['division_id', 'district_id', 'police_station_id', 'post_office_id', 'union_ward', 'village', 'address'];
                 $presentAddress = array_map(fn ($part) => (string) $student->{'present_' . $part}, $addressParts);
                 $permanentAddress = array_map(fn ($part) => (string) $student->{'permanent_' . $part}, $addressParts);
                 $hasPresentAddress = array_filter($presentAddress) !== [];

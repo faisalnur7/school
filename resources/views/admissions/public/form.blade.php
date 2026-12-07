@@ -312,7 +312,7 @@
                         </div>
                         <div class="adm-f adm-f--wide-sm">
                             <label class="adm-l" for="birth_certificate_number">Birth certificate no.</label>
-                            <input id="birth_certificate_number" name="birth_certificate_number" class="adm-in @error('birth_certificate_number') is-invalid @enderror" value="{{ $val('birth_certificate_number') }}" inputmode="numeric" placeholder="17 digits" maxlength="255">
+                            <input id="birth_certificate_number" name="birth_certificate_number" class="adm-in @error('birth_certificate_number') is-invalid @enderror" value="{{ $val('birth_certificate_number') }}" inputmode="numeric" placeholder="{{ __('17 digits. Bangla digits are fine.') }}" maxlength="40">
                             @error('birth_certificate_number')<span class="adm-err">{{ $message }}</span>@enderror
                         </div>
                         <div class="adm-f">

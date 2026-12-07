@@ -363,6 +363,14 @@ Route::group(['middleware' => ['auth']], function () {
         Route::delete('/{id}/delete', [SchoolClassController::class, 'destroy'])->name('classes.delete');
     });
 
+    // ------------------- Student Lists (BANBEIS lookup lists) -------------------
+    Route::middleware('permission:view_lookup_lists')->get('/lookups/{list?}', [\App\Http\Controllers\LookupListController::class, 'index'])->name('lookups.index');
+    Route::middleware('permission:manage_lookup_lists')->prefix('lookups')->group(function () {
+        Route::post('/{list}', [\App\Http\Controllers\LookupListController::class, 'store'])->name('lookups.store');
+        Route::put('/{list}/{id}', [\App\Http\Controllers\LookupListController::class, 'update'])->whereNumber('id')->name('lookups.update');
+        Route::post('/{list}/{id}/toggle', [\App\Http\Controllers\LookupListController::class, 'toggle'])->whereNumber('id')->name('lookups.toggle');
+    });
+
     Route::middleware('permission:view_sections')->prefix('sections')->group(function () {
         Route::get('/', [SectionController::class, 'index'])->name('sections.index');
     });
@@ -569,6 +577,20 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('/students/scan-document', \App\Http\Controllers\DocumentScanController::class)
         ->middleware(['permission:view_students,view_card_add_student,create_students,edit_students', 'throttle:20,1'])
         ->name('students.scan-document');
+
+    // ------------------- BANBEIS -------------------
+    Route::middleware('permission:manage_annual_survey_settings')->prefix('annual-survey/settings')->name('annual-survey.surveys.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Banbeis\SurveySettingsController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\Banbeis\SurveySettingsController::class, 'store'])->name('store');
+        Route::put('/{survey}', [\App\Http\Controllers\Banbeis\SurveySettingsController::class, 'update'])->name('update');
+    });
+
+    Route::middleware('permission:view_annual_survey_reports')->prefix('annual-survey/reports')->name('annual-survey.reports.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'index'])->name('index');
+        Route::get('/print', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'print'])->name('print');
+        Route::get('/{number}', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'show'])->whereNumber('number')->name('show');
+        Route::get('/{number}/cell', [\App\Http\Controllers\Banbeis\BanbeisReportController::class, 'cell'])->whereNumber('number')->name('cell');
+    });
 
     // Before the /students/{id}/... routes, which would otherwise catch these URLs.
     Route::middleware('permission:view_student_strength_report')->group(function () {

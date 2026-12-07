@@ -142,7 +142,8 @@
     $scholarshipAmt = round((float) ($receiptSummary['scholarshipAmt'] ?? $payment->scholarship_received_amount), 2);
     $freeStudentshipAmt = round((float) ($receiptSummary['freeStudentshipAmt'] ?? $payment->free_studentship_received_amount), 2);
     $discountAmt    = round((float) ($receiptSummary['discountAmt'] ?? $payment->discount_amount), 2);
-    $totalDue       = round($receiptSummary['totalDue'] ?? max(0, $subtotal - $scholarshipAmt - $freeStudentshipAmt - $discountAmt), 2);
+    $previouslyPaid = round((float) ($receiptSummary['previouslyPaid'] ?? 0), 2);
+    $totalDue       = round($receiptSummary['totalDue'] ?? max(0, $subtotal - $scholarshipAmt - $freeStudentshipAmt - $discountAmt - $previouslyPaid), 2);
     $totalPaid      = round($receiptSummary['totalPaid'] ?? $payment->amount, 2);
     $balanceDue     = round($receiptSummary['balanceDue'] ?? max(0, $totalDue - $totalPaid), 2);
 @endphp
@@ -229,6 +230,13 @@
         </div>
     @endif
 
+    @if($previouslyPaid > 0)
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#555;margin-bottom:4px">
+            <span style="letter-spacing:.06em;text-transform:uppercase;font-weight:700">Previously Paid</span>
+            <span>- BDT {{ number_format($previouslyPaid, 2) }}</span>
+        </div>
+    @endif
+
     @if($totalDue > 0)
         <div style="display:flex;justify-content:space-between;font-size:11px;color:#7c2d12;font-weight:800;margin-top:4px">
             <span style="letter-spacing:.06em;text-transform:uppercase;">Total Due</span>
@@ -243,6 +251,13 @@
         </div>
     @endif
 </div>
+
+@if($payment->receipt_note)
+    <div class="receipt-note" style="margin-top:8px;font-size:10px;color:#333">
+        <span style="letter-spacing:.06em;text-transform:uppercase;font-weight:700">Note:</span>
+        {{ $payment->receipt_note }}
+    </div>
+@endif
 
 {{-- Stamp + Signature --}}
 <div class="stamp-row">

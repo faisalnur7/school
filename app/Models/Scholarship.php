@@ -51,6 +51,25 @@ class Scholarship extends Model
         return $this->belongsTo(FeeCategory::class);
     }
 
+    /**
+     * Fee statuses depend on the student's waivers: recalculate them whenever one changes.
+     */
+    protected static function booted(): void
+    {
+        $sync = function (self $waiver) {
+            $service = app(\App\Services\FeeWaiverService::class);
+            $service->syncStatuses((int) $waiver->student_id, $waiver->academic_session_id ? (int) $waiver->academic_session_id : null);
+
+            $before = (int) $waiver->getOriginal('student_id');
+            if ($waiver->wasChanged('student_id') && $before && $before !== (int) $waiver->student_id) {
+                $service->syncStatuses($before);
+            }
+        };
+
+        static::saved($sync);
+        static::deleted($sync);
+    }
+
     public function calculateDiscount($feeAmount)
     {
         if ($this->type === self::TYPE_FIXED) {

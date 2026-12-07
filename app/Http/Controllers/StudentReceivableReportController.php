@@ -127,6 +127,8 @@ class StudentReceivableReportController extends Controller
         }
 
         $fees = $feesQuery->get();
+        // Scholarships and free studentships per fee and category, as fee collection charges them.
+        $waivers = app(\App\Services\FeeWaiverService::class)->forFees($fees);
 
         // Init category totals
         foreach ($categories as $cat) {
@@ -181,7 +183,12 @@ class StudentReceivableReportController extends Controller
                     continue;
                 }
 
-                $applicableItems[] = ['cat' => $cat, 'base_amount' => $baseAmount];
+                $categoryWaiver = $waivers[$fee->id]->categories[$item->fee_category_id] ?? null;
+                $itemWaiver = $categoryWaiver && $categoryWaiver['amount'] > 0
+                    ? $categoryWaiver['waiver'] * $baseAmount / $categoryWaiver['amount']
+                    : 0.0;
+
+                $applicableItems[] = ['cat' => $cat, 'base_amount' => $baseAmount, 'waiver' => $itemWaiver];
                 $applicableTotal += $baseAmount;
             }
 
@@ -196,7 +203,7 @@ class StudentReceivableReportController extends Controller
                 if ($scholarshipDiscount > 0) {
                     $amount -= $scholarshipDiscount * ($applicableItem['base_amount'] / $applicableTotal);
                 }
-                $amount = max(0, $amount);
+                $amount = max(0, $amount - $applicableItem['waiver']);
                 if ($amount <= 0) {
                     continue;
                 }

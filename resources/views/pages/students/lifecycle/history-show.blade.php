@@ -46,6 +46,7 @@
                     ];
                     $promoColors = [
                         'new_admission' => 'bg-cyan-100 text-cyan-700',
+                        'transfer_in' => 'bg-teal-100 text-teal-700',
                         'promoted'      => 'bg-emerald-100 text-emerald-700',
                         'retained'      => 'bg-amber-100 text-amber-700',
                     ];
@@ -63,7 +64,7 @@
                     </td>
                     <td>
                         <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $promoColors[$rec->promotion_status] ?? 'bg-slate-100 text-slate-600' }}">
-                            {{ ucwords(str_replace('_', ' ', $rec->promotion_status)) }}
+                            {{ __(\App\Models\StudentAcademicInformation::PROMOTION_STATUS_LABELS[$rec->promotion_status] ?? ucwords(str_replace('_', ' ', (string) $rec->promotion_status))) }}
                         </span>
                     </td>
                     <td>{{ $rec->checkout_date ? $rec->checkout_date->format('d M Y') : '—' }}</td>
@@ -102,6 +103,7 @@
                         <strong class="text-green-700">Restored</strong> after {{ $log->status }}.
                     @else
                         <strong class="{{ $log->status === 'dropout' ? 'text-amber-800' : 'text-slate-800' }}">{{ ucfirst($log->status) }}</strong>
+                        @if($log->dropoutReason) — {{ $log->dropoutReason->label() }}@endif
                         @if($log->reason) — {{ $log->reason }}@endif
                         @if($log->last_attended_date) (last attended {{ $log->last_attended_date->format('d M Y') }})@endif
                         @if(! empty($log->fee_ids)) · {{ count($log->fee_ids) }} fee(s) switched off @endif

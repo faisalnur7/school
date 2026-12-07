@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AcademicSession;
+use App\Models\DropoutReason;
 use App\Models\Fee;
 use App\Models\FeeSet;
 use App\Models\SchoolClass;
@@ -11,6 +12,7 @@ use App\Models\Student;
 use App\Models\StudentAcademicInformation;
 use App\Models\StudentStatusLog;
 use App\Models\User;
+use Database\Seeders\BanbeisLookupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -20,10 +22,13 @@ class StudentDropoutTest extends TestCase
 
     private StudentAcademicInformation $enrolment;
     private FeeSet $feeSet;
+    private int $reasonId;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed(BanbeisLookupSeeder::class);
+        $this->reasonId = DropoutReason::where('name', 'Poverty')->value('id');
 
         $session = AcademicSession::create(['name_bn' => '2026', 'name_en' => '2026', 'status' => 1]);
         $class = SchoolClass::create(['name_bn' => 'Three', 'name_en' => 'Three', 'status' => 1]);
@@ -53,6 +58,7 @@ class StudentDropoutTest extends TestCase
         $this->actingAs($this->admin())
             ->post(route('students.checkout.store', $this->enrolment->id), [
                 'checkout_type' => 'dropout',
+                'dropout_reason_id' => $this->reasonId,
                 'checkout_date' => '2026-09-15',
                 'last_attended_date' => '2026-08-21',
                 'notes' => 'Absent since 21 Aug. Guardian not reachable.',
@@ -84,21 +90,42 @@ class StudentDropoutTest extends TestCase
         $this->fee('2026-08-10');
 
         $this->actingAs($this->admin())
-            ->post(route('students.checkout.store', $this->enrolment->id), ['checkout_type' => 'dropout', 'checkout_date' => '2026-09-15'])
-            ->assertSessionHasErrors('notes');
+            ->post(route('students.checkout.store', $this->enrolment->id), ['checkout_type' => 'dropout', 'checkout_date' => '2026-09-15', 'notes' => 'Stopped coming'])
+            ->assertSessionHasErrors(['dropout_reason_id' => 'Choose why the student dropped out.']);
         $this->assertSame('active', $this->enrolment->fresh()->academic_status);
 
         $this->actingAs($this->admin())
-            ->post(route('students.checkout.store', $this->enrolment->id), ['checkout_type' => 'dropout', 'checkout_date' => '2026-09-15', 'notes' => 'Stopped coming'])
+            ->post(route('students.checkout.store', $this->enrolment->id), ['checkout_type' => 'dropout', 'checkout_date' => '2026-09-15', 'dropout_reason_id' => $this->reasonId])
             ->assertSessionHasNoErrors();
         $this->assertSame('dropout', $this->enrolment->fresh()->academic_status);
+
+        $log = StudentStatusLog::where('action', 'checkout')->firstOrFail();
+        $this->assertSame($this->reasonId, $log->dropout_reason_id);
+        $this->assertNull($log->reason);
+    }
+
+    public function test_dropout_reason_must_be_from_the_list(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('students.checkout.store', $this->enrolment->id), ['checkout_type' => 'dropout', 'checkout_date' => '2026-09-15', 'dropout_reason_id' => 9999])
+            ->assertSessionHasErrors('dropout_reason_id');
+    }
+
+    public function test_transfer_does_not_need_a_dropout_reason(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('students.checkout.store', $this->enrolment->id), ['checkout_type' => 'transferred', 'checkout_date' => '2026-09-15'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('transferred', $this->enrolment->fresh()->academic_status);
+        $this->assertNull(StudentStatusLog::where('action', 'checkout')->value('dropout_reason_id'));
     }
 
     public function test_last_day_attended_cannot_be_after_the_dropout_date(): void
     {
         $this->actingAs($this->admin())
             ->post(route('students.checkout.store', $this->enrolment->id), [
-                'checkout_type' => 'dropout', 'checkout_date' => '2026-09-15', 'last_attended_date' => '2026-09-20', 'notes' => 'x',
+                'checkout_type' => 'dropout', 'dropout_reason_id' => $this->reasonId, 'checkout_date' => '2026-09-15', 'last_attended_date' => '2026-09-20', 'notes' => 'x',
             ])
             ->assertSessionHasErrors('last_attended_date');
     }
@@ -126,7 +153,7 @@ class StudentDropoutTest extends TestCase
         $otherInactive = $this->fee('2026-11-10', ['is_active' => 0]);
         $admin = $this->admin();
         $this->actingAs($admin)->post(route('students.checkout.store', $this->enrolment->id), [
-            'checkout_type' => 'dropout', 'checkout_date' => '2026-09-15', 'notes' => 'Stopped coming',
+            'checkout_type' => 'dropout', 'dropout_reason_id' => $this->reasonId, 'checkout_date' => '2026-09-15', 'notes' => 'Stopped coming',
         ]);
         $this->assertFalse($october->fresh()->is_active);
 
@@ -148,7 +175,7 @@ class StudentDropoutTest extends TestCase
     {
         $admin = $this->admin();
         $this->actingAs($admin)->post(route('students.checkout.store', $this->enrolment->id), [
-            'checkout_type' => 'dropout', 'checkout_date' => '2026-09-15', 'last_attended_date' => '2026-08-21', 'notes' => 'Guardian not reachable',
+            'checkout_type' => 'dropout', 'dropout_reason_id' => $this->reasonId, 'checkout_date' => '2026-09-15', 'last_attended_date' => '2026-08-21', 'notes' => 'Guardian not reachable',
         ]);
 
         $this->actingAs($admin)->get(route('students.checked-out', ['status' => 'dropout']))
@@ -163,7 +190,8 @@ class StudentDropoutTest extends TestCase
         $this->actingAs($admin)->get(route('students.history.show', $this->enrolment->student_id))
             ->assertOk()
             ->assertSee('Status history')
-            ->assertSee('Guardian not reachable');
+            ->assertSee('Guardian not reachable')
+            ->assertSee('Poverty');
     }
 
     public function test_checkout_page_offers_dropout_and_opens_it_from_the_profile_link(): void
@@ -172,7 +200,9 @@ class StudentDropoutTest extends TestCase
             ->get(route('students.checkout', ['student_cid' => 'STD-0412', 'type' => 'dropout']))
             ->assertOk()
             ->assertSee('Dropout (not attending)')
-            ->assertSee('<option value="dropout" selected', false);
+            ->assertSee('<option value="dropout" selected', false)
+            ->assertSee('name="dropout_reason_id"', false)
+            ->assertSee('Marriage');
 
         $this->actingAs($this->admin())
             ->get(route('students.show', $this->enrolment->student_id))

@@ -93,10 +93,17 @@
         @endif
         <table class="total">
             <tr><td>Subtotal</td><td class="right">BDT {{ number_format((float) ($receiptSummary['subtotal'] ?? 0), 2) }}</td></tr>
+            @if(($receiptSummary['scholarshipAmt'] ?? 0) > 0)<tr><td>Scholarship</td><td class="right">- BDT {{ number_format((float) $receiptSummary['scholarshipAmt'], 2) }}</td></tr>@endif
+            @if(($receiptSummary['freeStudentshipAmt'] ?? 0) > 0)<tr><td>Free Studentship</td><td class="right">- BDT {{ number_format((float) $receiptSummary['freeStudentshipAmt'], 2) }}</td></tr>@endif
             @if(($receiptSummary['discountAmt'] ?? 0) > 0)<tr><td>Discount</td><td class="right">- BDT {{ number_format((float) $receiptSummary['discountAmt'], 2) }}</td></tr>@endif
+            @if(($receiptSummary['previouslyPaid'] ?? 0) > 0)<tr><td>Previously Paid</td><td class="right">- BDT {{ number_format((float) $receiptSummary['previouslyPaid'], 2) }}</td></tr>@endif
+            @if(($receiptSummary['totalDue'] ?? 0) > 0)<tr><td><b>Total Due</b></td><td class="right"><b>BDT {{ number_format((float) $receiptSummary['totalDue'], 2) }}</b></td></tr>@endif
             <tr class="paid"><td>Total Paid</td><td class="right">BDT {{ number_format((float) ($receiptSummary['totalPaid'] ?? $payment->amount), 2) }}</td></tr>
             @if(($receiptSummary['balanceDue'] ?? 0) > 0)<tr><td>Balance Due</td><td class="right">BDT {{ number_format((float) $receiptSummary['balanceDue'], 2) }}</td></tr>@endif
         </table>
+        @if($payment->receipt_note)
+            <div class="receipt-note" style="margin-top:8px;font-size:8pt"><b>NOTE:</b> {{ $payment->receipt_note }}</div>
+        @endif
         <table style="margin-top:16px"><tr><td><span class="stamp">{{ ($receiptSummary['balanceDue'] ?? 0) > 0 ? 'DUE' : 'PAID' }}</span></td><td class="signature">____________________<br>Authorised Signature</td></tr></table>
         @if(($receiptSummary['balanceDue'] ?? 0) > 0)
             <div style="text-align:right;color:#b45309;font-weight:bold;font-size:8pt;margin-top:8px">Outstanding balance after this payment: BDT {{ number_format((float) $receiptSummary['balanceDue'], 2) }}</div>

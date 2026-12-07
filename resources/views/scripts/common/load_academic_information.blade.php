@@ -18,9 +18,9 @@ $(document).ready(function() {
 
                     $.each(response.sections, function(index, section) {
                         let selected = (selectedSection == section.id) ? 'selected' : '';
-                        sectionOptions += `<option value="${section.id}" ${selected}>
-                                                ${section.name_en}
-                                           </option>`;
+                        const option = $('<option>', { value: section.id, text: section.name_en });
+                        if (selected) option.attr('selected', 'selected');
+                        sectionOptions += option.prop('outerHTML');
                     });
 
                     $('#sectionSelect').html(sectionOptions);

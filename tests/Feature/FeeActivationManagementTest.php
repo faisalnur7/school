@@ -48,7 +48,7 @@ class FeeActivationManagementTest extends TestCase
             ->get(route('fees.collect_payment', ['student_id' => $context['student']->id]));
 
         $response->assertOk();
-        $response->assertSee('Assigned Fees', false);
+        $response->assertSee('Assigned fees', false);
 
         $this->assertCount(1, $response->viewData('pendingFees'));
         $this->assertTrue($response->viewData('pendingFees')->contains('id', $activeFee->id));

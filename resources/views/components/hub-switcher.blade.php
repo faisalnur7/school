@@ -2,7 +2,7 @@
     $hubModules = [
         ['label' => __('Academics'), 'icon' => 'fa-school', 'route' => 'academics.hub', 'permission' => 'view_academics', 'match' => ['academics.hub', 'classes.*', 'sections.*', 'groups.*', 'sessions.*', 'subjects.*', 'classrooms.*', 'routines.*', 'class-schedules.*']],
         ['label' => __('Admissions'), 'icon' => 'fa-user-plus', 'route' => 'admissions.hub', 'permission' => 'view_admission_management', 'match' => ['admissions.*']],
-        ['label' => __('Students'), 'icon' => 'fa-user-graduate', 'route' => 'students.hub', 'permission' => 'view_students', 'match' => ['students.*', 'teacher-section-assignments.*']],
+        ['label' => __('Students'), 'icon' => 'fa-user-graduate', 'route' => 'students.hub', 'permission' => 'view_students', 'match' => ['students.*', 'teacher-section-assignments.*', 'annual-survey.*']],
         ['label' => __('Attendance'), 'icon' => 'fa-clipboard-check', 'route' => 'attendance.hub', 'permission' => 'view_attendance', 'match' => ['attendance.*']],
         ['label' => __('Exams & Results'), 'icon' => 'fa-poll', 'route' => 'results.hub', 'permission' => 'view_results', 'match' => ['results.*', 'exams.*', 'student-subjects.*', 'result.*']],
         ['label' => __('Fees'), 'icon' => 'fa-coins', 'route' => 'fees.hub', 'permission' => 'view_fees', 'match' => ['fees.*', 'fee-categories.*', 'fee-sets.*', 'scholarships.*', 'free-studentships.*', 'transports.*', 'payments.*']],
@@ -24,6 +24,7 @@
             ['label' => __('Classes'), 'route' => 'classes.index', 'permission' => 'view_card_classes', 'match' => ['classes.*']],
             ['label' => __('Sections'), 'route' => 'sections.index', 'permission' => 'view_card_sections', 'match' => ['sections.*']],
             ['label' => __('Groups'), 'route' => 'groups.index', 'permission' => 'view_card_groups', 'match' => ['groups.*']],
+            ['label' => __('Student Lists'), 'route' => 'lookups.index', 'permission' => 'view_lookup_lists', 'match' => ['lookups.*']],
             ['label' => __('Subjects'), 'route' => 'subjects.index', 'permission' => 'view_card_subjects', 'match' => ['subjects.*']],
             ['label' => __('Class Rooms'), 'route' => 'classrooms.index', 'permission' => 'view_card_class_rooms', 'match' => ['classrooms.*']],
             ['label' => __('Class Routine'), 'route' => 'routines.index', 'permission' => 'view_card_class_routine', 'match' => ['routines.*']],
@@ -49,7 +50,8 @@
             ['label' => __('Certificate Hub'), 'route' => 'students.certificates', 'permission' => 'view_card_student_certificates', 'match' => ['students.certificates*']],
             ['label' => __('Student Checkout'), 'route' => 'students.checkout', 'permission' => 'view_card_student_checkout', 'match' => ['students.checkout']],
             ['label' => __('Checked Out List'), 'route' => 'students.checked-out', 'permission' => 'view_card_student_checkout', 'match' => ['students.checked-out']],
-            ['label' => __('Student Strength'), 'route' => 'students.strength-report', 'permission' => 'view_student_strength_report', 'match' => ['students.strength-report*']],
+            ['label' => __('Annual Survey Reports'), 'route' => 'annual-survey.reports.index', 'permission' => 'view_annual_survey_reports', 'match' => ['annual-survey.reports.*']],
+            ['label' => __('Annual Survey Settings'), 'route' => 'annual-survey.surveys.index', 'permission' => 'manage_annual_survey_settings', 'match' => ['annual-survey.surveys.*']],
             ['label' => __('Birthdays'), 'route' => 'students.birthdays', 'permission' => 'view_card_student_birthdays', 'match' => ['students.birthdays']],
         ],
         'results.hub' => [

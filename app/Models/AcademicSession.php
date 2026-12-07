@@ -19,6 +19,14 @@ class AcademicSession extends Model
      * The calendar year the session starts in, read from its name
      * ("2027" → 2027, "2026-27" → 2026). Falls back to the current year.
      */
+    /** The session whose year is one before this one ("2026" before "2027"), if it exists. */
+    public function previous(): ?self
+    {
+        $year = $this->year() - 1;
+
+        return static::whereKeyNot($this->id)->get()->first(fn (self $session) => $session->year() === $year);
+    }
+
     public function year(): int
     {
         return preg_match('/\b(20\d{2})\b/', (string) $this->name_en, $matches)
