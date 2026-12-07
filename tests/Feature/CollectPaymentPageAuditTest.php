@@ -147,7 +147,7 @@ class CollectPaymentPageAuditTest extends TestCase
 
         $html = $this->page()->getContent();
 
-        $this->assertStringContainsString('id="categoryList" role="tablist"', $html);
+        $this->assertStringContainsString('id="categoryList"', $html);
         $this->assertStringContainsString('data-cat="__due"', $html);
         $this->assertStringContainsString('id="itemSearch"', $html);
         $this->assertStringContainsString('id="selectDueBtn"', $html);

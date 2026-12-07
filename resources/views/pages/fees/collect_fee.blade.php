@@ -2111,7 +2111,8 @@
                 display: none !important;
             }
 
-            .fee-collect-page .desktop-collect-layout > .fcp-items-col {
+            .fee-collect-page .desktop-collect-layout > .fcp-items-col,
+            .fee-collect-page .desktop-collect-layout > .fcp-cats-col {
                 display: none !important;
             }
 
@@ -4273,54 +4274,6 @@
             background: var(--c-surface);
         }
 
-        .fee-collect-page .fcp-cat-tabs {
-            display: flex;
-            gap: 2px;
-            padding: 0 12px;
-            border-bottom: 1px solid var(--c-border);
-            overflow-x: auto;
-            scrollbar-width: none;
-        }
-
-        .fee-collect-page .fcp-cat-tabs .cat-item,
-        .fee-collect-page .fcp-cat-tabs .inv-cat-item {
-            display: inline-flex !important;
-            align-items: center;
-            flex: 0 0 auto;
-            gap: 6px;
-            padding: 10px 12px !important;
-            margin: 0 0 -1px;
-            border: 0 !important;
-            border-bottom: 2px solid transparent !important;
-            border-radius: 0 !important;
-            background: none !important;
-            box-shadow: none !important;
-            color: var(--c-text-muted) !important;
-            font: inherit;
-            font-size: 13px;
-            font-weight: 500;
-            white-space: nowrap;
-            cursor: pointer;
-        }
-
-        .fee-collect-page .fcp-cat-tabs .cat-item:hover,
-        .fee-collect-page .fcp-cat-tabs .inv-cat-item:hover {
-            color: var(--c-text) !important;
-        }
-
-        .fee-collect-page .fcp-cat-tabs .cat-item.active,
-        .fee-collect-page .fcp-cat-tabs .inv-cat-item.active {
-            color: var(--c-primary) !important;
-            font-weight: 600;
-            border-bottom-color: var(--c-primary) !important;
-        }
-
-        .fee-collect-page .fcp-cat-tabs .cat-item.active .fcp-tab-count,
-        .fee-collect-page .fcp-cat-tabs .inv-cat-item.active .fcp-tab-count {
-            background: var(--c-primary-soft);
-            color: var(--c-primary);
-        }
-
         .fee-collect-page .fcp-items-toolbar {
             display: flex;
             align-items: center;
@@ -5158,28 +5111,61 @@
                 @endphp
                 <div class="desktop-collect-layout row g-4">
 
-                    {{-- LEFT: category tabs, search and one table of fees and items --}}
-                    <div class="col-12 col-lg-8 fcp-items-col">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 fcp-items-card">
-                            <div class="fcp-cat-tabs" id="categoryList" role="tablist" aria-label="{{ __('Category') }}">
-                                <button type="button" role="tab" aria-selected="false" class="cat-item" data-cat="__due">
-                                    <span class="cat-name">{{ __('Due') }}</span>
-                                    <span class="ds-tab__count fcp-tab-count">{{ $dueTabCount }}</span>
-                                </button>
-                                @foreach ($feeSets as $feeSetId => $fees)
-                                    <button type="button" role="tab" aria-selected="false" class="cat-item" data-cat="{{ $feeSetId }}">
-                                        <span class="cat-name" title="{{ $fees->first()->feeSet->name }}">{{ $fees->first()->feeSet->name }}</span>
-                                        <span class="ds-tab__count fcp-tab-count">{{ $fees->count() }}</span>
-                                    </button>
-                                @endforeach
-                                @foreach ($inventoryCategories as $cat)
-                                    <button type="button" role="tab" aria-selected="false" class="inv-cat-item" data-inv-cat="{{ $cat->id }}">
-                                        <span class="cat-name" title="{{ $cat->name }}">{{ $cat->name }}</span>
-                                        <span class="ds-tab__count fcp-tab-count">{{ $cat->items->count() }}</span>
-                                    </button>
-                                @endforeach
+                    {{-- LEFT: categories (fee sets and inventory) --}}
+                    <div class="col-12 col-lg-3 col-xl-2 fcp-cats-col">
+                        <div class="card border-0 shadow-sm rounded-4 mb-3 category-panel-card">
+                            <div class="card-header bg-white border-bottom py-3 px-4" style="border-color:#f1f5f9!important">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fs-5"><i class="fas fa-folder" aria-hidden="true"></i></span>
+                                    <span class="panel-eyebrow">{{ __('Fee Categories') }}</span>
+                                </div>
                             </div>
+                            <div class="card-body p-3">
+                                <div class="d-flex flex-column gap-2" id="categoryList">
+                                    <div class="cat-item d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
+                                        style="background:#f8fafc;cursor:pointer" data-cat="__due">
+                                        <span class="cat-name text-secondary fw-medium" style="font-size:13px">{{ __('All due') }}</span>
+                                        <span class="cat-badge badge rounded-pill mono" style="font-size:11px;background:#e2e8f0;color:#64748b">{{ $dueTabCount }}</span>
+                                    </div>
+                                    @foreach ($feeSets as $feeSetId => $fees)
+                                        <div class="cat-item d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
+                                            style="background:#f8fafc;cursor:pointer" data-cat="{{ $feeSetId }}">
+                                            <span class="cat-name text-secondary fw-medium" style="font-size:13px">{{ $fees->first()->feeSet->name }}</span>
+                                            <span class="cat-badge badge rounded-pill mono" style="font-size:11px;background:#e2e8f0;color:#64748b">{{ $fees->count() }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
 
+                        <div class="card border-0 shadow-sm rounded-4 category-panel-card">
+                            <div class="card-header bg-white border-bottom py-3 px-4" style="border-color:#f1f5f9!important">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fs-5"><i class="fas fa-box" aria-hidden="true"></i></span>
+                                    <span class="panel-eyebrow">{{ __('Inventory') }}</span>
+                                </div>
+                            </div>
+                            <div class="card-body p-3">
+                                @if ($inventoryCategories->isNotEmpty())
+                                    <div class="d-flex flex-column gap-2" id="invCategoryList">
+                                        @foreach ($inventoryCategories as $cat)
+                                            <div class="inv-cat-item d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
+                                                style="background:#f8fafc;cursor:pointer" data-inv-cat="{{ $cat->id }}">
+                                                <span class="text-secondary fw-medium" style="font-size:13px">{{ $cat->name }}</span>
+                                                <span class="badge rounded-pill mono" style="font-size:11px;background:#e2e8f0;color:#64748b">{{ $cat->items->count() }}</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <p class="text-muted mb-0" style="font-size:12px">{{ __('No inventory items available.') }}</p>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- MIDDLE: search and one table of fees and items --}}
+                    <div class="col-12 col-lg-5 col-xl-6 fcp-items-col">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 fcp-items-card">
                             <div class="fcp-items-toolbar">
                                 <input type="search" id="itemSearch" class="form-control fcp-items-search" autocomplete="off"
                                     aria-label="{{ __('Search fees and items') }}" placeholder="{{ __('Search fees and items…') }}">
@@ -6554,7 +6540,6 @@
             function activateTab($tab, filter) {
                 $catItems.removeClass('active');
                 $('.inv-cat-item').removeClass('active');
-                $('#categoryList [role="tab"]').attr('aria-selected', 'false');
                 $tab.addClass('active').attr('aria-selected', 'true');
                 activeFilter = filter;
                 renderRows();
