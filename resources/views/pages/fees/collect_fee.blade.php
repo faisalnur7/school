@@ -2111,7 +2111,8 @@
                 display: none !important;
             }
 
-            .fee-collect-page .desktop-collect-layout > .fcp-items-col {
+            .fee-collect-page .desktop-collect-layout > .fcp-items-col,
+            .fee-collect-page .desktop-collect-layout > .fcp-cats-col {
                 display: none !important;
             }
 
@@ -4253,7 +4254,8 @@
         .fee-collect-page .assigned-fees-tabs {
             flex-wrap: nowrap;
             overflow-x: auto;
-            scrollbar-width: thin;
+            overflow-y: hidden;
+            scrollbar-width: none;
         }
 
         .fee-collect-page .assigned-fees-tabs .nav-item {
@@ -4273,52 +4275,126 @@
             background: var(--c-surface);
         }
 
-        .fee-collect-page .fcp-cat-tabs {
-            display: flex;
-            gap: 2px;
-            padding: 0 12px;
-            border-bottom: 1px solid var(--c-border);
-            overflow-x: auto;
-            scrollbar-width: none;
+        /* Collect tab sidebar: a quiet list, one clear selected state, all from theme tokens */
+        html body .fee-collect-page .fcp-cats-card {
+            border: 1px solid var(--c-border) !important;
+            background: var(--c-surface) !important;
+            box-shadow: none !important;
+            overflow: hidden;
         }
 
-        .fee-collect-page .fcp-cat-tabs .cat-item,
-        .fee-collect-page .fcp-cat-tabs .inv-cat-item {
-            display: inline-flex !important;
+        html body .fee-collect-page .fcp-cats-card > .card-header {
+            padding: 12px 14px !important;
+            background: transparent !important;
+            border-bottom: 1px solid var(--c-border) !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-card > .card-header .fs-5 {
+            display: inline-flex;
             align-items: center;
-            flex: 0 0 auto;
-            gap: 6px;
-            padding: 10px 12px !important;
-            margin: 0 0 -1px;
-            border: 0 !important;
-            border-bottom: 2px solid transparent !important;
-            border-radius: 0 !important;
-            background: none !important;
-            box-shadow: none !important;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 7px;
+            background: var(--c-primary-soft);
+            color: var(--c-primary) !important;
+            font-size: 12px !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-card > .card-header .fs-5 i {
+            color: inherit !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-card > .card-header .panel-eyebrow {
             color: var(--c-text-muted) !important;
-            font: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .08em;
+        }
+
+        html body .fee-collect-page .fcp-cats-card > .card-body {
+            padding: 8px !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-card .card-body > .d-flex {
+            gap: 2px !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-col .cat-item,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item {
+            position: relative;
+            cursor: pointer;
+            padding: 9px 10px !important;
+            border: 0 !important;
+            border-radius: 8px !important;
+            background: transparent !important;
+            color: var(--c-text) !important;
             font-size: 13px;
             font-weight: 500;
-            white-space: nowrap;
-            cursor: pointer;
+            transition: background .12s, color .12s;
         }
 
-        .fee-collect-page .fcp-cat-tabs .cat-item:hover,
-        .fee-collect-page .fcp-cat-tabs .inv-cat-item:hover {
-            color: var(--c-text) !important;
+        html body .fee-collect-page .fcp-cats-col .cat-item .cat-name,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item > span:first-child {
+            color: inherit !important;
+            font-weight: inherit !important;
         }
 
-        .fee-collect-page .fcp-cat-tabs .cat-item.active,
-        .fee-collect-page .fcp-cat-tabs .inv-cat-item.active {
+        html body .fee-collect-page .fcp-cats-col .cat-item:hover,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item:hover {
+            background: var(--c-bg) !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-col .cat-item:focus-visible,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item:focus-visible {
+            outline: 2px solid var(--c-primary);
+            outline-offset: -2px;
+        }
+
+        html body .fee-collect-page .fcp-cats-col .cat-item.active,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item.active {
+            background: var(--c-primary-soft) !important;
             color: var(--c-primary) !important;
             font-weight: 600;
-            border-bottom-color: var(--c-primary) !important;
+            box-shadow: none !important;
         }
 
-        .fee-collect-page .fcp-cat-tabs .cat-item.active .fcp-tab-count,
-        .fee-collect-page .fcp-cat-tabs .inv-cat-item.active .fcp-tab-count {
-            background: var(--c-primary-soft);
-            color: var(--c-primary);
+        /* The layout's overflow-x: hidden turns body and .content-wrapper into scroll boxes, which stops sticky; clip hides the same overflow without that. */
+        body:has(.fcp-cats-sticky),
+        body:has(.fcp-cats-sticky) .content-wrapper {
+            overflow-x: clip !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-sticky {
+            position: sticky;
+            top: 12px;
+            max-height: calc(100vh - 24px);
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        /* "All due" is the overview, so it keeps a little space from the individual categories */
+        html body .fee-collect-page .fcp-cats-col .cat-item[data-cat="__due"] {
+            margin-bottom: 8px;
+        }
+
+        html body .fee-collect-page .fcp-cats-col .cat-item .badge,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item .badge {
+            min-width: 1.75rem;
+            padding: 0.25rem 0.5rem !important;
+            background: var(--c-bg) !important;
+            color: var(--c-text-muted) !important;
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            font-variant-numeric: tabular-nums;
+        }
+
+        html body .fee-collect-page .fcp-cats-col .cat-item.active .badge,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item.active .badge {
+            background: var(--c-primary) !important;
+            color: var(--c-on-primary) !important;
         }
 
         .fee-collect-page .fcp-items-toolbar {
@@ -4596,6 +4672,8 @@
         .fee-collect-page .assigned-fees-tabs {
             gap: 2px;
             padding: 0;
+            overflow-y: hidden;
+            scrollbar-width: none;
         }
 
         .fee-collect-page .assigned-fees-tabs .nav-link,
@@ -5158,28 +5236,63 @@
                 @endphp
                 <div class="desktop-collect-layout row g-4">
 
-                    {{-- LEFT: category tabs, search and one table of fees and items --}}
-                    <div class="col-12 col-lg-8 fcp-items-col">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 fcp-items-card">
-                            <div class="fcp-cat-tabs" id="categoryList" role="tablist" aria-label="{{ __('Category') }}">
-                                <button type="button" role="tab" aria-selected="false" class="cat-item" data-cat="__due">
-                                    <span class="cat-name">{{ __('Due') }}</span>
-                                    <span class="ds-tab__count fcp-tab-count">{{ $dueTabCount }}</span>
-                                </button>
-                                @foreach ($feeSets as $feeSetId => $fees)
-                                    <button type="button" role="tab" aria-selected="false" class="cat-item" data-cat="{{ $feeSetId }}">
-                                        <span class="cat-name" title="{{ $fees->first()->feeSet->name }}">{{ $fees->first()->feeSet->name }}</span>
-                                        <span class="ds-tab__count fcp-tab-count">{{ $fees->count() }}</span>
-                                    </button>
-                                @endforeach
-                                @foreach ($inventoryCategories as $cat)
-                                    <button type="button" role="tab" aria-selected="false" class="inv-cat-item" data-inv-cat="{{ $cat->id }}">
-                                        <span class="cat-name" title="{{ $cat->name }}">{{ $cat->name }}</span>
-                                        <span class="ds-tab__count fcp-tab-count">{{ $cat->items->count() }}</span>
-                                    </button>
-                                @endforeach
+                    {{-- LEFT: categories (fee sets and inventory) --}}
+                    <div class="col-12 col-lg-3 col-xl-2 fcp-cats-col">
+                      <div class="fcp-cats-sticky">
+                        <div class="card border-0 shadow-sm rounded-4 mb-3 category-panel-card fcp-cats-card">
+                            <div class="card-header bg-white border-bottom py-3 px-4" style="border-color:#f1f5f9!important">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fs-5"><i class="fas fa-folder" aria-hidden="true"></i></span>
+                                    <span class="panel-eyebrow">{{ __('Fee Categories') }}</span>
+                                </div>
                             </div>
+                            <div class="card-body p-3">
+                                <div class="d-flex flex-column gap-2" id="categoryList">
+                                    <div role="button" tabindex="0" class="cat-item d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
+                                        data-cat="__due">
+                                        <span class="cat-name text-secondary fw-medium">{{ __('All due') }}</span>
+                                        <span class="cat-badge badge rounded-pill mono">{{ $dueTabCount }}</span>
+                                    </div>
+                                    @foreach ($feeSets as $feeSetId => $fees)
+                                        <div role="button" tabindex="0" class="cat-item d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
+                                            data-cat="{{ $feeSetId }}">
+                                            <span class="cat-name text-secondary fw-medium">{{ $fees->first()->feeSet->name }}</span>
+                                            <span class="cat-badge badge rounded-pill mono">{{ $fees->count() }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
 
+                        <div class="card border-0 shadow-sm rounded-4 category-panel-card fcp-cats-card">
+                            <div class="card-header bg-white border-bottom py-3 px-4" style="border-color:#f1f5f9!important">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fs-5"><i class="fas fa-box" aria-hidden="true"></i></span>
+                                    <span class="panel-eyebrow">{{ __('Inventory') }}</span>
+                                </div>
+                            </div>
+                            <div class="card-body p-3">
+                                @if ($inventoryCategories->isNotEmpty())
+                                    <div class="d-flex flex-column gap-2" id="invCategoryList">
+                                        @foreach ($inventoryCategories as $cat)
+                                            <div role="button" tabindex="0" class="inv-cat-item d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
+                                                data-inv-cat="{{ $cat->id }}">
+                                                <span class="text-secondary fw-medium">{{ $cat->name }}</span>
+                                                <span class="badge rounded-pill mono">{{ $cat->items->count() }}</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <p class="text-muted mb-0" style="font-size:12px">{{ __('No inventory items available.') }}</p>
+                                @endif
+                            </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {{-- MIDDLE: search and one table of fees and items --}}
+                    <div class="col-12 col-lg-5 col-xl-6 fcp-items-col">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 fcp-items-card">
                             <div class="fcp-items-toolbar">
                                 <input type="search" id="itemSearch" class="form-control fcp-items-search" autocomplete="off"
                                     aria-label="{{ __('Search fees and items') }}" placeholder="{{ __('Search fees and items…') }}">
@@ -5374,7 +5487,7 @@
                                     <div class="scroll-area" style="max-height:360px">
                                         <div id="cartEmpty" class="mobile-empty-cart text-center py-5 text-muted">
                                             <div style="font-size:40px;opacity:.18"><i class="fas fa-shopping-cart" aria-hidden="true"></i></div>
-                                            <p class="mt-3 mb-0 fw-medium" style="font-size:13px">
+                                            <p class="mt-3 mb-0 fw-medium">
                                                 {{ __('Tick fees or items on the left to add them.') }}
                                             </p>
                                         </div>
@@ -6554,7 +6667,6 @@
             function activateTab($tab, filter) {
                 $catItems.removeClass('active');
                 $('.inv-cat-item').removeClass('active');
-                $('#categoryList [role="tab"]').attr('aria-selected', 'false');
                 $tab.addClass('active').attr('aria-selected', 'true');
                 activeFilter = filter;
                 renderRows();
@@ -6567,6 +6679,13 @@
 
             $(document).on('click', '.inv-cat-item', function() {
                 activateTab($(this), { type: 'inv', sel: $(this).data('inv-cat') });
+            });
+
+            $('.fcp-cats-col').on('keydown', '.cat-item, .inv-cat-item', function(event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    $(this).trigger('click');
+                }
             });
 
             $('#itemSearch').on('input', renderRows);

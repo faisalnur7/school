@@ -147,7 +147,7 @@ class CollectPaymentPageAuditTest extends TestCase
 
         $html = $this->page()->getContent();
 
-        $this->assertStringContainsString('id="categoryList" role="tablist"', $html);
+        $this->assertStringContainsString('id="categoryList"', $html);
         $this->assertStringContainsString('data-cat="__due"', $html);
         $this->assertStringContainsString('id="itemSearch"', $html);
         $this->assertStringContainsString('id="selectDueBtn"', $html);
@@ -192,5 +192,37 @@ class CollectPaymentPageAuditTest extends TestCase
         $this->assertStringContainsString('Collected in 2026', $html);
         $this->assertStringContainsString('Deleting a payment also removes its accounting and inventory records.', $html);
         $this->assertStringContainsString('id="paymentDeleteForm' . $payment->id . '"', $html);
+    }
+
+    public function test_the_collect_note_is_shown_on_the_receipt(): void
+    {
+        $payment = Payment::create([
+            'student_id' => $this->student->id,
+            'amount' => 480,
+            'gross_amount' => 480,
+            'discount_amount' => 0,
+            'payment_date' => '2026-11-24',
+            'payment_method' => 'Cash',
+            'receipt_no' => 'R-NOTE-1',
+            'description' => 'Student fee collection | Note: Paid by the father',
+        ]);
+        $plain = Payment::create([
+            'student_id' => $this->student->id,
+            'amount' => 100,
+            'gross_amount' => 100,
+            'discount_amount' => 0,
+            'payment_date' => '2026-11-25',
+            'payment_method' => 'Cash',
+            'receipt_no' => 'R-NOTE-2',
+            'description' => 'Student fee collection',
+        ]);
+
+        $this->assertSame('Paid by the father', $payment->receipt_note);
+        $this->assertNull($plain->receipt_note);
+
+        $this->actingAs($this->user)->get(route('payments.receipt', $payment->id))
+            ->assertOk()->assertSee('Paid by the father');
+        $this->actingAs($this->user)->get(route('payments.receipt', $plain->id))
+            ->assertOk()->assertDontSee('receipt-note', false);
     }
 }

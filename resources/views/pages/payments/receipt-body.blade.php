@@ -252,6 +252,13 @@
     @endif
 </div>
 
+@if($payment->receipt_note)
+    <div class="receipt-note" style="margin-top:8px;font-size:10px;color:#333">
+        <span style="letter-spacing:.06em;text-transform:uppercase;font-weight:700">Note:</span>
+        {{ $payment->receipt_note }}
+    </div>
+@endif
+
 {{-- Stamp + Signature --}}
 <div class="stamp-row">
     <div class="stamp">{{ $balanceDue > 0 ? '⚠ DUE' : '✓ PAID' }}</div>

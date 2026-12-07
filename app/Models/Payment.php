@@ -72,6 +72,20 @@ class Payment extends Model
         return $this->belongsTo(User::class,'collected_by');
     }
 
+    /** The note typed on the Collect payment page; it is stored after " | Note: " in the description. */
+    public function getReceiptNoteAttribute(): ?string
+    {
+        $description = (string) $this->description;
+        $marker = ' | Note: ';
+        $at = strrpos($description, $marker);
+        if ($at === false) {
+            return null;
+        }
+        $note = trim(substr($description, $at + strlen($marker)));
+
+        return $note === '' ? null : $note;
+    }
+
     public function getFeeReceivedAmountAttribute(): float
     {
         $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();

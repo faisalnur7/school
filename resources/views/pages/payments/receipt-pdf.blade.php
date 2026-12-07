@@ -101,6 +101,9 @@
             <tr class="paid"><td>Total Paid</td><td class="right">BDT {{ number_format((float) ($receiptSummary['totalPaid'] ?? $payment->amount), 2) }}</td></tr>
             @if(($receiptSummary['balanceDue'] ?? 0) > 0)<tr><td>Balance Due</td><td class="right">BDT {{ number_format((float) $receiptSummary['balanceDue'], 2) }}</td></tr>@endif
         </table>
+        @if($payment->receipt_note)
+            <div class="receipt-note" style="margin-top:8px;font-size:8pt"><b>NOTE:</b> {{ $payment->receipt_note }}</div>
+        @endif
         <table style="margin-top:16px"><tr><td><span class="stamp">{{ ($receiptSummary['balanceDue'] ?? 0) > 0 ? 'DUE' : 'PAID' }}</span></td><td class="signature">____________________<br>Authorised Signature</td></tr></table>
         @if(($receiptSummary['balanceDue'] ?? 0) > 0)
             <div style="text-align:right;color:#b45309;font-weight:bold;font-size:8pt;margin-top:8px">Outstanding balance after this payment: BDT {{ number_format((float) $receiptSummary['balanceDue'], 2) }}</div>
