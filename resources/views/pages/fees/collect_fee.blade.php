@@ -4278,48 +4278,78 @@
         html body .fee-collect-page .fcp-cats-card {
             border: 1px solid var(--c-border) !important;
             background: var(--c-surface) !important;
-            box-shadow: none !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .06) !important;
+            overflow: hidden;
+        }
+
+        html body .fee-collect-page .fcp-cats-card > .card-header {
+            background: var(--c-primary-soft) !important;
+            border-bottom: 1px solid var(--c-border) !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-card > .card-header .fs-5 {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--c-primary);
+            color: var(--c-on-primary);
+            font-size: 13px !important;
+        }
+
+        html body .fee-collect-page .fcp-cats-card > .card-header .panel-eyebrow {
+            color: var(--c-primary) !important;
+            font-weight: 700;
         }
 
         html body .fee-collect-page .fcp-cats-col .cat-item,
         html body .fee-collect-page .fcp-cats-col .inv-cat-item {
             cursor: pointer;
-            border: 1px solid transparent !important;
-            border-radius: 8px !important;
-            background: transparent !important;
-            color: var(--c-text-muted) !important;
+            border: 1px solid var(--c-border) !important;
+            border-radius: 10px !important;
+            background: var(--c-surface) !important;
+            color: var(--c-text) !important;
             font-size: 13px;
-            font-weight: 500;
+            font-weight: 600;
             transition: background .12s, color .12s, border-color .12s;
+        }
+
+        html body .fee-collect-page .fcp-cats-col .cat-item .cat-name,
+        html body .fee-collect-page .fcp-cats-col .inv-cat-item > span:first-child {
+            color: inherit !important;
+            font-weight: inherit !important;
         }
 
         html body .fee-collect-page .fcp-cats-col .cat-item:hover,
         html body .fee-collect-page .fcp-cats-col .inv-cat-item:hover {
-            background: var(--c-bg) !important;
-            color: var(--c-text) !important;
+            background: var(--c-primary-soft) !important;
+            border-color: var(--c-primary) !important;
+            color: var(--c-primary) !important;
             transform: none !important;
             box-shadow: none !important;
         }
 
         html body .fee-collect-page .fcp-cats-col .cat-item.active,
         html body .fee-collect-page .fcp-cats-col .inv-cat-item.active {
-            background: var(--c-primary-soft) !important;
+            background: var(--c-primary) !important;
             border-color: var(--c-primary) !important;
-            color: var(--c-primary) !important;
-            font-weight: 600;
+            color: var(--c-on-primary) !important;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, .18) !important;
         }
 
         html body .fee-collect-page .fcp-cats-col .cat-item .badge,
         html body .fee-collect-page .fcp-cats-col .inv-cat-item .badge {
-            background: var(--c-bg) !important;
-            color: var(--c-text-muted) !important;
-            font-weight: 600 !important;
+            background: var(--c-primary-soft) !important;
+            color: var(--c-primary) !important;
+            font-weight: 700 !important;
         }
 
         html body .fee-collect-page .fcp-cats-col .cat-item.active .badge,
         html body .fee-collect-page .fcp-cats-col .inv-cat-item.active .badge {
-            background: var(--c-primary) !important;
-            color: var(--c-on-primary) !important;
+            background: var(--c-on-primary) !important;
+            color: var(--c-primary) !important;
         }
 
         .fee-collect-page .fcp-items-toolbar {
