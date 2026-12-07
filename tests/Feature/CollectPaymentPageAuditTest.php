@@ -140,4 +140,57 @@ class CollectPaymentPageAuditTest extends TestCase
         $this->assertMatchesRegularExpression('#<button type="submit"(?=[^>]*form="paymentDeleteForm' . $payment->id . '")(?=[^>]*row-actions__item--danger)[^>]*>#', $html);
         $this->assertStringContainsString('payment-history-receipt-btn', $html);
     }
+
+    public function test_collect_tab_lists_fees_in_one_table_with_tabs_and_search(): void
+    {
+        $this->fee();
+
+        $html = $this->page()->getContent();
+
+        $this->assertStringContainsString('id="categoryList" role="tablist"', $html);
+        $this->assertStringContainsString('data-cat="__due"', $html);
+        $this->assertStringContainsString('id="itemSearch"', $html);
+        $this->assertStringContainsString('id="selectDueBtn"', $html);
+        // The fee is a table row with a checkbox, and still carries the data the cart reads.
+        $this->assertMatchesRegularExpression('#<tr class="fee-card" data-row\s+data-cat="\d+"\s+data-id="\d+"\s+data-amount="480(\.0+)?"#', $html);
+        $this->assertStringContainsString('class="fcp-row-check"', $html);
+        $this->assertStringContainsString('after 720.00 waiver', $html);
+    }
+
+    public function test_payment_panel_has_remaining_due_and_a_method(): void
+    {
+        $this->fee();
+
+        $html = $this->page()->getContent();
+
+        // 480.00 is the fee after the waiver, and it is the only thing owed.
+        $this->assertStringContainsString('data-total-due="480.00"', $html);
+        $this->assertStringContainsString('Remaining due after this payment', $html);
+        $this->assertStringContainsString('id="remainingDue"', $html);
+        $this->assertStringContainsString('<select id="paymentMethod" name="payment_method"', $html);
+        $this->assertStringContainsString('<option value="Bank Transfer">', $html);
+        $this->assertStringContainsString('<input type="hidden" id="paymentAmount" name="payment_amount"', $html);
+    }
+
+    public function test_history_tab_shows_method_items_and_collector(): void
+    {
+        $payment = Payment::create([
+            'student_id' => $this->student->id,
+            'amount' => 480,
+            'gross_amount' => 1200,
+            'discount_amount' => 0,
+            'payment_date' => '2026-11-24',
+            'payment_method' => 'Bank Transfer',
+            'receipt_no' => 'R-AUDIT-2',
+            'collected_by' => $this->user->id,
+        ]);
+
+        $html = $this->page()->getContent();
+
+        $this->assertStringContainsString('<span class="ds-tag">Bank Transfer</span>', $html);
+        $this->assertStringContainsString('24 Nov 2026 · ' . $this->user->name, $html);
+        $this->assertStringContainsString('Collected in 2026', $html);
+        $this->assertStringContainsString('Deleting a payment also removes its accounting and inventory records.', $html);
+        $this->assertStringContainsString('id="paymentDeleteForm' . $payment->id . '"', $html);
+    }
 }

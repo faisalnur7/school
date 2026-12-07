@@ -135,6 +135,6 @@ class FeeCollectionPaymentHistoryOrderTest extends TestCase
         $this->assertStringNotContainsString('%', strip_tags($discounted));
 
         $this->assertStringContainsString('RCPT-PLAIN', $plain);
-        $this->assertStringContainsString('payment-history-deductions is-empty', $plain);
+        $this->assertStringNotContainsString('payment-history-deduction-label', $plain);
     }
 }

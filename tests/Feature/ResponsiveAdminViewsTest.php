@@ -925,16 +925,12 @@ class ResponsiveAdminViewsTest extends TestCase
         );
         $this->assertStringContainsString('@container payment-history (max-width: 919.98px) {', $source);
         $this->assertMatchesRegularExpression(
-            '/\.payment-history-table tbody tr \{[^}]*grid-template-areas:\s*"receipt actions"\s*"date date"\s*"items items"\s*"gross paid"\s*"deductions deductions"\s*"collector collector";/s',
+            '/\.payment-history-table tbody tr \{[^}]*grid-template-areas:\s*"receipt paid"\s*"items items"\s*"method gross"\s*"actions actions";/s',
             $source
         );
-        $this->assertStringContainsString('<th class="px-3 py-3">{{ __(\'Deductions (৳)\') }}</th>', $source);
-        // Receipt is the visible action; Print then Delete sit in the row menu, Delete last.
+        $this->assertStringContainsString('<th class="px-3 py-3">{{ __(\'Method\') }}</th>', $source);
+        // Receipt is the visible action; Delete sits in the row menu.
         $this->assertStringContainsString('payment-history-receipt-btn', $source);
-        $this->assertLessThan(
-            strpos($source, "{{ __('Delete payment') }}</x-row-actions.item>"),
-            strpos($source, "{{ __('Print receipt') }}</x-row-actions.item>")
-        );
         $this->assertStringContainsString('<x-row-actions.item form="paymentDeleteForm{{ $payment->id }}" icon="fa-trash" danger>', $source);
     }
 

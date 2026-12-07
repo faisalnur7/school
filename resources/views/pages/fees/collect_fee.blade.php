@@ -1382,12 +1382,10 @@
                 display: grid;
                 grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
                 grid-template-areas:
-                    "receipt actions"
-                    "date date"
+                    "receipt paid"
                     "items items"
-                    "gross paid"
-                    "deductions deductions"
-                    "collector collector";
+                    "method gross"
+                    "actions actions";
                 column-gap: 0.75rem;
                 row-gap: 0.5rem;
                 padding: 0.875rem 1rem;
@@ -2113,8 +2111,7 @@
                 display: none !important;
             }
 
-            .fee-collect-page .desktop-collect-layout > .col-12.col-lg-3.col-xl-2,
-            .fee-collect-page .desktop-collect-layout > .col-12.col-lg-5.col-xl-6 {
+            .fee-collect-page .desktop-collect-layout > .fcp-items-col {
                 display: none !important;
             }
 
@@ -4267,8 +4264,250 @@
             display: none;
         }
 
+        /* Collect tab: category tabs, search, one table, plain payment panel */
+        .fee-collect-page .fcp-items-card {
+            border: 1px solid var(--c-border) !important;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: var(--c-surface);
+        }
+
+        .fee-collect-page .fcp-cat-tabs {
+            display: flex;
+            gap: 2px;
+            padding: 0 12px;
+            border-bottom: 1px solid var(--c-border);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .fee-collect-page .fcp-cat-tabs .cat-item,
+        .fee-collect-page .fcp-cat-tabs .inv-cat-item {
+            display: inline-flex !important;
+            align-items: center;
+            flex: 0 0 auto;
+            gap: 6px;
+            padding: 10px 12px !important;
+            margin: 0 0 -1px;
+            border: 0 !important;
+            border-bottom: 2px solid transparent !important;
+            border-radius: 0 !important;
+            background: none !important;
+            box-shadow: none !important;
+            color: var(--c-text-muted) !important;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .fee-collect-page .fcp-cat-tabs .cat-item:hover,
+        .fee-collect-page .fcp-cat-tabs .inv-cat-item:hover {
+            color: var(--c-text) !important;
+        }
+
+        .fee-collect-page .fcp-cat-tabs .cat-item.active,
+        .fee-collect-page .fcp-cat-tabs .inv-cat-item.active {
+            color: var(--c-primary) !important;
+            font-weight: 600;
+            border-bottom-color: var(--c-primary) !important;
+        }
+
+        .fee-collect-page .fcp-cat-tabs .cat-item.active .fcp-tab-count,
+        .fee-collect-page .fcp-cat-tabs .inv-cat-item.active .fcp-tab-count {
+            background: var(--c-primary-soft);
+            color: var(--c-primary);
+        }
+
+        .fee-collect-page .fcp-items-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        .fee-collect-page .fcp-items-search {
+            flex: 1;
+            height: 34px;
+            font-size: 13px;
+            border-radius: 10px;
+        }
+
+        .fee-collect-page .fcp-items-toolbar .ds-btn {
+            height: 34px;
+        }
+
+        .fee-collect-page .fcp-items-order {
+            margin-left: 4px;
+            font-size: 12px;
+            color: var(--c-text-muted);
+            white-space: nowrap;
+        }
+
+        .fee-collect-page .fcp-items-scroll {
+            flex: 1;
+            min-height: 220px;
+            max-height: 62vh;
+            overflow: auto;
+        }
+
+        .fee-collect-page .fcp-items-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .fee-collect-page .fcp-items-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            padding: 8px 12px;
+            background: var(--c-surface-muted);
+            border-bottom: 1px solid var(--c-border);
+            color: var(--c-text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .fee-collect-page .fcp-items-table thead th.text-end {
+            text-align: right;
+        }
+
+        .fee-collect-page .fcp-items-table tbody td {
+            padding: 7px 12px;
+            border-bottom: 1px solid var(--c-border);
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .fee-collect-page .fcp-items-table tbody tr.fee-card,
+        .fee-collect-page .fcp-items-table tbody tr.inv-due-card,
+        .fee-collect-page .fcp-items-table tbody tr.inv-item-card {
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            color: var(--c-text) !important;
+            box-shadow: none !important;
+            transform: none !important;
+            cursor: pointer;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.12s ease;
+        }
+
+        /* A row that is already in the cart stays clickable so it can be unticked. */
+        .fee-collect-page .fcp-items-table tbody tr.in-cart {
+            pointer-events: auto;
+            opacity: 1 !important;
+        }
+
+        .fee-collect-page .fcp-items-table tbody tr.fee-card:hover,
+        .fee-collect-page .fcp-items-table tbody tr.inv-due-card:hover,
+        .fee-collect-page .fcp-items-table tbody tr.inv-item-card:hover {
+            background: var(--c-surface-muted) !important;
+        }
+
+        .fee-collect-page .fcp-items-table tbody tr.in-cart,
+        .fee-collect-page .fcp-items-table tbody tr.in-cart:hover {
+            background: var(--c-primary-soft) !important;
+        }
+
+        .fee-collect-page .fcp-items-table tbody tr.inv-item-card--out {
+            color: var(--c-text-muted) !important;
+            cursor: not-allowed;
+            opacity: 1;
+        }
+
+        .fee-collect-page .fcp-check-cell {
+            width: 40px;
+        }
+
+        .fee-collect-page .fcp-items-table input[type='checkbox'] {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            accent-color: var(--c-primary);
+            cursor: pointer;
+        }
+
+        .fee-collect-page .fcp-items-table .fcp-fee-amount {
+            color: var(--c-text);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .fee-collect-page .fcp-row-name {
+            font-weight: 600;
+        }
+
+        .fee-collect-page .fcp-nowrap {
+            white-space: nowrap;
+        }
+
+        .fee-collect-page .fcp-no-rows {
+            padding: 40px 12px !important;
+            text-align: center;
+            color: var(--c-text-muted);
+        }
+
+        .fee-collect-page.payment-request-locked .fcp-items-table tbody tr {
+            cursor: default;
+        }
+
+        .fee-collect-page .fcp-cart-count {
+            font-size: 12px;
+            color: var(--c-text-muted);
+            font-weight: 400;
+        }
+
+        .fee-collect-page #cartBadge.fcp-cart-count {
+            min-width: 0;
+            padding: 0 !important;
+            font-size: 12px !important;
+            font-weight: 400 !important;
+        }
+
+        .fee-collect-page .fcp-remaining {
+            display: flex;
+            justify-content: space-between;
+            margin: -0.5rem 0 1rem;
+            font-size: 12px;
+            color: var(--c-text-muted);
+        }
+
+        .fee-collect-page .payment-meta-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0 8px;
+        }
+
+        .fee-collect-page .cart-line-discount,
+        .fee-collect-page .cart-line-gross {
+            display: block;
+            font-size: 11px;
+        }
+
+        .fee-collect-page .cart-line-discount {
+            color: var(--c-primary);
+        }
+
+        .fee-collect-page .cart-line-gross {
+            text-decoration: line-through;
+        }
+
+        .fee-collect-page .cart-line-breakdown {
+            font-size: 12px;
+            color: var(--c-text-muted);
+        }
+
         /* Fees tab: chips, underline tabs, one toolbar row, plain table */
-        .fee-collect-page .fcp-fees-head,
+        .fee-collect-page .fcp-panel-head,
         .fee-collect-page .fcp-fees-toolbar {
             display: flex;
             align-items: center;
@@ -4282,7 +4521,7 @@
             padding: 10px 16px;
         }
 
-        .fee-collect-page .fcp-fees-title {
+        .fee-collect-page .fcp-panel-title {
             margin: 0 8px 0 0;
             font-size: 16px;
             font-weight: 700;
@@ -4443,9 +4682,83 @@
                 min-height: 40px;
             }
 
-            .fee-collect-page .fcp-fees-head,
+            .fee-collect-page .fcp-panel-head,
             .fee-collect-page .fcp-fees-toolbar {
                 padding: 10px 12px;
+            }
+        }
+
+        /* History tab: receipt, items, method, amount, paid */
+        .fee-collect-page .fcp-history-order {
+            font-size: 12px;
+            color: var(--c-text-muted);
+        }
+
+        .fee-collect-page .payment-history-table .payment-history-receipt-no {
+            background: none;
+            padding: 0;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .fee-collect-page .payment-history-table .payment-history-items-text {
+            font-weight: 600;
+        }
+
+        .fee-collect-page .payment-history-table td.payment-history-items {
+            min-width: 260px;
+            max-width: 460px;
+        }
+
+        .fee-collect-page .payment-history-table td.payment-history-gross .payment-history-deduction {
+            justify-content: flex-end;
+        }
+
+        @container payment-history (max-width: 919.98px) {
+            .fee-collect-page .payment-history-table tbody tr {
+                grid-template-columns: minmax(0, 1fr) auto;
+            }
+
+            .fee-collect-page .payment-history-table td.payment-history-receipt {
+                grid-area: receipt;
+            }
+
+            .fee-collect-page .payment-history-table td.payment-history-paid {
+                grid-area: paid;
+                padding-top: 0 !important;
+                border-top: 0 !important;
+                text-align: right !important;
+            }
+
+            .fee-collect-page .payment-history-table td.payment-history-paid::before {
+                display: none;
+            }
+
+            .fee-collect-page .payment-history-table td.payment-history-method {
+                grid-area: method;
+                align-self: center;
+            }
+
+            .fee-collect-page .payment-history-table td.payment-history-gross {
+                grid-area: gross;
+                padding-top: 0 !important;
+                border-top: 0 !important;
+                text-align: right !important;
+            }
+
+            .fee-collect-page .payment-history-table td.payment-history-actions {
+                grid-area: actions;
+                justify-self: stretch;
+            }
+
+            .fee-collect-page .payment-history-table .payment-history-action-group {
+                display: flex;
+                gap: 8px;
+            }
+
+            .fee-collect-page .payment-history-table .payment-history-receipt-btn {
+                flex: 1;
+                min-height: 44px;
             }
         }
 
@@ -4836,245 +5149,196 @@
 
                 </div>
 
+                @php
+                    $feeRowsOldestFirst = $pendingFees->sortBy('due_date')->values();
+                    $dueRowsFlat = collect($inventoryDueItems ?? [])->flatMap(fn ($group) => $group);
+                    $dueRowAmount = fn ($dueItem) => (float) ($dueItem->due_amount ?? max(0, $dueItem->subtotal - ($dueItem->paid_amount ?? 0)));
+                    $totalDueAmount = (float) $pendingFees->sum('calculated_net_amount') + (float) $dueRowsFlat->sum(fn ($dueItem) => $dueRowAmount($dueItem));
+                    $dueTabCount = $feeRowsOldestFirst->count() + $dueRowsFlat->count();
+                @endphp
                 <div class="desktop-collect-layout row g-4">
 
-                    {{-- LEFT: Categories --}}
-                    <div class="col-12 col-lg-3 col-xl-2">
+                    {{-- LEFT: category tabs, search and one table of fees and items --}}
+                    <div class="col-12 col-lg-8 fcp-items-col">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 fcp-items-card">
+                            <div class="fcp-cat-tabs" id="categoryList" role="tablist" aria-label="{{ __('Category') }}">
+                                <button type="button" role="tab" aria-selected="false" class="cat-item" data-cat="__due">
+                                    <span class="cat-name">{{ __('Due') }}</span>
+                                    <span class="ds-tab__count fcp-tab-count">{{ $dueTabCount }}</span>
+                                </button>
+                                @foreach ($feeSets as $feeSetId => $fees)
+                                    <button type="button" role="tab" aria-selected="false" class="cat-item" data-cat="{{ $feeSetId }}">
+                                        <span class="cat-name" title="{{ $fees->first()->feeSet->name }}">{{ $fees->first()->feeSet->name }}</span>
+                                        <span class="ds-tab__count fcp-tab-count">{{ $fees->count() }}</span>
+                                    </button>
+                                @endforeach
+                                @foreach ($inventoryCategories as $cat)
+                                    <button type="button" role="tab" aria-selected="false" class="inv-cat-item" data-inv-cat="{{ $cat->id }}">
+                                        <span class="cat-name" title="{{ $cat->name }}">{{ $cat->name }}</span>
+                                        <span class="ds-tab__count fcp-tab-count">{{ $cat->items->count() }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
 
-                        {{-- Fee Categories --}}
-                        <div class="card border-0 shadow-sm rounded-4 mb-3 category-panel-card">
-                            <div class="card-header bg-white border-bottom py-3 px-4"
-                                style="border-color:#f1f5f9!important">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="fs-5"><i class="fas fa-folder" aria-hidden="true"></i></span>
-                                    <span class="panel-eyebrow">{{ __('Fee categories') }}</span>
-                                </div>
+                            <div class="fcp-items-toolbar">
+                                <input type="search" id="itemSearch" class="form-control fcp-items-search" autocomplete="off"
+                                    aria-label="{{ __('Search fees and items') }}" placeholder="{{ __('Search fees and items…') }}">
+                                <button type="button" class="ds-btn ds-btn--secondary" id="selectDueBtn">{{ __('Select all due') }}</button>
+                                <span class="fcp-items-order">{{ __('Oldest first') }}</span>
                             </div>
-                            <div class="card-body p-3">
-                                <div class="d-flex flex-column gap-2" id="categoryList">
-                                    @foreach ($feeSets as $feeSetId => $fees)
-                                        <div class="cat-item d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
-                                            style="background:#f8fafc;cursor:pointer" data-cat="{{ $feeSetId }}">
-                                            <span class="cat-name text-secondary fw-medium" style="font-size:13px" title="{{ $fees->first()->feeSet->name }}">
-                                                {{ $fees->first()->feeSet->name }}
-                                            </span>
-                                            <span class="cat-badge badge rounded-pill fcp-count-badge">
-                                                {{ $fees->count() }}
-                                            </span>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
 
-                        {{-- Inventory Categories --}}
-                        <div class="card border-0 shadow-sm rounded-4 category-panel-card">
-                            <div class="card-header bg-white border-bottom py-3 px-4"
-                                style="border-color:#f1f5f9!important">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="fs-5"><i class="fas fa-box" aria-hidden="true"></i></span>
-                                    <span class="panel-eyebrow">{{ __('Inventory') }}</span>
-                                </div>
-                            </div>
-                            <div class="card-body p-3">
-                                @if($inventoryCategories->isNotEmpty())
-                                    <div class="d-flex flex-column gap-2" id="invCategoryList">
-                                        @foreach($inventoryCategories as $cat)
-                                            <div class="inv-cat-item d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
-                                                style="background:#f8fafc;cursor:pointer" data-inv-cat="{{ $cat->id }}">
-                                                <span class="cat-name text-secondary fw-medium" style="font-size:13px" title="{{ $cat->name }}">
-                                                    {{ $cat->name }}
-                                                </span>
-                                                <span class="badge rounded-pill fcp-count-badge">
-                                                    {{ $cat->items->count() }}
-                                                </span>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                @else
-                                    <p class="text-muted mb-0" style="font-size:13px">{{ __('No inventory items available.') }}</p>
-                                @endif
-                            </div>
-                        </div>
+                            <div class="fcp-items-scroll">
+                                <table class="fcp-items-table" data-no-stack>
+                                    <thead>
+                                        <tr>
+                                            <th class="fcp-check-cell"><input type="checkbox" id="selectAllRows" aria-label="{{ __('Select all rows shown') }}"></th>
+                                            <th>{{ __('Fee / item') }}</th>
+                                            <th>{{ __('Due date') }}</th>
+                                            <th>{{ __('Status') }}</th>
+                                            <th class="text-end">{{ __('Amount (৳)') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="itemRows">
 
-                        {{-- Inventory Dues --}}
-                        @if(!empty($inventoryDueItems) && $inventoryDueItems->isNotEmpty())
-                            <div class="card border-0 shadow-sm rounded-4 mt-3">
-                                <div class="card-header bg-white border-bottom py-3 px-4"
-                                    style="border-color:#f1f5f9!important">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="fs-5"><i class="fas fa-hourglass-half" aria-hidden="true"></i></span>
-                                        <span class="panel-eyebrow">{{ __('Inventory dues') }}</span>
-                                    </div>
-                                </div>
-                                <div class="card-body p-3">
-                                    <div class="d-flex flex-column gap-2" id="inventoryDueList">
-                                        @foreach($inventoryDueItems as $dueGroup)
+                                        {{-- Fees, oldest due date first --}}
+                                        @foreach ($feeRowsOldestFirst as $fee)
                                             @php
-                                                $firstDue = $dueGroup->first();
-                                                $dueCategory = $firstDue?->inventoryItem?->category;
-                                                $dueCategoryName = $dueCategory?->name ?? 'Inventory';
+                                                $feeSetName = $fee->feeSet->frequency == 'monthly'
+                                                    ? Carbon\Carbon::parse($fee->due_date)->format('F - Y')
+                                                    : $fee->feeSet->name;
+                                                $feeDueDate = \Carbon\Carbon::parse($fee->due_date);
+                                                if ($feeDueDate->isPast() && ! $feeDueDate->isToday()) {
+                                                    $feeStatus = ['ds-tag--danger', __('Overdue')];
+                                                } elseif ($feeDueDate->lte(now()->addDays(14))) {
+                                                    $feeStatus = ['ds-tag--warning', __('Due soon')];
+                                                } else {
+                                                    $feeStatus = ['', __('Upcoming')];
+                                                }
+                                                $feeWaiverShown = (float) ($fee->total_scholarship_discount ?? 0);
                                             @endphp
-                                            <div class="fcp-group-label mt-1 mb-1">
-                                                {{ $dueCategoryName }}
-                                            </div>
-                                            @foreach($dueGroup as $dueItem)
-                                                @php
-                                                    $dueAmount = (float) ($dueItem->due_amount ?? max(0, $dueItem->subtotal - ($dueItem->paid_amount ?? 0)));
-                                                @endphp
-                                                <div class="inv-due-card d-flex justify-content-between align-items-center rounded-3 px-3 py-2"
-                                                    style="background:#fff7ed;cursor:pointer;border:1.5px solid #fed7aa"
-                                                    data-due-id="{{ $dueItem->id }}"
-                                                    data-due-name="{{ $dueItem->inventoryItem->name ?? 'Inventory Item' }}"
-                                                    data-due-category="{{ $dueCategoryName }}"
-                                                    data-due-amount="{{ $dueAmount }}">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <div class="fw-semibold text-dark text-truncate" style="font-size:13px">
-                                                            {{ $dueItem->inventoryItem->name ?? 'Inventory Item' }}
-                                                        </div>
-                                                        <div class="text-muted fcp-num" style="font-size:12px">
-                                                            {{ __('Due') }} ৳ {{ number_format($dueAmount, 2) }}
-                                                        </div>
-                                                    </div>
-                                                    <span class="ds-tag ds-tag--warning">{{ __('Due') }}</span>
-                                                </div>
-                                            @endforeach
-                                        @endforeach
-                                    </div>
-                                </div>
-                            </div>
-                        @endif
-
-                    </div>{{-- /col LEFT --}}
-
-                    {{-- MIDDLE: Pending Fees / Items --}}
-                    <div class="col-12 col-lg-5 col-xl-6">
-                        <div class="card border-0 shadow-sm rounded-4 h-100">
-                            <div class="card-header bg-white border-bottom py-3 px-4"
-                                style="border-color:#f1f5f9!important">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="fs-5" id="middlePanelIcon"><i class="fas fa-clipboard-list" aria-hidden="true"></i></span>
-                                    <span class="panel-eyebrow" id="middlePanelTitle">{{ __('Pending fees') }}</span>
-                                </div>
-                            </div>
-                            <div class="card-body p-3">
-
-                                <div id="emptySelect" class="text-center py-5 text-muted">
-                                    <div style="font-size:44px;opacity:.2"><i class="fas fa-hand-point-left" aria-hidden="true"></i></div>
-                                    <p class="mt-3 mb-0 fw-medium" style="font-size:14px">
-                                        {{ __('Pick a category on the left to see its pending fees or items.') }}
-                                    </p>
-                                </div>
-
-                                <div class="scroll-area d-none" id="feesContainer">
-
-                                    {{-- Fee Cards --}}
-                                    @foreach ($pendingFees as $fee)
-                                        @php
-                                            $feeSetName = $fee->feeSet->frequency == 'monthly'
-                                                ? Carbon\Carbon::parse($fee->due_date)->format('F - Y')
-                                                : $fee->feeSet->name;
-                                        @endphp
-                                        <div class="fee-card bg-white rounded-4 p-3 mb-3"
-                                            data-cat="{{ $fee->fee_set_id }}"
-                                            data-id="{{ $fee->id }}"
-                                            data-amount="{{ $fee->calculated_net_amount }}"
-                                            data-gross="{{ $fee->amount }}"
-                                            data-discount="{{ $fee->total_scholarship_discount ?? 0 }}"
-                                            data-discount-label="{{ $fee->discount_label ?? 'Fee Discount' }}"
-                                            data-name="{{ $feeSetName }}"
-                                            data-due-label="{{ __('Due') }} {{ \Carbon\Carbon::parse($fee->due_date)->format('d M Y') }}"
-                                            data-items='@json($fee->feeSet->items->map(fn($i) => ['category' => $i->category->name, 'amount' => $i->amount]))'
-                                            style="display:none;border:1.5px solid #e2e8f0;cursor:pointer">
-                                            <div class="d-flex justify-content-between align-items-start">
-                                                <div>
-                                                    <p class="fw-semibold text-dark mb-1" style="font-size:15px">{{ $feeSetName }}</p>
-                                                    <p class="text-muted mb-0 fcp-fee-due" style="font-size:13px">{{ __('Due') }} {{ \Carbon\Carbon::parse($fee->due_date)->format('d M Y') }}</p>
-                                                    @if (!empty($fee->category_discounts))
-                                                        @foreach ($fee->category_discounts as $catDiscount)
-                                                            <p class="mb-0 mt-1">
-                                                                <span class="ds-tag ds-tag--primary fcp-fee-tag">
-                                                                    <i class="fas fa-graduation-cap" aria-hidden="true"></i> {{ $catDiscount['category'] }}: -৳{{ number_format($catDiscount['discount'], 2) }}
-                                                                </span>
-                                                            </p>
-                                                        @endforeach
+                                            <tr class="fee-card" data-row
+                                                data-cat="{{ $fee->fee_set_id }}"
+                                                data-id="{{ $fee->id }}"
+                                                data-amount="{{ $fee->calculated_net_amount }}"
+                                                data-gross="{{ $fee->amount }}"
+                                                data-discount="{{ $fee->total_scholarship_discount ?? 0 }}"
+                                                data-discount-label="{{ $fee->discount_label ?? 'Fee Discount' }}"
+                                                data-name="{{ $feeSetName }}"
+                                                data-search="{{ \Illuminate\Support\Str::lower($feeSetName . ' ' . $fee->feeSet->name) }}"
+                                                data-due-label="{{ __('Due') }} {{ $feeDueDate->format('d M Y') }}"
+                                                data-items='@json($fee->feeSet->items->map(fn($i) => ['category' => $i->category->name, 'amount' => $i->amount]))'
+                                                style="display:none">
+                                                <td class="fcp-check-cell"><input type="checkbox" class="fcp-row-check" aria-label="{{ __('Add') }} {{ $feeSetName }}"></td>
+                                                <td>
+                                                    <span class="fcp-row-name">{{ $feeSetName }}</span>
+                                                    @if ($fee->feeSet->frequency == 'monthly')
+                                                        <span class="fcp-sub">{{ $fee->feeSet->name }}</span>
                                                     @endif
                                                     @if (!empty($fee->category_transports))
                                                         @foreach ($fee->category_transports as $catTransport)
-                                                            <p class="mb-0 mt-1">
-                                                                <span class="ds-tag fcp-fee-tag">
-                                                                    <i class="fas fa-bus" aria-hidden="true"></i> {{ $catTransport['category'] }}: +৳{{ number_format($catTransport['amount'], 2) }}
-                                                                </span>
-                                                            </p>
+                                                            <span class="fcp-sub fee-card-tag">{{ $catTransport['category'] }}: +৳{{ number_format($catTransport['amount'], 2) }}</span>
                                                         @endforeach
                                                     @endif
-                                                </div>
-                                                <div class="text-end ms-3">
-                                                    @if (!empty($fee->category_discounts) || !empty($fee->category_transports))
-                                                        <p class="text-muted mb-0 fcp-num" style="font-size:12px;text-decoration:line-through">
-                                                            {{ number_format($fee->amount, 2) }}
-                                                        </p>
+                                                </td>
+                                                <td class="fcp-nowrap fcp-fee-due">{{ $feeDueDate->format('d M Y') }}</td>
+                                                <td><span class="ds-tag {{ $feeStatus[0] }}">{{ $feeStatus[1] }}</span></td>
+                                                <td class="text-end">
+                                                    <span class="fcp-num fcp-fee-amount">{{ number_format($fee->calculated_net_amount, 2) }}</span>
+                                                    @if ($feeWaiverShown > 0)
+                                                        <span class="fcp-sub">{{ __('after :amount waiver', ['amount' => number_format($feeWaiverShown, 2)]) }}</span>
                                                     @endif
-                                                    <p class="fw-bold mb-1 fcp-num fcp-fee-amount" style="font-size:20px">
-                                                        {{ number_format($fee->calculated_net_amount, 2) }}
-                                                    </p>
-                                                    <span class="fee-card-badge" data-add-label="{{ __('+ Add') }}" data-added-label="{{ __('✓ Added') }}">{{ __('+ Add') }}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endforeach
-
-                                    {{-- Inventory Item Cards --}}
-                                    @foreach($inventoryCategories as $cat)
-                                    @foreach($cat->items as $invItem)
-                                        @php $isMadeToOrder = ($invItem->stock_type ?? 'stocked') === 'made_to_order'; @endphp
-                                            <div class="inv-item-card align-items-center gap-2 rounded-3 px-3 py-2 mb-2 {{ ($invItem->current_stock > 0 || $isMadeToOrder) ? '' : 'inv-item-card--out' }}"
-                                                data-inv-cat="{{ $cat->id }}"
-                                                data-inv-id="{{ $invItem->id }}"
-                                                data-name="{{ $invItem->name }}"
-                                                data-price="{{ $invItem->selling_price }}"
-                                                data-flexible-price="{{ $invItem->is_flexible_price ? 1 : 0 }}"
-                                                data-stock-type="{{ $isMadeToOrder ? 'made_to_order' : 'stocked' }}"
-                                                data-stock="{{ $invItem->current_stock }}"
-                                                data-unit="{{ $invItem->unit }}"
-                                                aria-disabled="{{ ($invItem->current_stock > 0 || $isMadeToOrder) ? 'false' : 'true' }}"
-                                                style="display:none;border:1.5px solid #d1fae5;cursor:{{ ($invItem->current_stock > 0 || $isMadeToOrder) ? 'pointer' : 'not-allowed' }};background:#f0fdf4">
-                                                {{-- Icon --}}
-                                                <div class="d-flex align-items-center justify-content-center flex-shrink-0 rounded-3"
-                                                    style="width:34px;height:34px;background:#dcfce7">
-                                                    <i class="fas fa-box" style="font-size:13px;color:#16a34a" aria-hidden="true"></i>
-                                                </div>
-                                                {{-- Name + meta --}}
-                                                <div class="flex-grow-1 overflow-hidden">
-                                                    <p class="fw-semibold text-dark mb-0 text-truncate" style="font-size:13px" title="{{ $invItem->name }}">{{ $invItem->name }}</p>
-                                                    <div class="d-flex align-items-center gap-2 mt-1">
-                                                        @if($isMadeToOrder)
-                                                            <span class="ds-tag ds-tag--warning">{{ __('Made to order') }}</span>
-                                                        @elseif($invItem->current_stock > 0)
-                                                            <span class="ds-tag ds-tag--primary">{{ __(':count left', ['count' => $invItem->current_stock]) }}</span>
-                                                        @else
-                                                            <span class="ds-tag fcp-tag-danger">{{ __('Out of stock') }}</span>
-                                                        @endif
-                                                        @if($invItem->unit)
-                                                            <span class="text-muted" style="font-size:12px">{{ $invItem->unit }}</span>
-                                                        @endif
-                                                    </div>
-                                                </div>
-                                                {{-- Price + stock --}}
-                                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                                                    <span class="fw-bold fcp-num fcp-fee-amount" style="font-size:14px">{{ number_format($invItem->selling_price, 2) }}</span>
-                                                    @if($invItem->is_flexible_price)
-                                                        <span class="ds-tag ds-tag--warning">{{ __('Flexible price') }}</span>
-                                                    @endif
-                                                </div>
-                                            </div>
+                                                    <span class="fee-card-badge d-none" data-add-label="{{ __('+ Add') }}" data-added-label="{{ __('✓ Added') }}">{{ __('+ Add') }}</span>
+                                                </td>
+                                            </tr>
                                         @endforeach
-                                    @endforeach
 
-                                </div>{{-- /#feesContainer --}}
-                            </div>{{-- /card-body --}}
-                        </div>{{-- /card --}}
-                    </div>{{-- /col MIDDLE --}}
+                                        {{-- Unpaid balances on earlier inventory sales --}}
+                                        @foreach ($inventoryDueItems ?? [] as $dueGroup)
+                                            @php
+                                                $firstDue = $dueGroup->first();
+                                                $dueCategoryName = $firstDue?->inventoryItem?->category?->name ?? 'Inventory';
+                                            @endphp
+                                            @foreach ($dueGroup as $dueItem)
+                                                @php $dueAmount = $dueRowAmount($dueItem); $dueItemName = $dueItem->inventoryItem->name ?? 'Inventory Item'; @endphp
+                                                <tr class="inv-due-card" data-row
+                                                    data-due-id="{{ $dueItem->id }}"
+                                                    data-due-name="{{ $dueItemName }}"
+                                                    data-due-category="{{ $dueCategoryName }}"
+                                                    data-due-amount="{{ $dueAmount }}"
+                                                    data-search="{{ \Illuminate\Support\Str::lower($dueItemName . ' ' . $dueCategoryName) }}"
+                                                    style="display:none">
+                                                    <td class="fcp-check-cell"><input type="checkbox" class="fcp-row-check" aria-label="{{ __('Add') }} {{ $dueItemName }}"></td>
+                                                    <td>
+                                                        <span class="fcp-row-name">{{ $dueItemName }}</span>
+                                                        <span class="fcp-sub">{{ $dueCategoryName }}</span>
+                                                    </td>
+                                                    <td class="fcp-nowrap">{{ optional($dueItem->created_at)->format('d M Y') ?? '—' }}</td>
+                                                    <td><span class="ds-tag ds-tag--danger">{{ __('Unpaid balance') }}</span></td>
+                                                    <td class="text-end"><span class="fcp-num fcp-fee-amount">{{ number_format($dueAmount, 2) }}</span></td>
+                                                </tr>
+                                            @endforeach
+                                        @endforeach
+
+                                        {{-- Inventory items for sale --}}
+                                        @foreach ($inventoryCategories as $cat)
+                                            @foreach ($cat->items as $invItem)
+                                                @php
+                                                    $isMadeToOrder = ($invItem->stock_type ?? 'stocked') === 'made_to_order';
+                                                    $invAvailable = $invItem->current_stock > 0 || $isMadeToOrder;
+                                                @endphp
+                                                <tr class="inv-item-card {{ $invAvailable ? '' : 'inv-item-card--out' }}" data-row
+                                                    data-inv-cat="{{ $cat->id }}"
+                                                    data-inv-id="{{ $invItem->id }}"
+                                                    data-name="{{ $invItem->name }}"
+                                                    data-search="{{ \Illuminate\Support\Str::lower($invItem->name . ' ' . $cat->name) }}"
+                                                    data-price="{{ $invItem->selling_price }}"
+                                                    data-flexible-price="{{ $invItem->is_flexible_price ? 1 : 0 }}"
+                                                    data-stock-type="{{ $isMadeToOrder ? 'made_to_order' : 'stocked' }}"
+                                                    data-stock="{{ $invItem->current_stock }}"
+                                                    data-unit="{{ $invItem->unit }}"
+                                                    aria-disabled="{{ $invAvailable ? 'false' : 'true' }}"
+                                                    style="display:none">
+                                                    <td class="fcp-check-cell"><input type="checkbox" class="fcp-row-check" aria-label="{{ __('Add') }} {{ $invItem->name }}" {{ $invAvailable ? '' : 'disabled' }}></td>
+                                                    <td>
+                                                        <span class="fcp-row-name" title="{{ $invItem->name }}">{{ $invItem->name }}</span>
+                                                        <span class="fcp-sub">
+                                                            @if ($isMadeToOrder)
+                                                                {{ __('Made to order') }}
+                                                            @elseif ($invItem->current_stock > 0)
+                                                                {{ __(':count left', ['count' => $invItem->current_stock]) }}
+                                                            @else
+                                                                {{ __('Out of stock') }}
+                                                            @endif
+                                                            @if ($invItem->unit) · {{ $invItem->unit }} @endif
+                                                        </span>
+                                                    </td>
+                                                    <td class="fcp-nowrap">—</td>
+                                                    <td>
+                                                        @if ($isMadeToOrder)
+                                                            <span class="ds-tag ds-tag--warning">{{ __('Made to order') }}</span>
+                                                        @elseif ($invItem->current_stock > 0)
+                                                            <span class="ds-tag">{{ __('For sale') }}</span>
+                                                        @else
+                                                            <span class="ds-tag ds-tag--danger">{{ __('Out of stock') }}</span>
+                                                        @endif
+                                                        @if ($invItem->is_flexible_price)
+                                                            <span class="ds-tag ds-tag--warning">{{ __('Flexible price') }}</span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="text-end"><span class="fcp-num fcp-fee-amount">{{ number_format($invItem->selling_price, 2) }}</span></td>
+                                                </tr>
+                                            @endforeach
+                                        @endforeach
+
+                                        <tr id="noRowsMsg" style="display:none">
+                                            <td colspan="5" class="fcp-no-rows">{{ __('No fees or items match this search.') }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="fcp-fees-note mb-0">{{ __("Amounts are after waivers and transport charges. Out-of-stock items can't be added.") }}</p>
+                        </div>
+                    </div>{{-- /col LEFT --}}
 
                     {{-- RIGHT: Cart --}}
                     <div class="col-12 col-lg-4 col-xl-4 mobile-checkout-sheet">
@@ -5083,10 +5347,8 @@
                                 style="border-color:#f1f5f9!important">
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="fs-5"><i class="fas fa-receipt" aria-hidden="true"></i></span>
-                                    <span class="panel-eyebrow">{{ __('Selected items') }}</span>
-                                    <span id="cartBadge" class="ms-auto badge rounded-pill fcp-count-badge fcp-count-badge--primary">
-                                        {{ trans_choice(':count item|:count items', 0, ['count' => 0]) }}
-                                    </span>
+                                    <span class="panel-eyebrow">{{ __('Payment') }}</span>
+                                    <span id="cartBadge" class="ms-auto fcp-cart-count">{{ __('Nothing added') }}</span>
                                 </div>
                                 <div class="mobile-only mobile-cart-toggle-wrap mt-3"
                                     style="padding: 0 12px !important;">
@@ -5106,14 +5368,14 @@
                                     </button>
                                 </div>
                             </div>
-                            <form id="feeForm">
+                            <form id="feeForm" data-total-due="{{ number_format($totalDueAmount, 2, '.', '') }}">
                                 @csrf
                                 <div class="card-body p-3">
-                                    <div class="scroll-area" style="max-height:280px">
+                                    <div class="scroll-area" style="max-height:360px">
                                         <div id="cartEmpty" class="mobile-empty-cart text-center py-5 text-muted">
                                             <div style="font-size:40px;opacity:.18"><i class="fas fa-shopping-cart" aria-hidden="true"></i></div>
                                             <p class="mt-3 mb-0 fw-medium" style="font-size:13px">
-                                                {{ __('No items added yet.') }}<br>{{ __('Click a fee, inventory item, or due item to add it.') }}
+                                                {{ __('Tick fees or items on the left to add them.') }}
                                             </p>
                                         </div>
                                         <div id="cartItems" class="d-flex flex-column gap-2"></div>
@@ -5157,14 +5419,15 @@
                                         </div>
                                     </div>
 
-                                    <div class="payment-meta-row">
-                                        <div class="mobile-payment-amount mb-3">
-                                            <label for="paymentAmount" class="form-label fcp-field-label">{{ __('Payment amount') }}</label>
-                                             <input type="number" id="paymentAmount" name="payment_amount" min="0" step="0.01"
-                                                 class="form-control" readonly aria-readonly="true"
-                                                 style="font-size:16px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc">
-                                        </div>
+                                    <div class="fcp-remaining">
+                                        <span>{{ __('Remaining due after this payment') }}</span>
+                                        <span class="fcp-num" id="remainingDue">৳ {{ number_format($totalDueAmount, 2) }}</span>
+                                    </div>
 
+                                    {{-- The server reads the total from the cart; this mirror is kept for the request. --}}
+                                    <input type="hidden" id="paymentAmount" name="payment_amount" value="0.00">
+
+                                    <div class="payment-meta-row">
                                         <div class="mb-3">
                                             <label for="paymentDate" class="form-label fcp-field-label">{{ __('Payment date') }}</label>
                                             <input type="date" id="paymentDate" name="payment_date"
@@ -5172,12 +5435,23 @@
                                                 class="form-control" required
                                                 style="font-size:13px;border-radius:8px;border:1px solid #e2e8f0">
                                         </div>
+                                        <div class="mb-3">
+                                            <label for="paymentMethod" class="form-label fcp-field-label">{{ __('Method') }}</label>
+                                            <select id="paymentMethod" name="payment_method" class="form-control"
+                                                style="font-size:13px;border-radius:8px;border:1px solid #e2e8f0">
+                                                <option value="Cash">{{ __('Cash') }}</option>
+                                                <option value="Bank Transfer">{{ __('Bank Transfer') }}</option>
+                                                <option value="Cheque">{{ __('Cheque') }}</option>
+                                                <option value="Mobile Banking">{{ __('Mobile Banking') }}</option>
+                                            </select>
+                                        </div>
                                     </div>
 
                                     <div class="mb-3">
-                                        <label for="descriptionInput" class="sr-only">{{ __('Payment note') }}</label>
-                                        <textarea name="description" id="descriptionInput" class="form-control" rows="2"
-                                            placeholder="{{ __('Add payment note or description') }}" style="font-size:13px;border-radius:8px;border:1px solid #e2e8f0">{{ old('description') }}</textarea>
+                                        <label for="descriptionInput" class="form-label fcp-field-label">{{ __('Note') }}</label>
+                                        <input type="text" name="description" id="descriptionInput" class="form-control"
+                                            placeholder="{{ __('Optional') }}" value="{{ old('description') }}"
+                                            style="font-size:13px;border-radius:8px;border:1px solid #e2e8f0">
                                     </div>
 
                                     <button type="button" class="collect-btn btn w-100 fw-bold rounded-3 py-3"
@@ -5210,8 +5484,8 @@
                         $feeSessionName = $info?->academicSession?->name_en;
                         $waivedTotal = (float) $assignedFeeGroups->sum('total_waived');
                     @endphp
-                    <div class="fcp-fees-head">
-                        <h2 class="fcp-fees-title">{{ $feeSessionName ? __('Assigned fees for :session', ['session' => $feeSessionName]) : __('Assigned fees') }}</h2>
+                    <div class="fcp-panel-head">
+                        <h2 class="fcp-panel-title">{{ $feeSessionName ? __('Assigned fees for :session', ['session' => $feeSessionName]) : __('Assigned fees') }}</h2>
                         <span class="fcp-chip">{{ __('Gross') }} <strong>৳ {{ number_format($assignedFeeGroups->sum('total_amount'), 2) }}</strong></span>
                         <span class="fcp-chip">{{ __('Waived') }} <strong>{{ $waivedTotal > 0 ? '−' : '' }}৳ {{ number_format($waivedTotal, 2) }}</strong></span>
                         <span class="fcp-chip">{{ __('Paid') }} <strong>৳ {{ number_format($assignedFeeGroups->sum('total_paid'), 2) }}</strong></span>
@@ -5528,25 +5802,26 @@
             ══════════════════════════════════════ --}}
             <div class="tab-pane fade" id="tabHistory">
                 <div class="card border-0 shadow-sm rounded-4">
-                    <div class="card-header bg-white border-bottom py-3 px-4" style="border-color:#f1f5f9!important">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="fs-5"><i class="fas fa-file-alt" aria-hidden="true"></i></span>
-                            <span class="panel-eyebrow">{{ __('Payment history') }}</span>
-                            <span class="ml-auto ms-auto small text-muted payment-history-currency">{{ __('Newest first') }}</span>
-                        </div>
+                    @php
+                        $historySessionName = $info?->academicSession?->name_en;
+                        $collectedTotal = $payments->sum(fn ($payment) => (float) $payment->calculated_amount);
+                    @endphp
+                    <div class="fcp-panel-head">
+                        <h2 class="fcp-panel-title">{{ __('Payments') }}</h2>
+                        <span class="fcp-chip">{{ __('Payments') }} <strong>{{ $payments->count() }}</strong></span>
+                        <span class="fcp-chip">{{ $historySessionName ? __('Collected in :session', ['session' => $historySessionName]) : __('Collected') }} <strong>৳ {{ number_format($collectedTotal, 2) }}</strong></span>
+                        <span class="ml-auto ms-auto fcp-history-order">{{ __('Newest first') }}</span>
                     </div>
                     <div class="card-body p-0">
                         <div class="payment-history-table-responsive payment-history-table-wrap">
                             <table class="table table-hover align-middle mb-0 payment-history-table" data-no-stack>
                                 <thead class="payment-history-head">
                                     <tr>
-                                        <th class="px-3 py-3">{{ __('Receipt no.') }}</th>
-                                        <th class="px-3 py-3">{{ __('Date') }}</th>
+                                        <th class="px-3 py-3">{{ __('Receipt') }}</th>
                                         <th class="px-3 py-3">{{ __('Items') }}</th>
-                                        <th class="px-3 py-3 text-end">{{ __('Gross (৳)') }}</th>
-                                        <th class="px-3 py-3">{{ __('Deductions (৳)') }}</th>
+                                        <th class="px-3 py-3">{{ __('Method') }}</th>
+                                        <th class="px-3 py-3 text-end">{{ __('Amount (৳)') }}</th>
                                         <th class="px-3 py-3 text-end">{{ __('Paid (৳)') }}</th>
-                                        <th class="px-3 py-3">{{ __('Collected by') }}</th>
                                         <th class="px-3 py-3 text-end">{{ __('Actions') }}</th>
                                     </tr>
                                 </thead>
@@ -5559,52 +5834,40 @@
                                                 'free_studentship' => (float) $payment->free_studentship_received_amount,
                                                 'discount' => (float) $payment->discount_amount,
                                             ], fn ($amount) => $amount > 0);
+                                            $saleItems = $payment->inventorySale?->items ?? collect();
+                                            $paymentItemNames = $payment->items
+                                                ->map(fn ($item) => $item->fee->feeSet->name ?? __('Fee'))
+                                                ->merge($saleItems->map(fn ($saleItem) => $saleItem->inventoryItem->name ?? __('Inventory')))
+                                                ->unique()
+                                                ->values();
+                                            $paymentItemCount = trans_choice(':count fee|:count fees', $payment->items->count(), ['count' => $payment->items->count()])
+                                                . ($saleItems->isNotEmpty() ? ' · ' . trans_choice(':count item|:count items', $saleItems->count(), ['count' => $saleItems->count()]) : '');
                                         @endphp
                                         <tr>
                                             <td class="px-3 py-3 payment-history-receipt">
                                                 <code class="payment-history-receipt-no">{{ $payment->receipt_no }}</code>
-                                            </td>
-                                            <td class="px-3 py-3 text-muted payment-history-date">
-                                                {{ \Carbon\Carbon::parse($payment->payment_date)->format('d M Y') }}
+                                                <span class="fcp-sub payment-history-date">{{ \Carbon\Carbon::parse($payment->payment_date)->format('d M Y') }} · {{ $payment->collector->name ?? __('Unknown user') }}</span>
                                             </td>
                                             <td class="px-3 py-3 payment-history-items">
-                                                <div class="payment-history-tags">
-                                                    @foreach ($payment->items as $item)
-                                                        <span class="badge rounded-pill payment-history-tag"
-                                                            style="background:#f1f5f9;color:#475569;border:1px solid #e2e8f0">
-                                                            {{ $item->fee->feeSet->name ?? __('Fee') }}
-                                                        </span>
-                                                    @endforeach
-                                                    @if ($payment->inventorySale?->items?->isNotEmpty())
-                                                        @foreach ($payment->inventorySale->items as $saleItem)
-                                                            <span class="badge rounded-pill payment-history-tag"
-                                                                style="background:#ecfdf5;color:#059669;border:1px solid #a7f3d0">
-                                                                {{ $saleItem->inventoryItem->name ?? __('Inventory') }}
-                                                            </span>
-                                                        @endforeach
-                                                    @endif
-                                                </div>
+                                                <span class="payment-history-items-text">{{ $paymentItemNames->implode(', ') ?: '—' }}</span>
+                                                <span class="fcp-sub">{{ $paymentItemCount }}</span>
                                             </td>
-                                            <td class="px-3 py-3 text-end payment-history-gross" data-label="{{ __('Gross') }}">
+                                            <td class="px-3 py-3 payment-history-method">
+                                                <span class="ds-tag">{{ $payment->payment_method ?: '—' }}</span>
+                                            </td>
+                                            <td class="px-3 py-3 text-end payment-history-gross" data-label="{{ __('Amount') }}">
                                                 <span class="payment-history-amount payment-history-amount--muted">{{ number_format($payment->calculated_gross_amount ?: $payment->gross_amount ?: $payment->calculated_amount, 2) }}</span>
                                                 <span class="payment-history-unit">৳</span>
-                                            </td>
-                                            <td class="px-3 py-3 payment-history-deductions {{ $paymentDeductions ? '' : 'is-empty' }}" data-label="{{ __('Deductions') }}">
-                                                @forelse ($paymentDeductions as $deductionKey => $deductionAmount)
+                                                @foreach ($paymentDeductions as $deductionKey => $deductionAmount)
                                                     <div class="payment-history-deduction">
                                                         <span class="payment-history-deduction-label">{{ ['scholarship' => __('Scholarship'), 'free_studentship' => __('Free studentship'), 'discount' => __('Discount')][$deductionKey] }}</span>
                                                         <span class="payment-history-deduction-amount {{ $deductionKey === 'discount' ? 'is-discount' : '' }}">−{{ number_format($deductionAmount, 2) }}</span>
                                                     </div>
-                                                @empty
-                                                    <span class="text-muted">—</span>
-                                                @endforelse
+                                                @endforeach
                                             </td>
                                             <td class="px-3 py-3 text-end payment-history-paid" data-label="{{ __('Paid') }}">
                                                 <span class="payment-history-amount payment-history-amount--paid">{{ number_format($payment->calculated_amount, 2) }}</span>
                                                 <span class="payment-history-unit">৳</span>
-                                            </td>
-                                            <td class="px-3 py-3 text-muted payment-history-collector" data-label="{{ __('Collected by') }}">
-                                                {{ $payment->collector->name ?? '—' }}
                                             </td>
                                             <td class="px-3 py-3 text-end payment-history-actions">
                                                 <div class="payment-history-action-group">
@@ -5613,7 +5876,7 @@
                                                         aria-label="{{ __('Print receipt :receipt', ['receipt' => $payment->receipt_no]) }}">
                                                         <i class="fas fa-print" aria-hidden="true"></i>{{ __('Receipt') }}
                                                     </a>
-                                                    {{-- Delete lives in the menu, last; the form keeps the confirm dialog below. --}}
+                                                    {{-- Delete lives in the menu; the form keeps the confirm dialog below. --}}
                                                     <form action="{{ route('payments.destroy', $payment->id) }}"
                                                         method="POST"
                                                         id="paymentDeleteForm{{ $payment->id }}"
@@ -5624,7 +5887,6 @@
                                                         @method('DELETE')
                                                     </form>
                                                     <x-row-actions :label="__('More actions for :name', ['name' => $payment->receipt_no])">
-                                                        <x-row-actions.item :href="route('payments.receipt', $payment->id)" icon="fa-print" target="_blank" rel="noopener">{{ __('Print receipt') }}</x-row-actions.item>
                                                         <x-row-actions.item form="paymentDeleteForm{{ $payment->id }}" icon="fa-trash" danger>{{ __('Delete payment') }}</x-row-actions.item>
                                                     </x-row-actions>
                                                 </div>
@@ -5632,7 +5894,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="8" class="text-center text-muted py-5 payment-history-empty">
+                                            <td colspan="6" class="text-center text-muted py-5 payment-history-empty">
                                                 <div style="font-size:36px;opacity:.2"><i class="fas fa-receipt" aria-hidden="true"></i></div>
                                                 <p class="mt-2 mb-0" style="font-size:14px">{{ __('No payments recorded yet.') }}</p>
                                             </td>
@@ -5642,6 +5904,7 @@
                             </table>
                         </div>
                     </div>
+                    <p class="fcp-fees-note mb-0">{{ __('Deleting a payment also removes its accounting and inventory records.') }}</p>
                 </div>
             </div>
 
@@ -5709,6 +5972,8 @@
                 'payment_collected' => __('Payment collected'),
                 'receipt' => __('Receipt'),
                 'no_unsaved' => __('No unsaved changes'),
+            'nothing_added' => __('Nothing added'),
+            'collect_amount' => __('Collect :amount'),
             'unsaved_one' => trans_choice(':count unsaved change|:count unsaved changes', 1, ['count' => ':count']),
                 'unsaved_many' => trans_choice(':count unsaved change|:count unsaved changes', 2, ['count' => ':count']),
                 'active' => __('Active'),
@@ -5723,6 +5988,8 @@
             ];
         @endphp
         const T = @json($fcpStrings);
+        const collectLabel = (total, count) => '<i class="fas fa-check mr-1" aria-hidden="true"></i>' +
+            (count > 0 ? T.collect_amount.replace(':amount', '৳ ' + money(total)) : @js(__('Collect payment')));
         const brandColor = (getComputedStyle(document.documentElement).getPropertyValue('--c-primary') || '').trim() || '#0b6b3a';
         // Displayed money gets thousands separators; hidden inputs keep toFixed(2) for the server.
         const money = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -6246,36 +6513,116 @@
                 syncMobileStickyOffsets();
             });
 
-            /* ── Category click (fees) ── */
-            $catItems.on('click', function() {
+            /* ── Category tabs, search and row selection (desktop table) ── */
+            let activeFilter = { type: 'due', sel: null };
+
+            function syncRowChecks() {
+                $('#itemRows tr[data-row]').each(function() {
+                    const $r = $(this);
+                    const inCart = $r.hasClass('in-cart');
+                    const name = $r.attr('data-name') || $r.attr('data-due-name') || '';
+                    $r.find('.fcp-row-check').prop('checked', inCart)
+                        .attr('aria-label', (inCart ? T.remove : T.add) + ' ' + name);
+                });
+                const $shown = $('#itemRows tr[data-row]:visible').not('[aria-disabled="true"]');
+                $('#selectAllRows')
+                    .prop('disabled', $shown.length === 0)
+                    .prop('checked', $shown.length > 0 && $shown.not('.in-cart').length === 0);
+            }
+
+            function renderRows() {
+                const q = String($('#itemSearch').val() || '').trim().toLowerCase();
+                let visible = 0;
+                $('#itemRows tr[data-row]').each(function() {
+                    const $r = $(this);
+                    let inTab;
+                    if (activeFilter.type === 'due') {
+                        inTab = $r.is('.fee-card, .inv-due-card');
+                    } else if (activeFilter.type === 'fee') {
+                        inTab = $r.is('.fee-card') && String($r.data('cat')) === String(activeFilter.sel);
+                    } else {
+                        inTab = $r.is('.inv-item-card') && String($r.data('inv-cat')) === String(activeFilter.sel);
+                    }
+                    const match = inTab && (!q || String($r.attr('data-search') || '').indexOf(q) > -1);
+                    $r.toggle(match);
+                    if (match) visible++;
+                });
+                $('#noRowsMsg').toggle(visible === 0);
+                syncRowChecks();
+            }
+
+            function activateTab($tab, filter) {
                 $catItems.removeClass('active');
                 $('.inv-cat-item').removeClass('active');
-                $(this).addClass('active');
+                $('#categoryList [role="tab"]').attr('aria-selected', 'false');
+                $tab.addClass('active').attr('aria-selected', 'true');
+                activeFilter = filter;
+                renderRows();
+            }
+
+            $catItems.on('click', function() {
                 const sel = $(this).data('cat');
-                $emptySelect.hide();
-                $feesContainer.removeClass('d-none');
-                $('#middlePanelIcon').html('<i class="fas fa-clipboard-list" aria-hidden="true"></i>');
-                $('#middlePanelTitle').text(T.pending_fees);
-                $('.inv-item-card').hide();
-                $feeCards.each(function() {
-                    $(this).data('cat') == sel ? $(this).show() : $(this).hide();
-                });
+                activateTab($(this), sel === '__due' ? { type: 'due', sel: null } : { type: 'fee', sel });
             });
 
-            /* ── Inventory category click ── */
             $(document).on('click', '.inv-cat-item', function() {
-                $('.inv-cat-item').removeClass('active');
-                $catItems.removeClass('active');
-                $(this).addClass('active');
-                const sel = $(this).data('inv-cat');
-                $emptySelect.hide();
-                $feesContainer.removeClass('d-none');
-                $('#middlePanelIcon').html('<i class="fas fa-box" aria-hidden="true"></i>');
-                $('#middlePanelTitle').text(T.inventory_items);
-                $feeCards.hide();
-                $('.inv-item-card').each(function() {
-                    $(this).data('inv-cat') == sel ? $(this).css('display','flex') : $(this).hide();
+                activateTab($(this), { type: 'inv', sel: $(this).data('inv-cat') });
+            });
+
+            $('#itemSearch').on('input', renderRows);
+
+            // Take a row out of the cart through the cart's own remove button, so every total follows.
+            function removeRowFromCart($r) {
+                let $btn;
+                if ($r.is('.fee-card')) {
+                    $btn = $cartItemsEl.find('.remove-btn[data-type="fee"]').filter(function() { return String($(this).data('id')) === String($r.data('id')); });
+                } else if ($r.is('.inv-due-card')) {
+                    $btn = $cartItemsEl.find('.remove-btn[data-type="due"]').filter(function() { return String($(this).data('due-id')) === String($r.data('due-id')); });
+                } else {
+                    $btn = $cartItemsEl.find('.remove-btn[data-type="item"]').filter(function() { return String($(this).data('inv-id')) === String($r.data('inv-id')); });
+                }
+                $btn.first().trigger('click');
+            }
+
+            function toggleRow($r) {
+                if ($r.is('[aria-disabled="true"]')) return;
+                if ($r.hasClass('in-cart')) {
+                    removeRowFromCart($r);
+                } else {
+                    $r.trigger('click');
+                }
+            }
+
+            // A real click anywhere on a row toggles it. Script-made clicks (the phone list, a payment
+            // request) have isTrusted = false, so they still reach the original add handlers untouched.
+            const itemRowsEl = document.getElementById('itemRows');
+            if (itemRowsEl) {
+                itemRowsEl.addEventListener('click', function(event) {
+                    if (!event.isTrusted) return;
+                    const tr = event.target.closest('tr[data-row]');
+                    if (!tr) return;
+                    event.stopPropagation();
+                    if (!paymentRequestId) toggleRow($(tr));
+                    // After the browser has flipped the checkbox, put it back in step with the cart.
+                    setTimeout(syncRowChecks, 0);
+                }, true);
+            }
+
+            $('#selectDueBtn').on('click', function() {
+                if (paymentRequestId) return;
+                $('#itemRows tr.fee-card, #itemRows tr.inv-due-card').not('.in-cart').each(function() { $(this).trigger('click'); });
+            });
+
+            $('#selectAllRows').on('click', function() {
+                setTimeout(syncRowChecks, 0);
+                if (paymentRequestId) return;
+                const select = $('#itemRows tr[data-row]:visible').not('[aria-disabled="true"]').not('.in-cart').length > 0;
+                $('#itemRows tr[data-row]:visible').not('[aria-disabled="true"]').each(function() {
+                    const $r = $(this);
+                    if (select && !$r.hasClass('in-cart')) $r.trigger('click');
+                    if (!select && $r.hasClass('in-cart')) removeRowFromCart($r);
                 });
+                syncRowChecks();
             });
 
             /* ── Inventory due item click ── */
@@ -6681,6 +7028,9 @@
                 let paidTotal = 0;
                 let feeTotal = 0;
                 const feeRows = [];
+                // Display only: what is still owed once this payment is recorded.
+                let clearedDue = 0;
+                let newInventoryOwed = 0;
 
                 $cartItemsEl.find('.cart-row').each(function() {
                     const $row = $(this);
@@ -6696,6 +7046,7 @@
                         const paid = parseFloat($row.find('input[name^="items"][name$="[paid_amount]"]').val()) || 0;
                         grossTotal += gross;
                         paidTotal += paid;
+                        newInventoryOwed += Math.max(gross - paid, 0);
                     }
 
                     if ($row.find('input[name^="inventory_dues["]').length) {
@@ -6703,6 +7054,7 @@
                         const paid = parseFloat($row.find('input[name^="inventory_dues["][name$="[paid_amount]"]').val()) || 0;
                         grossTotal += gross;
                         paidTotal += paid;
+                        clearedDue += Math.min(paid, gross);
                     }
                 });
 
@@ -6722,7 +7074,11 @@
                     $hidden.val(paid.toFixed(2));
                     if ((parseFloat($input.val()) || 0) !== paid) $input.val(paid.toFixed(2));
                     paidTotal += paid;
+                    // The discount share settles that part of the fee, the payment settles the rest.
+                    clearedDue += (gross - payable) + paid;
                 });
+                const totalDueNow = parseFloat($('#feeForm').attr('data-total-due')) || 0;
+                $('#remainingDue').text('৳ ' + money(Math.max(totalDueNow - clearedDue + newInventoryOwed, 0)));
                 $subtotalEl.text(money(grossTotal));
                 setAmount($totalEl, paidTotal);
                 $discountLine.text(`− ৳ ${money(discountAmt)}`);
@@ -6730,8 +7086,10 @@
                 $('#discountAmountHidden').val(discountAmt.toFixed(2));
                 let totalCount = cartIds.size + cartInvIds.size;
                 totalCount += cartDueIds.size;
-                $badgeEl.text(itemCountText(totalCount));
+                $badgeEl.text(totalCount === 0 ? T.nothing_added : itemCountText(totalCount));
                 $collectBtns.prop('disabled', totalCount === 0);
+                $collectBtns.not('.is-busy').html(collectLabel(paidTotal, totalCount));
+                syncRowChecks();
                 $('#paymentAmount').val(paidTotal.toFixed(2));
 
                 const cartCountText = totalCount === 0
@@ -6757,7 +7115,7 @@
                 if (cartIds.size === 0 && cartInvIds.size === 0 && cartDueIds.size === 0) return;
 
                 const $btn = $(this);
-                $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span>{{ __('Collecting…') }}');
+                $btn.addClass('is-busy').prop('disabled', true).html('<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span>{{ __('Collecting…') }}');
 
                 let feesPayload = [];
                 let itemsPayload = [];
@@ -6798,6 +7156,7 @@
                     payment_amount: $('#paymentAmount').val() ?? $totalEl.attr('data-amount'),
                     // The shared datepicker keeps the submitted ISO date in the hidden field.
                     payment_date: $('#feeForm input[name="payment_date"]').first().val(),
+                    payment_method: $('#paymentMethod').val() || 'Cash',
                     discount: $('#discountInput').val() || 0,
                     discount_type: $('#discountTypeHidden').val(),
                     discount_amount: $('#discountAmountHidden').val(),
@@ -6833,7 +7192,7 @@
                         $('#cartEmpty').show();
                         $('#discountInput').val(0);
                         $('#descriptionInput').val('');
-                        $btn.prop('disabled', true).html(COLLECT_LABEL);
+                        $btn.removeClass('is-busy').prop('disabled', true).html(COLLECT_LABEL);
                         updateUI();
                         toggleMobileCart(false);
 
@@ -6863,7 +7222,8 @@
                         const msg = xhr.responseJSON?.message ?? T.something_wrong;
 
                         // The cart is kept so the cashier can correct it and retry.
-                        $btn.prop('disabled', false).html(COLLECT_LABEL);
+                        $btn.removeClass('is-busy').prop('disabled', false);
+                        updateUI();
 
                         if (typeof Swal !== 'undefined') {
                             Swal.fire({
