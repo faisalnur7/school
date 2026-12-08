@@ -130,16 +130,17 @@ class CollectPaymentPreviousSessionTest extends TestCase
             ->assertDontSee('id="invPanel"', false);
     }
 
-    public function test_without_earlier_dues_there_is_no_banner_or_dropdown(): void
+    public function test_without_earlier_dues_there_is_no_banner_but_the_earlier_session_can_still_be_picked(): void
     {
         $this->fee($this->currentSet, '2027-01-31');
 
-        $response = $this->page(['session_id' => $this->old->id]);
-
-        $this->assertSame($this->current->id, $response->viewData('selectedSessionId'));
-        $response->assertDontSee('id="sessionSwitch"', false)
+        $current = $this->page();
+        $this->assertSame($this->current->id, $current->viewData('selectedSessionId'));
+        $current->assertSee('id="sessionSwitch"', false)
             ->assertDontSee('is due from')
             ->assertSee('id="invPanel"', false);
+
+        $this->assertSame($this->old->id, $this->page(['session_id' => $this->old->id])->viewData('selectedSessionId'));
     }
 
     public function test_saving_fee_switches_leaves_other_sessions_alone(): void
@@ -175,12 +176,12 @@ class CollectPaymentPreviousSessionTest extends TestCase
 
         $this->pay([$oldFee->id])->assertOk();
         $payment = Payment::firstOrFail();
-        $response = $this->page(['session_id' => $this->old->id]);
+        $response = $this->page();
 
         $this->assertSame('paid', $oldFee->fresh()->status);
         $this->assertSame($this->current->id, $response->viewData('selectedSessionId'));
         $this->assertSame($this->old->id, $response->viewData('paymentSessionIds')[$payment->id]);
-        $response->assertDontSee('id="sessionSwitch"', false)
+        $response->assertDontSee('is due from')
             ->assertSee('data-history-session="' . $this->old->id . '"', false)
             ->assertSee('data-history-session="' . $this->current->id . '"', false);
         $this->actingAs($this->user)->get(route('payments.receipt', $payment->id))->assertOk();

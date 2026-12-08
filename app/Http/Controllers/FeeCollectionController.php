@@ -44,8 +44,9 @@ class FeeCollectionController extends Controller
     private function studentTypeFor(Student $student, $sessionId): string
     {
         $records = $student->academicInformations;
-        if ((int) $sessionId !== (int) $this->currentAcademicInformation($student)?->academic_session_id) {
-            $lastOfSession = $records->where('academic_session_id', $sessionId)->max('id');
+        $lastOfSession = $records->where('academic_session_id', $sessionId)->max('id');
+        // A session the student isn't enrolled in (fees set up ahead, say) goes by the current enrolment.
+        if ($lastOfSession && (int) $sessionId !== (int) $this->currentAcademicInformation($student)?->academic_session_id) {
             $records = $records->where('id', '<=', $lastOfSession);
         }
 
@@ -355,11 +356,22 @@ class FeeCollectionController extends Controller
             ? $paymentRequest->items->where('item_type', 'fee')->pluck('fee_id')->all()
             : [];
 
-        // The current session unless an earlier one that still has dues is asked for.
+        // Sessions the cashier can switch to: the current one, any the student was enrolled in,
+        // and any holding fees for the student (next year's, set up early).
+        $sessionOptionIds = collect([$currentSessionId])
+            ->merge($student->academicInformations->pluck('academic_session_id'))
+            ->merge(FeeSet::whereIn('id', Fee::where('student_id', $student->id)->select('fee_set_id'))->pluck('academic_session_id'))
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->sort()
+            ->values();
+
+        // Always the current session unless another one is picked.
         $askedSessionId = $paymentRequest
             ? Fee::with('feeSet')->whereIn('id', $requestedFeeIds)->get()->pluck('feeSet.academic_session_id')->unique()->pipe(fn ($ids) => $ids->count() === 1 ? $ids->first() : null)
             : $request->integer('session_id');
-        $sessionId = $previousDues->has((int) $askedSessionId) ? (int) $askedSessionId : $currentSessionId;
+        $sessionId = $sessionOptionIds->contains((int) $askedSessionId) ? (int) $askedSessionId : $currentSessionId;
         $viewingPreviousSession = (int) $sessionId !== (int) $currentSessionId;
 
         $paymentSessionIds = $payments->mapWithKeys(
@@ -618,6 +630,7 @@ class FeeCollectionController extends Controller
             'previousDues',
             'currentSessionId',
             'selectedSessionId',
+            'sessionOptionIds',
             'viewingPreviousSession',
             'paymentSessionIds',
             'historySessions',
@@ -644,6 +657,7 @@ class FeeCollectionController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'fee_category_id' => ['required', 'integer', 'exists:fee_categories,id'],
             'month' => ['required', 'integer', 'between:1,12'],
+            'academic_session_id' => ['nullable', 'integer', 'exists:academic_sessions,id'],
             'description' => ['nullable', 'string', 'max:1000'],
             'amount' => ['required', 'numeric', 'min:0'],
         ]);
@@ -651,26 +665,33 @@ class FeeCollectionController extends Controller
         $category = FeeCategory::where('status', 1)
             ->where('is_transport', 0)
             ->findOrFail($validated['fee_category_id']);
-        $academicInformation = $this->currentAcademicInformation($student);
+        // The chosen session, else the current one.
+        $currentSessionId = $this->currentAcademicInformation($student)?->academic_session_id;
+        $sessionId = $validated['academic_session_id'] ?? $currentSessionId;
 
-        if (!$academicInformation?->academic_session_id) {
+        if (!$sessionId) {
             return back()->withInput()->with('error', 'This student has no active academic session.');
         }
 
-        $studentType = $student->academicInformations()->count() > 1 ? 'old' : 'new';
+        // New or old as in that session; a session without an enrolment counts as the current one.
+        $studentType = $this->studentTypeFor(
+            $student,
+            $student->academicInformations->contains('academic_session_id', (int) $sessionId) ? $sessionId : $currentSessionId
+        );
         if (!in_array($category->student_type ?? 'both', ['both', $studentType], true)) {
             return back()->withInput()->with('error', 'The selected fee category is not applicable to this student.');
         }
 
-        $dueDate = Carbon::create(now()->year, (int) $validated['month'], 1)
+        // Due at the end of the month, in the session's year ("2026" → 2026).
+        $dueDate = Carbon::create(AcademicSession::find($sessionId)->year(), (int) $validated['month'], 1)
             ->endOfMonth()
             ->toDateString();
 
         $duplicate = Fee::where('student_id', $student->id)
             ->where('due_date', $dueDate)
-            ->whereHas('feeSet', function ($query) use ($academicInformation, $validated) {
+            ->whereHas('feeSet', function ($query) use ($sessionId, $validated) {
                 $query->where('scope', 'individual')
-                    ->where('academic_session_id', $academicInformation->academic_session_id)
+                    ->where('academic_session_id', $sessionId)
                     ->whereHas('items', fn ($items) => $items->where('fee_category_id', $validated['fee_category_id']));
             })
             ->exists();
@@ -679,10 +700,10 @@ class FeeCollectionController extends Controller
             return back()->withInput()->with('error', 'An individual fee for this category and month already exists for this student.');
         }
 
-        DB::transaction(function () use ($validated, $student, $academicInformation, $category, $dueDate) {
+        DB::transaction(function () use ($validated, $student, $sessionId, $category, $dueDate) {
             $feeSet = FeeSet::create([
                 'name' => $validated['name'],
-                'academic_session_id' => $academicInformation->academic_session_id,
+                'academic_session_id' => $sessionId,
                 'student_id' => $student->id,
                 'scope' => 'individual',
                 'frequency' => 'others',
@@ -705,8 +726,13 @@ class FeeCollectionController extends Controller
             ]);
         });
 
+        // The page opens on the current session; a fee for another session is there under the Session switch.
+        $sessionName = AcademicSession::find($sessionId)?->name_en;
+
         return redirect()->route('fees.collect_payment', ['student_id' => $student->id])
-            ->with('success', 'Individual fee added successfully.');
+            ->with('success', (int) $sessionId === (int) $currentSessionId
+                ? 'Individual fee added successfully.'
+                : "Individual fee added to {$sessionName}. Pick {$sessionName} in the Session switch to see it.");
     }
 
     public function searchStudents(Request $request)
