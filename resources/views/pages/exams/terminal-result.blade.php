@@ -103,7 +103,7 @@
 
         <div class="card card-outline card-primary mb-3 terminal-result-hero">
             <div class="card-header d-flex justify-content-start align-items-center">
-                <a href="{{ route('exams.show', $exam) }}" class="btn btn-sm btn-secondary terminal-result-back">
+                <a href="{{ route('results.hub') }}" class="btn btn-sm btn-secondary terminal-result-back">
                     <i class="fas fa-arrow-left mr-1"></i>Back
                 </a>
                 @if ($classId && $cohortReady)
