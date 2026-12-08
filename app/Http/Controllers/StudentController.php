@@ -266,7 +266,8 @@ class StudentController extends Controller
         $groupedStudents = $this->groupStudentsByClassAndSection($students->getCollection());
 
         // Get filter data
-        $academicSessions = AcademicSession::where('status', 1)->get();
+        // Every session, so past (inactive) years can still be filtered.
+        $academicSessions = AcademicSession::orderByDesc('id')->get();
         $classes = SchoolClass::where('status', 1)->get();
         $sections = Section::where('status', 1)->get();
         $groups = Group::where('status', 1)->get();
