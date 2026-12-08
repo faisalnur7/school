@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Fee;
+use App\Models\StudentAcademicInformation;
 use App\Models\FeeAmountHistory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +59,13 @@ class FeeController extends Controller
         });
 
         if ($request->boolean('return_to_collect')) {
-            return redirect()->route('fees.collect_payment', ['student_id' => $fee->student_id])
+            $feeSessionId = $fee->feeSet?->academic_session_id;
+            $query = ['student_id' => $fee->student_id];
+            if ($feeSessionId && (int) $feeSessionId !== (int) $this->currentSessionId($fee->student_id)) {
+                $query['session_id'] = $feeSessionId;
+            }
+
+            return redirect()->route('fees.collect_payment', $query)
                 ->with('success', 'Fee amount updated successfully.');
         }
 
@@ -84,6 +91,7 @@ class FeeController extends Controller
     {
         $validated = $request->validate([
             'student_id' => ['required', 'exists:students,id'],
+            'session_id' => ['nullable', 'integer', 'exists:academic_sessions,id'],
             'active_fee_ids' => ['nullable', 'array'],
             'active_fee_ids.*' => ['integer', 'exists:fees,id'],
         ]);
@@ -93,7 +101,11 @@ class FeeController extends Controller
             ->unique()
             ->values();
 
-        $fees = Fee::where('student_id', $validated['student_id'])->get();
+        // The form lists one session's fees, so fees of other sessions must keep their state.
+        $sessionId = $validated['session_id'] ?? $this->currentSessionId($validated['student_id']);
+        $fees = Fee::where('student_id', $validated['student_id'])
+            ->when($sessionId, fn ($q) => $q->whereHas('feeSet', fn ($set) => $set->where('academic_session_id', $sessionId)))
+            ->get();
 
         foreach ($fees as $fee) {
             if ($this->isPaidFee($fee)) {
@@ -105,6 +117,14 @@ class FeeController extends Controller
         }
 
         return back()->with('success', 'Fee activation settings updated successfully.');
+    }
+
+    private function currentSessionId($studentId): ?int
+    {
+        return StudentAcademicInformation::where('student_id', $studentId)
+            ->orderByDesc('is_current')
+            ->orderByDesc('id')
+            ->value('academic_session_id');
     }
 
     private function isPaidFee(Fee $fee): bool
