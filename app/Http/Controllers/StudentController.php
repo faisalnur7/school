@@ -110,8 +110,25 @@ class StudentController extends Controller
             ->values();
     }
 
+    /**
+     * The session the list is filtered by: the one picked, none for "all", or the current
+     * session when nothing was picked (a fresh visit). "all" stays in the URL so paging keeps it.
+     */
+    private function sessionFilterId(Request $request): ?int
+    {
+        if (! $request->has('academic_session_id')) {
+            return AcademicSession::current()?->id;
+        }
+
+        $value = $request->input('academic_session_id');
+
+        return in_array($value, ['all', '', null], true) ? null : (int) $value;
+    }
+
     private function filteredStudentsQuery(Request $request)
     {
+        $sessionId = $this->sessionFilterId($request);
+
         $query = Student::with([
             'academicInformations.academicSession',
             'academicInformations.schoolClass',
@@ -127,10 +144,8 @@ class StudentController extends Controller
             $query->where('status', 1);
         }
 
-        if ($request->filled('academic_session_id')) {
-            $query->whereHas('academicInformations', function($q) use ($request) {
-                $q->where('academic_session_id', $request->academic_session_id);
-            });
+        if ($sessionId) {
+            $query->whereHas('academicInformations', fn ($q) => $q->where('academic_session_id', $sessionId));
         }
 
         if ($request->filled('school_class_id')) {
@@ -205,8 +220,8 @@ class StudentController extends Controller
         }
 
         // Per-year filters look at the enrolment in the chosen session, else the current one.
-        $yearEnrolment = fn ($q) => $request->filled('academic_session_id')
-            ? $q->where('academic_session_id', $request->academic_session_id)
+        $yearEnrolment = fn ($q) => $sessionId
+            ? $q->where('academic_session_id', $sessionId)
             : $q->where('is_current', true);
 
         foreach (['shift_id', 'version_id'] as $sectionField) {
@@ -268,6 +283,7 @@ class StudentController extends Controller
         // Get filter data
         // Every session, so past (inactive) years can still be filtered.
         $academicSessions = AcademicSession::orderByDesc('id')->get();
+        $sessionFilterId = $this->sessionFilterId($request);
         $classes = SchoolClass::where('status', 1)->get();
         $sections = Section::where('status', 1)->get();
         $groups = Group::where('status', 1)->get();
@@ -279,6 +295,7 @@ class StudentController extends Controller
             'groupedStudents',
             'perPage',
             'academicSessions',
+            'sessionFilterId',
             'classes',
             'sections',
             'groups',
@@ -746,8 +763,8 @@ class StudentController extends Controller
 
         $setting = SchoolSetting::first();
         $filterHeading = [
-            'session' => $request->filled('academic_session_id')
-                ? optional(AcademicSession::find($request->academic_session_id))->name_en
+            'session' => ($sessionFilterId = $this->sessionFilterId($request))
+                ? optional(AcademicSession::find($sessionFilterId))->name_en
                 : null,
             'class' => $request->filled('school_class_id')
                 ? optional(SchoolClass::find($request->school_class_id))->name_en
