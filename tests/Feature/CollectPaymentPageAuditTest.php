@@ -8,6 +8,10 @@ use App\Models\FeeCategory;
 use App\Models\FeeSet;
 use App\Models\FeeSetItem;
 use App\Models\FreeStudentship;
+use App\Models\InventoryCategory;
+use App\Models\InventoryItem;
+use App\Models\InventorySale;
+use App\Models\InventorySaleItem;
 use App\Models\Payment;
 use App\Models\SchoolClass;
 use App\Models\Section;
@@ -120,6 +124,28 @@ class CollectPaymentPageAuditTest extends TestCase
             ->assertDontSee('id="mainTabs"', false);
     }
 
+    public function test_history_lists_a_payment_that_has_only_inventory_items(): void
+    {
+        $category = InventoryCategory::create(['name' => 'Uniform']);
+        $item = InventoryItem::create(['category_id' => $category->id, 'name' => 'School Tie', 'selling_price' => 120, 'current_stock' => 5, 'is_active' => true]);
+        $payment = Payment::create([
+            'student_id' => $this->student->id,
+            'amount' => 120,
+            'gross_amount' => 120,
+            'discount_amount' => 0,
+            'payment_date' => '2026-11-24',
+            'payment_method' => 'Cash',
+            'receipt_no' => 'R-AUDIT-INV',
+        ]);
+        $sale = InventorySale::create(['payment_id' => $payment->id, 'student_id' => $this->student->id, 'total_amount' => 120, 'created_by' => $this->user->id]);
+        InventorySaleItem::create(['inventory_sale_id' => $sale->id, 'inventory_item_id' => $item->id, 'quantity' => 1, 'unit_price' => 120, 'subtotal' => 120, 'paid_amount' => 120]);
+        $payment->update(['inventory_sale_id' => $sale->id]);
+
+        $this->page()
+            ->assertSee('<span class="payment-history-items-text">School Tie</span>', false)
+            ->assertSee('0 fees · 1 item');
+    }
+
     public function test_history_row_deletes_through_the_menu_with_a_confirm(): void
     {
         $payment = Payment::create([
@@ -151,6 +177,9 @@ class CollectPaymentPageAuditTest extends TestCase
         $this->assertStringContainsString('data-cat="__due"', $html);
         $this->assertStringContainsString('id="itemSearch"', $html);
         $this->assertStringContainsString('id="selectDueBtn"', $html);
+        // One button toggles between selecting and deselecting.
+        $this->assertStringContainsString('data-deselect-label="Deselect all"', $html);
+        $this->assertStringNotContainsString('id="deselectAllBtn"', $html);
         // The fee is a table row with a checkbox, and still carries the data the cart reads.
         $this->assertMatchesRegularExpression('#<tr class="fee-card" data-row\s+data-cat="\d+"\s+data-id="\d+"\s+data-amount="480(\.0+)?"#', $html);
         $this->assertStringContainsString('class="fcp-row-check"', $html);
