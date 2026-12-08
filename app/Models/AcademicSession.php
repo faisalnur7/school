@@ -16,9 +16,19 @@ class AcademicSession extends Model
     ];
 
     /**
-     * The calendar year the session starts in, read from its name
-     * ("2027" → 2027, "2026-27" → 2026). Falls back to the current year.
+     * The school's current session: the one named after this year, else the newest active one,
+     * else the newest. Several sessions can be active at once (next year's set up early), so
+     * the status flag alone can't say which is current.
      */
+    public static function current(): ?self
+    {
+        $sessions = static::orderByDesc('id')->get();
+
+        return $sessions->first(fn (self $session) => $session->year() === (int) now()->year)
+            ?? $sessions->firstWhere('status', 1)
+            ?? $sessions->first();
+    }
+
     /** The session whose year is one before this one ("2026" before "2027"), if it exists. */
     public function previous(): ?self
     {
@@ -27,6 +37,10 @@ class AcademicSession extends Model
         return static::whereKeyNot($this->id)->get()->first(fn (self $session) => $session->year() === $year);
     }
 
+    /**
+     * The calendar year the session starts in, read from its name
+     * ("2027" → 2027, "2026-27" → 2026). Falls back to the current year.
+     */
     public function year(): int
     {
         return preg_match('/\b(20\d{2})\b/', (string) $this->name_en, $matches)

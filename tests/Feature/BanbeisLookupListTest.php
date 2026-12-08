@@ -89,4 +89,15 @@ class BanbeisLookupListTest extends TestCase
             ->assertForbidden();
         $this->assertSame(0, Shift::count());
     }
+
+    public function test_student_lists_live_under_settings_not_academics(): void
+    {
+        $admin = User::factory()->create(['is_super_admin' => true]);
+        $link = 'href="'.route('lookups.index').'"';
+
+        $this->actingAs($admin)->get(route('institute.hub'))->assertOk()->assertSee($link, false);
+        $this->actingAs($admin)->get(route('academics.hub'))->assertOk()->assertDontSee($link, false);
+        $this->actingAs($admin)->get(route('lookups.index', 'shifts'))->assertOk()
+            ->assertSee('<a href="'.route('institute.hub').'">Settings</a> / Student Lists', false);
+    }
 }

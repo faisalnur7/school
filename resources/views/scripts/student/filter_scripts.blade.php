@@ -12,7 +12,8 @@ $(document).ready(function() {
 
         filterFields.each(function() {
             const value = $(this).val();
-            if (Array.isArray(value) ? value.length : value !== null && value !== '') {
+            // "All Sessions" is no filter.
+            if (Array.isArray(value) ? value.length : value !== null && value !== '' && value !== 'all') {
                 count++;
             }
         });
