@@ -9,7 +9,7 @@
 <div class="container-fluid py-3">
     <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
         <div>
-            <div class="ds-crumb"><a href="{{ route('academics.hub') }}">{{ __('Academics') }}</a> / {{ __('Student Lists') }}</div>
+            <div class="ds-crumb"><a href="{{ route('institute.hub') }}">{{ __('Settings') }}</a> / {{ __('Student Lists') }}</div>
             <h1 class="ds-page-header__title">{{ __('Student Lists') }}</h1>
         </div>
         <div class="ds-stat-chips">
