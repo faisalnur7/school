@@ -4722,6 +4722,80 @@
             box-shadow: 0 0 0 0.2rem var(--c-primary-soft);
         }
 
+        /* The lock icon needs space from its label, and the tag sits level with the switches. */
+        .fee-collect-page .af-status .ds-tag {
+            gap: 6px;
+            margin: 0;
+        }
+
+        .fee-collect-page .fcp-arrears {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 16px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            border: 1px solid #fecaca;
+            border-radius: 12px;
+            background: var(--c-danger-soft);
+            color: #991b1b;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .fee-collect-page .fcp-arrears__text,
+        .fee-collect-page .fcp-arrears__switch {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .fee-collect-page .fcp-arrears__switch label {
+            margin: 0;
+        }
+
+        .fee-collect-page .fcp-arrears__switch select {
+            width: auto;
+            min-width: 160px;
+            height: 34px;
+            padding: 4px 32px 4px 12px;
+            font-size: 13px;
+        }
+
+        html[data-theme='dark'] .fee-collect-page .fcp-arrears__switch select {
+            background-color: var(--c-surface-muted);
+            border-color: #7f1d1d;
+            color: var(--c-text);
+        }
+
+        html[data-theme='dark'] .fee-collect-page .fcp-arrears {
+            border-color: #7f1d1d;
+            color: #fca5a5;
+        }
+
+        .fee-collect-page .fcp-history-sessions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 8px 16px 0;
+        }
+
+        .fee-collect-page .fcp-history-session {
+            border: 0;
+            border-bottom: 2px solid transparent;
+            background: none;
+            padding: 6px 12px;
+            font-size: 13px;
+            color: var(--c-text-muted);
+        }
+
+        .fee-collect-page .fcp-history-session.active {
+            border-bottom-color: var(--c-primary);
+            color: var(--c-primary);
+            font-weight: 600;
+        }
+
         .fee-collect-page .fcp-fees-note {
             padding: 10px 16px;
             font-size: 12px;
@@ -4936,7 +5010,11 @@
     <div class="container-fluid py-3 pl-0 pr-1 py-lg-4 px-lg-4 fee-collect-page">
         @php
             $feeSets = $pendingFees->groupBy('fee_set_id');
-            $info = $student?->academicInformations?->last();
+            $info = $student?->academicInformations?->firstWhere('is_current', true) ?? $student?->academicInformations?->sortByDesc('id')->first();
+            $previousDues = $previousDues ?? collect();
+            $viewingPreviousSession = $viewingPreviousSession ?? false;
+            $sessionNames = collect($sessions ?? [])->pluck('name_en', 'id');
+            $selectedSessionName = $sessionNames[$selectedSessionId ?? 0] ?? null;
             $nameWords = $student?->full_name_en ? preg_split('/\s+/u', trim($student->full_name_en)) : [];
             $studentInitials = $nameWords
                 ? mb_strtoupper(mb_substr($nameWords[0], 0, 1) . (count($nameWords) > 1 ? mb_substr(end($nameWords), 0, 1) : ''))
@@ -5159,6 +5237,34 @@
 
 
         @if ($student)
+        {{-- ── Dues from earlier sessions ── --}}
+        @if ($previousDues->isNotEmpty())
+            <div class="fcp-arrears" role="alert">
+                <div class="fcp-arrears__text">
+                    <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+                    <div>
+                        @foreach ($previousDues as $dueSessionId => $dueAmount)
+                            @php $dueWords = ['amount' => '৳ ' . number_format($dueAmount, 2), 'session' => $sessionNames[$dueSessionId] ?? '—']; @endphp
+                            <div>{{ (int) $dueSessionId === (int) $selectedSessionId
+                                ? __('Collecting :session dues: :amount outstanding.', $dueWords)
+                                : __(':amount is due from :session. Select :session to collect it.', $dueWords) }}</div>
+                        @endforeach
+                    </div>
+                </div>
+                @unless ($paymentRequest)
+                    <div class="fcp-arrears__switch">
+                        <label for="sessionSwitch">{{ __('Session') }}</label>
+                        <select id="sessionSwitch" class="custom-select no-select2"
+                            data-url="{{ route('fees.collect_payment', ['student_id' => $student->id]) }}">
+                            @foreach ($previousDues->keys()->push($currentSessionId)->sort() as $optionId)
+                                <option value="{{ $optionId }}" {{ (int) $optionId === (int) $selectedSessionId ? 'selected' : '' }}>{{ $sessionNames[$optionId] ?? '—' }}{{ (int) $optionId === (int) $currentSessionId ? ' ' . __('(current)') : '' }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endunless
+            </div>
+        @endif
+
         {{-- ── Tabs ── --}}
         <ul class="nav nav-tabs mb-4 px-2" id="mainTabs">
             <li class="nav-item">
@@ -5264,7 +5370,8 @@
                             </div>
                         </div>
 
-                        <div class="card border-0 shadow-sm rounded-4 category-panel-card fcp-cats-card">
+                        @unless ($viewingPreviousSession && ! $paymentRequest)
+                        <div id="invPanel" class="card border-0 shadow-sm rounded-4 category-panel-card fcp-cats-card">
                             <div class="card-header bg-white border-bottom py-3 px-4" style="border-color:#f1f5f9!important">
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="fs-5"><i class="fas fa-box" aria-hidden="true"></i></span>
@@ -5287,6 +5394,7 @@
                                 @endif
                             </div>
                         </div>
+                        @endunless
                       </div>
                     </div>
 
@@ -5296,7 +5404,8 @@
                             <div class="fcp-items-toolbar">
                                 <input type="search" id="itemSearch" class="form-control fcp-items-search" autocomplete="off"
                                     aria-label="{{ __('Search fees and items') }}" placeholder="{{ __('Search fees and items…') }}">
-                                <button type="button" class="ds-btn ds-btn--secondary" id="selectDueBtn">{{ __('Select all due') }}</button>
+                                <button type="button" class="ds-btn ds-btn--secondary" id="selectDueBtn"
+                                    data-select-label="{{ __('Select all due') }}" data-deselect-label="{{ __('Deselect all') }}">{{ __('Select all due') }}</button>
                                 <span class="fcp-items-order">{{ __('Oldest first') }}</span>
                             </div>
 
@@ -5594,7 +5703,7 @@
                         $inactiveTotal = $feeRows
                             ->filter(fn ($fee) => $fee->status !== 'paid' && ! $fee->is_active)
                             ->sum(fn ($fee) => (float) ($fee->due_amount ?? max(0, (float) ($fee->amount ?? 0) - (float) ($fee->paid_amount ?? 0))));
-                        $feeSessionName = $info?->academicSession?->name_en;
+                        $feeSessionName = $selectedSessionName;
                         $waivedTotal = (float) $assignedFeeGroups->sum('total_waived');
                     @endphp
                     <div class="fcp-panel-head">
@@ -5608,9 +5717,11 @@
                     <div class="card-body p-0">
                         @if (($assignedFees ?? collect())->isEmpty())
                             <div class="fcp-fees-toolbar">
+                                @unless ($viewingPreviousSession)
                                 <button type="button" class="ds-btn ds-btn--secondary" data-toggle="modal" data-target="#addIndividualFeeModal">
                                     <i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add individual fee') }}
                                 </button>
+                                @endunless
                             </div>
                             <div class="assigned-fees-empty">
                                 <div class="mb-2" style="font-size:40px;opacity:.22"><i class="fas fa-receipt" aria-hidden="true"></i></div>
@@ -5621,6 +5732,7 @@
                             <form id="feeActivationForm" action="{{ route('fees.bulk-toggle-status') }}" method="POST">
                                 @csrf
                                 <input type="hidden" name="student_id" value="{{ $student->id }}">
+                                <input type="hidden" name="session_id" value="{{ $selectedSessionId }}">
 
                                 <div class="assigned-fees-tabs-wrap px-3">
                                     <ul class="nav nav-pills assigned-fees-tabs" id="assignedFeeCategoryTabs" role="tablist">
@@ -5643,9 +5755,11 @@
                                 </div>
 
                                 <div class="fcp-fees-toolbar">
+                                    @unless ($viewingPreviousSession)
                                     <button type="button" class="ds-btn ds-btn--secondary assigned-fees-add" data-toggle="modal" data-target="#addIndividualFeeModal">
                                         <i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add individual fee') }}
                                     </button>
+                                    @endunless
                                     <button type="button" class="ds-btn ds-btn--secondary js-set-all-fees" data-state="1">{{ __('Activate all') }}</button>
                                     <button type="button" class="ds-btn ds-btn--secondary js-set-all-fees" data-state="0">{{ __('Deactivate all') }}</button>
                                     <div class="fcp-fees-save-group">
@@ -5916,15 +6030,34 @@
             <div class="tab-pane fade" id="tabHistory">
                 <div class="card border-0 shadow-sm rounded-4">
                     @php
-                        $historySessionName = $info?->academicSession?->name_en;
-                        $collectedTotal = $payments->sum(fn ($payment) => (float) $payment->calculated_amount);
+                        $paymentSessionIds = $paymentSessionIds ?? collect();
+                        $historySessions = $historySessions ?? collect();
+                        $inSession = fn ($sessionId) => $payments->filter(fn ($payment) => (int) ($paymentSessionIds[$payment->id] ?? 0) === (int) $sessionId);
+                        $shownPayments = $inSession($selectedSessionId);
+                        $historySessionName = $selectedSessionName;
+                        $collectedTotal = $shownPayments->sum(fn ($payment) => (float) $payment->calculated_amount);
                     @endphp
                     <div class="fcp-panel-head">
                         <h2 class="fcp-panel-title">{{ __('Payments') }}</h2>
-                        <span class="fcp-chip">{{ __('Payments') }} <strong>{{ $payments->count() }}</strong></span>
-                        <span class="fcp-chip">{{ $historySessionName ? __('Collected in :session', ['session' => $historySessionName]) : __('Collected') }} <strong>৳ {{ number_format($collectedTotal, 2) }}</strong></span>
+                        <span class="fcp-chip">{{ __('Payments') }} <strong id="historyCount">{{ $shownPayments->count() }}</strong></span>
+                        <span class="fcp-chip"><span id="historyCollectedLabel">{{ $historySessionName ? __('Collected in :session', ['session' => $historySessionName]) : __('Collected') }}</span> <strong id="historyCollected">৳ {{ number_format($collectedTotal, 2) }}</strong></span>
                         <span class="ml-auto ms-auto fcp-history-order">{{ __('Newest first') }}</span>
                     </div>
+                    @if ($historySessions->count() > 1)
+                        <div class="fcp-history-sessions" role="tablist" aria-label="{{ __('Payments by session') }}">
+                            @foreach ($historySessions as $historySession)
+                                @php $isShown = (int) $historySession->id === (int) $selectedSessionId; @endphp
+                                <button type="button" role="tab" class="fcp-history-session {{ $isShown ? 'active' : '' }}"
+                                    aria-selected="{{ $isShown ? 'true' : 'false' }}"
+                                    data-history-session="{{ $historySession->id }}"
+                                    data-label="{{ __('Collected in :session', ['session' => $historySession->name_en]) }}"
+                                    data-count="{{ $inSession($historySession->id)->count() }}"
+                                    data-total="৳ {{ number_format($inSession($historySession->id)->sum(fn ($payment) => (float) $payment->calculated_amount), 2) }}">
+                                    {{ $historySession->name_en }} <span class="ds-tab__count">{{ $inSession($historySession->id)->count() }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
                     <div class="card-body p-0">
                         <div class="payment-history-table-responsive payment-history-table-wrap">
                             <table class="table table-hover align-middle mb-0 payment-history-table" data-no-stack>
@@ -5948,7 +6081,14 @@
                                                 'discount' => (float) $payment->discount_amount,
                                             ], fn ($amount) => $amount > 0);
                                             $saleItems = $payment->inventorySale?->items ?? collect();
+                                            // With several sessions, only the selected one's rows start visible.
+                                            $rowSessionId = (int) ($paymentSessionIds[$payment->id] ?? 0);
+                                            $rowSessionAttributes = $historySessions->count() > 1
+                                                ? ' data-payment-session="' . $rowSessionId . '"' . ($rowSessionId !== (int) $selectedSessionId ? ' class="d-none"' : '')
+                                                : '';
                                             $paymentItemNames = $payment->items
+                                                // A plain collection: an empty Eloquent one cannot merge in the names below.
+                                                ->toBase()
                                                 ->map(fn ($item) => $item->fee->feeSet->name ?? __('Fee'))
                                                 ->merge($saleItems->map(fn ($saleItem) => $saleItem->inventoryItem->name ?? __('Inventory')))
                                                 ->unique()
@@ -5956,7 +6096,7 @@
                                             $paymentItemCount = trans_choice(':count fee|:count fees', $payment->items->count(), ['count' => $payment->items->count()])
                                                 . ($saleItems->isNotEmpty() ? ' · ' . trans_choice(':count item|:count items', $saleItems->count(), ['count' => $saleItems->count()]) : '');
                                         @endphp
-                                        <tr>
+                                        <tr{!! $rowSessionAttributes !!}>
                                             <td class="px-3 py-3 payment-history-receipt">
                                                 <code class="payment-history-receipt-no">{{ $payment->receipt_no }}</code>
                                                 <span class="fcp-sub payment-history-date">{{ \Carbon\Carbon::parse($payment->payment_date)->format('d M Y') }} · {{ $payment->collector->name ?? __('Unknown user') }}</span>
@@ -6013,6 +6153,11 @@
                                             </td>
                                         </tr>
                                     @endforelse
+                                    @if ($payments->isNotEmpty())
+                                        <tr id="historySessionEmpty" class="{{ $historySessions->count() > 1 && $shownPayments->isEmpty() ? '' : 'd-none' }}">
+                                            <td colspan="6" class="text-center text-muted py-4 payment-history-empty">{{ __('No payments in this session.') }}</td>
+                                        </tr>
+                                    @endif
                                 </tbody>
                             </table>
                         </div>
@@ -6629,7 +6774,16 @@
             /* ── Category tabs, search and row selection (desktop table) ── */
             let activeFilter = { type: 'due', sel: null };
 
+            const DUE_ROWS = '#itemRows tr.fee-card, #itemRows tr.inv-due-card';
+
+            function allDueSelected() {
+                const $due = $(DUE_ROWS);
+                return $due.length > 0 && $due.not('.in-cart').length === 0;
+            }
+
             function syncRowChecks() {
+                const $dueBtn = $('#selectDueBtn');
+                $dueBtn.text($dueBtn.data(allDueSelected() ? 'deselect-label' : 'select-label'));
                 $('#itemRows tr[data-row]').each(function() {
                     const $r = $(this);
                     const inCart = $r.hasClass('in-cart');
@@ -6690,6 +6844,25 @@
 
             $('#itemSearch').on('input', renderRows);
 
+            // Reloading for the chosen session also empties the cart, so sessions are paid separately.
+            $('#sessionSwitch').on('change', function() {
+                window.location.href = $(this).data('url') + '&session_id=' + encodeURIComponent(this.value);
+            });
+
+            $('.fcp-history-session').on('click', function() {
+                const $tab = $(this);
+                const sessionId = String($tab.data('history-session'));
+                $('.fcp-history-session').removeClass('active').attr('aria-selected', 'false');
+                $tab.addClass('active').attr('aria-selected', 'true');
+                $('tr[data-payment-session]').each(function() {
+                    $(this).toggleClass('d-none', String($(this).data('payment-session')) !== sessionId);
+                });
+                $('#historySessionEmpty').toggleClass('d-none', Number($tab.data('count')) > 0);
+                $('#historyCount').text($tab.data('count'));
+                $('#historyCollectedLabel').text($tab.data('label'));
+                $('#historyCollected').text($tab.data('total'));
+            });
+
             // Take a row out of the cart through the cart's own remove button, so every total follows.
             function removeRowFromCart($r) {
                 let $btn;
@@ -6729,7 +6902,12 @@
 
             $('#selectDueBtn').on('click', function() {
                 if (paymentRequestId) return;
-                $('#itemRows tr.fee-card, #itemRows tr.inv-due-card').not('.in-cart').each(function() { $(this).trigger('click'); });
+                if (allDueSelected()) {
+                    // Deselect clears every selected row, inventory items on other tabs included.
+                    $('#itemRows tr.in-cart').each(function() { removeRowFromCart($(this)); });
+                } else {
+                    $(DUE_ROWS).not('.in-cart').each(function() { $(this).trigger('click'); });
+                }
             });
 
             $('#selectAllRows').on('click', function() {

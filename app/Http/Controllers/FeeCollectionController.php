@@ -40,6 +40,67 @@ class FeeCollectionController extends Controller
             ?? $student->academicInformations->sortByDesc('id')->first();
     }
 
+    /** New or old as the student was in that session, so promotion doesn't hide a new-student fee. */
+    private function studentTypeFor(Student $student, $sessionId): string
+    {
+        $records = $student->academicInformations;
+        if ((int) $sessionId !== (int) $this->currentAcademicInformation($student)?->academic_session_id) {
+            $lastOfSession = $records->where('academic_session_id', $sessionId)->max('id');
+            $records = $records->where('id', '<=', $lastOfSession);
+        }
+
+        return $records->count() > 1 ? 'old' : 'new';
+    }
+
+    private function feeAppliesTo(Fee $fee, string $studentType): bool
+    {
+        $items = $fee->feeSet->items;
+
+        return $items->isEmpty()
+            || $items->contains(fn ($item) => in_array($item->category->student_type ?? 'both', ['both', $studentType]));
+    }
+
+    /** What is still owed, after waivers, in each session the student was in before the current one. */
+    private function previousSessionDues(Student $student): \Illuminate\Support\Collection
+    {
+        $current = $this->currentAcademicInformation($student);
+
+        return $student->academicInformations
+            ->where('id', '<', $current?->id)
+            ->where('academic_session_id', '!=', $current?->academic_session_id)
+            ->pluck('academic_session_id')
+            ->filter()
+            ->unique()
+            ->mapWithKeys(function ($sessionId) use ($student) {
+                $type = $this->studentTypeFor($student, $sessionId);
+                $fees = Fee::with(['feeSet.items.category', 'scholarship'])
+                    ->where('student_id', $student->id)
+                    ->where('is_active', true)
+                    ->whereIn('status', ['pending', 'partial'])
+                    ->whereHas('feeSet', fn ($set) => $set->where('academic_session_id', $sessionId))
+                    ->get()
+                    ->filter(fn (Fee $fee) => $this->feeAppliesTo($fee, $type))
+                    ->values();
+
+                return [$sessionId => round((float) app(FeeWaiverService::class)->forFees($fees)->sum('due'), 2)];
+            })
+            ->filter(fn ($due) => $due > 0);
+    }
+
+    /** The session a payment is listed under: its fees' session, else the one named after its year. */
+    private function paymentSessionId($payment, $sessions, $fallback)
+    {
+        $fromFees = $payment->items->toBase()
+            ->map(fn ($item) => $item->fee?->feeSet?->academic_session_id)
+            ->filter()
+            ->first();
+        $year = Carbon::parse($payment->payment_date)->format('Y');
+
+        return $fromFees
+            ?? $sessions->first(fn ($session) => str_contains((string) $session->name_en, $year))?->id
+            ?? $fallback;
+    }
+
     private function discountSourceLabel(bool $hasScholarship, bool $hasFreeStudentship): string
     {
         if ($hasScholarship && $hasFreeStudentship) {
@@ -288,7 +349,27 @@ class FeeCollectionController extends Controller
 
         $payments = $student->payments;
 
-        $sessionId = optional($this->currentAcademicInformation($student))->academic_session_id;
+        $currentSessionId = optional($this->currentAcademicInformation($student))->academic_session_id;
+        $previousDues = $this->previousSessionDues($student);
+        $requestedFeeIds = $paymentRequest
+            ? $paymentRequest->items->where('item_type', 'fee')->pluck('fee_id')->all()
+            : [];
+
+        // The current session unless an earlier one that still has dues is asked for.
+        $askedSessionId = $paymentRequest
+            ? Fee::with('feeSet')->whereIn('id', $requestedFeeIds)->get()->pluck('feeSet.academic_session_id')->unique()->pipe(fn ($ids) => $ids->count() === 1 ? $ids->first() : null)
+            : $request->integer('session_id');
+        $sessionId = $previousDues->has((int) $askedSessionId) ? (int) $askedSessionId : $currentSessionId;
+        $viewingPreviousSession = (int) $sessionId !== (int) $currentSessionId;
+
+        $paymentSessionIds = $payments->mapWithKeys(
+            fn ($payment) => [$payment->id => $this->paymentSessionId($payment, $sessions, $currentSessionId)]
+        );
+        $historySessions = $sessions
+            ->whereIn('id', $student->academicInformations->pluck('academic_session_id')->merge($paymentSessionIds->values())->filter()->all())
+            ->sortBy('id')
+            ->values();
+
         $feeCategories = FeeCategory::where('status', 1)
             ->where('is_transport', 0)
             ->orderBy('name')
@@ -298,23 +379,20 @@ class FeeCollectionController extends Controller
             ->where('student_id', $student->id)
             ->where('is_active', true)
             ->whereIn('status', ['pending','partial'])
-            ->when($sessionId, function($q) use ($sessionId){
-                $q->whereHas('feeSet', function($subQ) use ($sessionId) {
-                    $subQ->where('academic_session_id', $sessionId);
-                });
+            ->when($sessionId, function($q) use ($sessionId, $requestedFeeIds) {
+                // A payment request's fees are listed whichever session they belong to.
+                $q->where(fn ($either) => $either
+                    ->whereHas('feeSet', fn ($set) => $set->where('academic_session_id', $sessionId))
+                    ->orWhereIn('id', $requestedFeeIds));
             })
             ->orderBy('due_date')
             ->get();
 
         // Filter fees by student type
-        $studentType = $student->academicInformations()->count() > 1 ? 'old' : 'new';
-        $pendingFees = $pendingFees->filter(function ($fee) use ($studentType) {
-            $items = $fee->feeSet->items;
-            if ($items->isEmpty()) return true;
-            return $items->contains(fn($item) =>
-                in_array($item->category->student_type ?? 'both', ['both', $studentType])
-            );
-        })->values();
+        $studentType = $this->studentTypeFor($student, $sessionId);
+        $pendingFees = $pendingFees
+            ->filter(fn ($fee) => in_array($fee->id, $requestedFeeIds) || $this->feeAppliesTo($fee, $studentType))
+            ->values();
 
         $assignedFees = Fee::with(['feeSet.items.category', 'scholarship', 'amountHistories.editor'])
             ->where('student_id', $student->id)
@@ -326,16 +404,7 @@ class FeeCollectionController extends Controller
             ->orderBy('due_date')
             ->orderBy('id')
             ->get()
-            ->filter(function ($fee) use ($studentType) {
-                $items = $fee->feeSet->items;
-                if ($items->isEmpty()) {
-                    return true;
-                }
-
-                return $items->contains(fn ($item) =>
-                    in_array($item->category->student_type ?? 'both', ['both', $studentType])
-                );
-            })
+            ->filter(fn ($fee) => $this->feeAppliesTo($fee, $studentType))
             ->values();
 
         // Due amounts after scholarships and free studentships, as collection charges them.
@@ -538,7 +607,20 @@ class FeeCollectionController extends Controller
             ->filter()
             ->values();
 
+        // Inventory isn't tied to a session, so it is handled in the current one.
+        if ($viewingPreviousSession && ! $paymentRequest) {
+            $inventoryCategories = collect();
+            $inventoryDueItems = collect();
+        }
+        $selectedSessionId = $sessionId;
+
         return view('pages.fees.collect_fee', compact(
+            'previousDues',
+            'currentSessionId',
+            'selectedSessionId',
+            'viewingPreviousSession',
+            'paymentSessionIds',
+            'historySessions',
             'pendingFees',
             'assignedFees',
             'assignedFeeGroups',
@@ -743,6 +825,13 @@ class FeeCollectionController extends Controller
 
             if ($fees->where('student_id', '!=', $studentId)->count()) {
                 return response()->json(['message' => 'Fees must belong to the same student'], 422);
+            }
+
+            // A payment request is already fixed; otherwise each session is collected on its own.
+            if (! $request->filled('payment_request_id')
+                && $fees->pluck('feeSet.academic_session_id')->filter()->unique()->count() > 1) {
+                DB::rollBack();
+                return response()->json(['message' => 'Collect each session in a separate payment.'], 422);
             }
 
             if ($request->filled('payment_request_id')) {
