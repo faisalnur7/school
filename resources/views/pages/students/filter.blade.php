@@ -15,9 +15,10 @@
             </div>
 
             <select name="academic_session_id" aria-label="{{ __('Academic session') }}" class="form-control students-filter-select">
-                <option value="">{{ __('All Sessions') }}</option>
+                {{-- Opens on the current session; "all" is kept in the URL so paging keeps it. --}}
+                <option value="all" {{ empty($sessionFilterId) ? 'selected' : '' }}>{{ __('All Sessions') }}</option>
                 @foreach ($academicSessions as $session)
-                    <option value="{{ $session->id }}" {{ request('academic_session_id') == $session->id ? 'selected' : '' }}>
+                    <option value="{{ $session->id }}" {{ (int) ($sessionFilterId ?? 0) === (int) $session->id ? 'selected' : '' }}>
                         {{ $session->name_en }}
                     </option>
                 @endforeach

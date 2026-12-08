@@ -42,8 +42,12 @@
     $student_distribution = $student_distribution ?? [];
     $monthly_fee_collection = $monthly_fee_collection ?? [];
     $upcoming_birthdays = $upcoming_birthdays ?? [];
+    $current_session = $current_session ?? null;
 @endphp
 <div class="dashboard-modern">
+    @if($current_session)
+        <p class="dashboard-session-note mb-3">{{ __('Showing session :session', ['session' => $current_session->name_en]) }}</p>
+    @endif
     <!-- Quick Actions Bar -->
     @php
         $quickActionCards = [
@@ -141,7 +145,7 @@
                         <span class="finance-delta">{{ __('Nothing recorded in :month', ['month' => $prev_period_label]) }}</span>
                     @endif
                     @if($fin['all'] !== null)
-                        <span class="finance-alltime">{{ __('All time') }}: {{ localized_currency($fin['all'], '৳', 0) }}</span>
+                        <span class="finance-alltime">{{ $current_session ? __('Session :session', ['session' => $current_session->name_en]) : __('This year') }}: {{ localized_currency($fin['all'], '৳', 0) }}</span>
                     @endif
                 </span>
             </div>
@@ -350,6 +354,12 @@
 </div>
 
 <style>
+.dashboard-session-note {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--c-text-muted);
+}
+
 /* =====================================================
    MODERN DASHBOARD STYLES
    ===================================================== */

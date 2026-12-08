@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\Attendance;
 use App\Models\AttendanceItem;
 use App\Models\Payment;
+use App\Models\PaymentItem;
 use App\Models\Fee;
 use App\Models\AcademicSession;
 use App\Models\Exam;
@@ -25,13 +26,43 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
+    /** The session the dashboard reports on. Set at the top of index(). */
+    private ?AcademicSession $session = null;
+
+    /** Students enrolled in the current session. */
+    private function sessionStudents()
+    {
+        return Student::whereHas('academicInformations', fn ($q) => $q->where('academic_session_id', $this->session?->id));
+    }
+
+    /** First and last day of the current session's year, for figures kept by date. */
+    private function sessionYearRange(): array
+    {
+        $year = $this->session?->year() ?? (int) now()->year;
+
+        return [Carbon::create($year, 1, 1)->startOfDay(), Carbon::create($year, 12, 31)->endOfDay()];
+    }
+
+    /** SQL that formats a date column ("%Y-%m", "%m-%d"), for MySQL and for SQLite (tests). */
+    private function dateFormat(string $column, string $format): string
+    {
+        return DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('{$format}', {$column})"
+            : "DATE_FORMAT({$column}, '{$format}')";
+    }
+
     public function index(){
         $data['title'] = $data['page_title'] = "Dashboard";
+
+        // Everything below covers the current session only.
+        $this->session = AcademicSession::current();
+        $data['current_session'] = $this->session;
+        [$yearStart, $yearEnd] = $this->sessionYearRange();
         
         // Quick Stats
-        // Active students, matching the student list's default total. Inactive ones are shown separately.
-        $data['total_students'] = Student::where('status', 1)->count();
-        $data['inactive_students'] = Student::where('status', '!=', 1)->count();
+        // Active students enrolled in the current session. Inactive ones are shown separately.
+        $data['total_students'] = $this->sessionStudents()->where('status', 1)->count();
+        $data['inactive_students'] = $this->sessionStudents()->where('status', '!=', 1)->count();
         $data['total_teachers'] = Employee::where('employee_type','teacher')->count();
         $data['total_staff'] = Employee::where('employee_type','staff')->count();
         $data['total_classes'] = SchoolClass::count();
@@ -52,9 +83,10 @@ class DashboardController extends Controller
         $data['today_leave'] = (int) ($todayCounts['leave'] ?? 0);
         $data['attendance_percentage'] = $data['total_students'] > 0 ? round(($data['today_present'] / $data['total_students']) * 100, 2) : 0;
         
-        // Fee Statistics
-        $data['total_fees_due'] = Fee::where('is_active', true)->sum('amount');
-        $data['total_fees_paid'] = Payment::sum('amount');
+        // Fee Statistics: the current session's fees, and what has been paid against them.
+        $sessionFees = Fee::whereHas('feeSet', fn ($q) => $q->where('academic_session_id', $this->session?->id));
+        $data['total_fees_due'] = (float) (clone $sessionFees)->where('is_active', true)->sum('amount');
+        $data['total_fees_paid'] = (float) PaymentItem::whereIn('fee_id', (clone $sessionFees)->select('id'))->sum('amount');
         $data['total_fees_pending'] = $data['total_fees_due'] - $data['total_fees_paid'];
         $data['fee_collection_rate'] = $data['total_fees_due'] > 0 ? round(($data['total_fees_paid'] / $data['total_fees_due']) * 100, 2) : 0;
         
@@ -73,8 +105,9 @@ class DashboardController extends Controller
         $data['prev_income'] = $sumBetween(Income::class, 'income_date', $prevStart, $prevEnd);
         $data['prev_expense'] = $sumBetween(Expense::class, 'expense_date', $prevStart, $prevEnd);
         $data['prev_net_balance'] = $data['prev_income'] - $data['prev_expense'];
-        $data['alltime_income'] = (float) Income::sum('amount');
-        $data['alltime_expense'] = (float) Expense::sum('amount');
+        // Session totals (the session's calendar year) in place of all-time ones.
+        $data['alltime_income'] = $sumBetween(Income::class, 'income_date', $yearStart, $yearEnd);
+        $data['alltime_expense'] = $sumBetween(Expense::class, 'expense_date', $yearStart, $yearEnd);
         $data['alltime_net_balance'] = $data['alltime_income'] - $data['alltime_expense'];
         
         // Classwise Attendance (Last 7 days)
@@ -96,7 +129,7 @@ class DashboardController extends Controller
         $data['upcoming_birthdays'] = $this->getUpcomingBirthdays(5);
 
         // Recent Exams
-        $data['recent_exams'] = Exam::latest()->take(5)->get();
+        $data['recent_exams'] = Exam::where('academic_session_id', $this->session?->id)->latest()->take(5)->get();
         
         // Recent Notices
         $data['recent_notices'] = Notice::published()->latest('published_at')->latest()->take(5)->get();
@@ -111,7 +144,7 @@ class DashboardController extends Controller
     {
         $today = Carbon::today();
         $classes = SchoolClass::all(['id', 'name_en']);
-        $currentSessionId = AcademicSession::where('status', 1)->value('id') ?? AcademicSession::latest('id')->value('id');
+        $currentSessionId = $this->session?->id;
 
         $itemStats = AttendanceItem::query()
             ->join('attendances', 'attendance_items.attendance_id', '=', 'attendances.id')
@@ -198,9 +231,10 @@ class DashboardController extends Controller
         $months = [];
         $amounts = [];
 
+        [$yearStart, $yearEnd] = $this->sessionYearRange();
         $payments = Payment::query()
-            ->whereBetween('payment_date', [$start->toDateString(), $end->toDateString()])
-            ->selectRaw('DATE_FORMAT(payment_date, "%Y-%m") as ym, SUM(amount) as total')
+            ->whereBetween('payment_date', [$start->max($yearStart)->toDateString(), $end->min($yearEnd)->toDateString()])
+            ->selectRaw($this->dateFormat('payment_date', '%Y-%m') . ' as ym, SUM(amount) as total')
             ->groupBy('ym')
             ->pluck('total', 'ym');
 
@@ -225,15 +259,19 @@ class DashboardController extends Controller
         $incomes = [];
         $expenses = [];
 
+        [$yearStart, $yearEnd] = $this->sessionYearRange();
+        $start = $start->max($yearStart);
+        $end = $end->min($yearEnd);
+
         $incomeByMonth = Income::query()
             ->whereBetween('income_date', [$start->toDateString(), $end->toDateString()])
-            ->selectRaw('DATE_FORMAT(income_date, "%Y-%m") as ym, SUM(amount) as total')
+            ->selectRaw($this->dateFormat('income_date', '%Y-%m') . ' as ym, SUM(amount) as total')
             ->groupBy('ym')
             ->pluck('total', 'ym');
 
         $expenseByMonth = Expense::query()
             ->whereBetween('expense_date', [$start->toDateString(), $end->toDateString()])
-            ->selectRaw('DATE_FORMAT(expense_date, "%Y-%m") as ym, SUM(amount) as total')
+            ->selectRaw($this->dateFormat('expense_date', '%Y-%m') . ' as ym, SUM(amount) as total')
             ->groupBy('ym')
             ->pluck('total', 'ym');
 
@@ -257,6 +295,8 @@ class DashboardController extends Controller
         $classes = SchoolClass::all(['id', 'name_en']);
         $counts = Student::query()
             ->join('student_academic_information', 'students.id', '=', 'student_academic_information.student_id')
+            ->where('student_academic_information.academic_session_id', $this->session?->id)
+            ->where('students.status', 1)
             ->selectRaw('student_academic_information.school_class_id as class_id, COUNT(DISTINCT students.id) as total')
             ->groupBy('student_academic_information.school_class_id')
             ->pluck('total', 'class_id');
@@ -276,13 +316,15 @@ class DashboardController extends Controller
         $fromKey = $today->format('m-d');
         $toKey = $endDate->format('m-d');
 
-        $students = Student::query()
+        $birthday = $this->dateFormat('date_of_birth', '%m-%d');
+        $students = $this->sessionStudents()
+            ->where('status', 1)
             ->whereNotNull('date_of_birth')
-            ->where(function ($query) use ($fromKey, $toKey) {
+            ->where(function ($query) use ($fromKey, $toKey, $birthday) {
                 if ($fromKey <= $toKey) {
-                    $query->whereRaw("DATE_FORMAT(date_of_birth, '%m-%d') >= ? AND DATE_FORMAT(date_of_birth, '%m-%d') <= ?", [$fromKey, $toKey]);
+                    $query->whereRaw("$birthday >= ? AND $birthday <= ?", [$fromKey, $toKey]);
                 } else {
-                    $query->whereRaw("DATE_FORMAT(date_of_birth, '%m-%d') >= ? OR DATE_FORMAT(date_of_birth, '%m-%d') <= ?", [$fromKey, $toKey]);
+                    $query->whereRaw("$birthday >= ? OR $birthday <= ?", [$fromKey, $toKey]);
                 }
             })
             ->with(['academicInformations' => fn ($query) => $query->latest()->with(['schoolClass', 'section'])])
@@ -317,21 +359,21 @@ class DashboardController extends Controller
         return $students;
     }
 
+    /** Collections for each month of the current session's year, January to December. */
     private function getMonthlyFeeCollection()
     {
-        $start = Carbon::today()->subMonthsNoOverflow(11)->startOfMonth();
-        $end = Carbon::today()->endOfMonth();
+        [$start, $end] = $this->sessionYearRange();
         $months = [];
         $collections = [];
 
         $payments = Payment::query()
             ->whereBetween('payment_date', [$start->toDateString(), $end->toDateString()])
-            ->selectRaw('DATE_FORMAT(payment_date, "%Y-%m") as ym, SUM(amount) as total')
+            ->selectRaw($this->dateFormat('payment_date', '%Y-%m') . ' as ym, SUM(amount) as total')
             ->groupBy('ym')
             ->pluck('total', 'ym');
 
-        for ($i = 11; $i >= 0; $i--) {
-            $date = Carbon::today()->subMonthsNoOverflow($i);
+        for ($m = 1; $m <= 12; $m++) {
+            $date = $start->copy()->month($m);
             $key = $date->format('Y-m');
             $months[] = $date->format('M');
             $collections[] = (float) ($payments[$key] ?? 0);
