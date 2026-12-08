@@ -4744,18 +4744,28 @@
             font-weight: 600;
         }
 
-        .fee-collect-page .fcp-arrears__text,
-        .fee-collect-page .fcp-arrears__switch {
+        .fee-collect-page .fcp-arrears__text {
             display: flex;
             align-items: center;
             gap: 8px;
         }
 
-        .fee-collect-page .fcp-arrears__switch label {
-            margin: 0;
+        .fee-collect-page .fcp-session-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+            margin-bottom: 12px;
+            font-size: 13px;
         }
 
-        .fee-collect-page .fcp-arrears__switch select {
+        .fee-collect-page .fcp-session-bar label {
+            margin: 0;
+            font-weight: 600;
+            color: var(--c-text);
+        }
+
+        .fee-collect-page .fcp-session-bar select {
             width: auto;
             min-width: 160px;
             height: 34px;
@@ -4763,9 +4773,16 @@
             font-size: 13px;
         }
 
-        html[data-theme='dark'] .fee-collect-page .fcp-arrears__switch select {
+        .fee-collect-page .fcp-session-bar__note {
+            color: var(--c-text-muted, #64748b);
+        }
+
+        .fee-collect-page .fcp-session-bar__back {
+            font-weight: 600;
+        }
+
+        html[data-theme='dark'] .fee-collect-page .fcp-session-bar select {
             background-color: var(--c-surface-muted);
-            border-color: #7f1d1d;
             color: var(--c-text);
         }
 
@@ -5237,6 +5254,24 @@
 
 
         @if ($student)
+        {{-- ── Session switch: the current session shows unless another is picked ── --}}
+        @php $sessionOptionIds = collect($sessionOptionIds ?? []); @endphp
+        @if ($sessionOptionIds->count() > 1 && ! $paymentRequest)
+            <div class="fcp-session-bar">
+                <label for="sessionSwitch">{{ __('Session') }}</label>
+                <select id="sessionSwitch" class="custom-select no-select2"
+                    data-url="{{ route('fees.collect_payment', ['student_id' => $student->id]) }}">
+                    @foreach ($sessionOptionIds->sortDesc() as $optionId)
+                        <option value="{{ $optionId }}" {{ (int) $optionId === (int) $selectedSessionId ? 'selected' : '' }}>{{ $sessionNames[$optionId] ?? '—' }}{{ (int) $optionId === (int) $currentSessionId ? ' ' . __('(current)') : '' }}</option>
+                    @endforeach
+                </select>
+                @if ((int) $selectedSessionId !== (int) $currentSessionId)
+                    <span class="fcp-session-bar__note">{{ __('Showing :session, not the current session.', ['session' => $sessionNames[$selectedSessionId] ?? '—']) }}</span>
+                    <a class="fcp-session-bar__back" href="{{ route('fees.collect_payment', ['student_id' => $student->id]) }}">{{ __('Back to :session', ['session' => $sessionNames[$currentSessionId] ?? __('current')]) }}</a>
+                @endif
+            </div>
+        @endif
+
         {{-- ── Dues from earlier sessions ── --}}
         @if ($previousDues->isNotEmpty())
             <div class="fcp-arrears" role="alert">
@@ -5251,17 +5286,6 @@
                         @endforeach
                     </div>
                 </div>
-                @unless ($paymentRequest)
-                    <div class="fcp-arrears__switch">
-                        <label for="sessionSwitch">{{ __('Session') }}</label>
-                        <select id="sessionSwitch" class="custom-select no-select2"
-                            data-url="{{ route('fees.collect_payment', ['student_id' => $student->id]) }}">
-                            @foreach ($previousDues->keys()->push($currentSessionId)->sort() as $optionId)
-                                <option value="{{ $optionId }}" {{ (int) $optionId === (int) $selectedSessionId ? 'selected' : '' }}>{{ $sessionNames[$optionId] ?? '—' }}{{ (int) $optionId === (int) $currentSessionId ? ' ' . __('(current)') : '' }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endunless
             </div>
         @endif
 
@@ -5922,6 +5946,25 @@
                                     <label for="individualFeeName">{{ __('Fee name') }}</label>
                                     <input type="text" class="form-control" id="individualFeeName" name="name" value="{{ old('name') }}" required maxlength="255">
                                 </div>
+                                @php
+                                    // Every session, newest first, with the student's current session picked.
+                                    $individualFeeSessions = collect($sessions ?? [])->sortByDesc('id');
+                                    $individualFeeSessionId = old('academic_session_id', $currentSessionId);
+                                    $individualFeeSessionError = isset($errors) ? $errors->first('academic_session_id') : null;
+                                @endphp
+                                <div class="form-group">
+                                    <label for="individualFeeSession">{{ __('Session') }}</label>
+                                    <select class="form-control {{ $individualFeeSessionError ? 'is-invalid' : '' }}" id="individualFeeSession" name="academic_session_id" required>
+                                        @foreach ($individualFeeSessions as $feeSession)
+                                            <option value="{{ $feeSession->id }}" {{ (int) $individualFeeSessionId === (int) $feeSession->id ? 'selected' : '' }}>
+                                                {{ $feeSession->name_en }}{{ (int) $feeSession->id === (int) $currentSessionId ? ' ' . __('(current)') : '' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if ($individualFeeSessionError)
+                                        <div class="invalid-feedback d-block">{{ $individualFeeSessionError }}</div>
+                                    @endif
+                                </div>
                                 <div class="form-group">
                                     <label for="individualFeeMonth">{{ __('Month') }}</label>
                                     <select class="form-control" id="individualFeeMonth" name="month" required>
@@ -5930,7 +5973,7 @@
                                             <option value="{{ $month }}" {{ old('month') == $month ? 'selected' : '' }}>{{ __(date('F', mktime(0, 0, 0, $month, 1))) }}</option>
                                         @endforeach
                                     </select>
-                                    <small class="form-text text-muted">{{ __('Charged once, in the month you pick.') }}</small>
+                                    <small class="form-text text-muted">{{ __('Charged once, due at the end of this month in the session\'s year.') }}</small>
                                 </div>
                                 <div class="form-group">
                                     <label for="individualFeeAmount">{{ __('Amount (৳)') }}</label>
