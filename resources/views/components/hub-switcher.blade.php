@@ -12,7 +12,7 @@
         ['label' => __('Inventory'), 'icon' => 'fa-boxes', 'route' => 'inventory.hub', 'permission' => 'view_inventory', 'match' => ['inventory.*']],
         ['label' => __('Assets'), 'icon' => 'fa-building', 'route' => 'assets.hub', 'permission' => 'view_assets', 'match' => ['assets.*', 'asset-categories.*', 'asset-purchases.*', 'asset-issues.*', 'facilities.*']],
         ['label' => __('Users'), 'icon' => 'fa-user-cog', 'route' => 'users.hub', 'permission' => 'view_users', 'match' => ['users.*', 'roles.*', 'permissions.*', 'permission-categories.*']],
-        ['label' => __('Settings'), 'icon' => 'fa-cogs', 'route' => 'institute.hub', 'permission' => 'view_institute_settings', 'match' => ['institute.*', 'school-settings.*', 'certificates.*', 'id-card-templates.*', 'buildings.*', 'rooms.*', 'location.*', 'division.*', 'district.*', 'police-station.*', 'post-office.*']],
+        ['label' => __('Settings'), 'icon' => 'fa-cogs', 'route' => 'institute.hub', 'permission' => 'view_institute_settings', 'match' => ['institute.*', 'school-settings.*', 'certificates.*', 'lookups.*', 'id-card-templates.*', 'buildings.*', 'rooms.*', 'location.*', 'division.*', 'district.*', 'police-station.*', 'post-office.*']],
     ];
 
     $hubModules = collect($hubModules)->filter(fn ($module) => \Illuminate\Support\Facades\Route::has($module['route']) && auth()->user()?->hasPermission($module['permission']))->values();
@@ -24,7 +24,6 @@
             ['label' => __('Classes'), 'route' => 'classes.index', 'permission' => 'view_card_classes', 'match' => ['classes.*']],
             ['label' => __('Sections'), 'route' => 'sections.index', 'permission' => 'view_card_sections', 'match' => ['sections.*']],
             ['label' => __('Groups'), 'route' => 'groups.index', 'permission' => 'view_card_groups', 'match' => ['groups.*']],
-            ['label' => __('Student Lists'), 'route' => 'lookups.index', 'permission' => 'view_lookup_lists', 'match' => ['lookups.*']],
             ['label' => __('Subjects'), 'route' => 'subjects.index', 'permission' => 'view_card_subjects', 'match' => ['subjects.*']],
             ['label' => __('Class Rooms'), 'route' => 'classrooms.index', 'permission' => 'view_card_class_rooms', 'match' => ['classrooms.*']],
             ['label' => __('Class Routine'), 'route' => 'routines.index', 'permission' => 'view_card_class_routine', 'match' => ['routines.*']],
@@ -142,6 +141,7 @@
         'institute.hub' => [
             ['label' => __('School Settings'), 'route' => 'school-settings.index', 'permission' => 'view_card_school_settings', 'match' => ['school-settings.*']],
             ['label' => __('Certificate Types'), 'route' => 'certificates.index', 'permission' => 'view_card_school_settings', 'match' => ['certificates.*']],
+            ['label' => __('Student Lists'), 'route' => 'lookups.index', 'permission' => 'view_lookup_lists', 'match' => ['lookups.*']],
             ['label' => __('Buildings'), 'route' => 'buildings.index', 'permission' => 'view_card_buildings', 'match' => ['buildings.*']],
             ['label' => __('Rooms'), 'route' => 'rooms.index', 'permission' => 'view_card_rooms', 'match' => ['rooms.*']],
             ['label' => __('Division'), 'route' => 'division.index', 'permission' => 'view_card_divisions', 'match' => ['division.*']],
