@@ -99,33 +99,33 @@
             : [];
     @endphp
     <div class="container-fluid terminal-result-page">
-        <x-page-header :title="'Terminal Result — ' . $exam->name" :subtitle="__('Combined term results for each student, ranked within the class.')" />
-
-        <div class="card card-outline card-primary mb-3 terminal-result-hero">
-            <div class="card-header d-flex justify-content-start align-items-center">
-                <a href="{{ route('results.hub') }}" class="btn btn-sm btn-secondary terminal-result-back">
-                    <i class="fas fa-arrow-left mr-1"></i>Back
-                </a>
+        <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+            <div>
+                <div class="ds-crumb"><a href="{{ route('results.hub') }}">{{ __('Results') }}</a> / {{ __('Terminal Result') }}</div>
+                <h1 class="ds-page-header__title">{{ 'Terminal Result — ' . $exam->name }}</h1>
+            </div>
+            <div class="d-flex flex-wrap align-items-center" style="gap: var(--sp-2);">
+                <a href="{{ route('results.hub') }}" class="ds-btn ds-btn--secondary ds-btn--sm"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i> {{ __('Back') }}</a>
                 @if ($classId && $cohortReady)
-                    <div class="ml-auto d-flex align-items-center">
-                        <button type="button" class="btn btn-sm btn-dark mr-2" data-toggle="modal" data-target="#terminalSubjectSettingsModal" title="Subject Settings" aria-label="Subject Settings">
-                            <i class="fas fa-sliders-h mr-1"></i>Subjects
-                        </button>
-                        <a href="{{ route('exams.terminal-result-pdf', array_filter([
-                            'exam' => $exam->id,
-                            'class_id' => $classId,
-                            'section_id' => $sectionId,
-                            'group_id' => $groupId,
-                            'filter' => $filter,
-                            'show_unassigned' => $showUnassigned ? 1 : 0,
-                            ...$subjectQuery,
-                        ], fn($value) => ! is_null($value))) }}" class="btn btn-sm btn-outline-secondary">
-                            <i class="fas fa-file-pdf mr-1"></i>PDF
-                        </a>
-                    </div>
+                    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-toggle="modal" data-target="#terminalSubjectSettingsModal" title="Subject Settings" aria-label="Subject Settings">
+                        <i class="fas fa-sliders-h mr-1" aria-hidden="true"></i> {{ __('Subjects') }}
+                    </button>
+                    <a href="{{ route('exams.terminal-result-pdf', array_filter([
+                        'exam' => $exam->id,
+                        'class_id' => $classId,
+                        'section_id' => $sectionId,
+                        'group_id' => $groupId,
+                        'filter' => $filter,
+                        'show_unassigned' => $showUnassigned ? 1 : 0,
+                        ...$subjectQuery,
+                    ], fn($value) => ! is_null($value))) }}" class="ds-btn ds-btn--primary ds-btn--sm">
+                        <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i> PDF
+                    </a>
                 @endif
             </div>
+        </header>
 
+        <div class="card mb-3 terminal-result-hero">
             <div class="card-body">
                 <div class="form-group mb-0">
                     <label class="font-weight-bold mr-2">Select Class:</label>
@@ -201,48 +201,44 @@
 
             @if ($classId && $cohortReady && $availableSubjects->isNotEmpty())
                 <div class="modal fade" id="terminalSubjectSettingsModal" tabindex="-1" role="dialog" aria-labelledby="terminalSubjectSettingsTitle" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-                        <div class="modal-content">
-                            <form method="GET" action="{{ route('exams.terminal-result', ['exam' => $exam->id]) }}">
-                                <div class="modal-header">
-                                    <div>
-                                        <h5 class="modal-title mb-1" id="terminalSubjectSettingsTitle"><i class="fas fa-sliders-h mr-2"></i>Report Subjects</h5>
-                                        <small class="text-muted">Unchecked subjects will be hidden and ignored in totals, GPA, grade, and ranking.</small>
-                                    </div>
-                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+                        <form method="GET" action="{{ route('exams.terminal-result', ['exam' => $exam->id]) }}" class="modal-content ds-card">
+                            <div class="ds-card__header">
+                                <div>
+                                    <h2 class="ds-card__title" id="terminalSubjectSettingsTitle">{{ __('Report Subjects') }}</h2>
+                                    <span class="ds-sub">{{ __('Unticked subjects are hidden and left out of totals, GPA, grade and ranking.') }}</span>
                                 </div>
-                                <div class="modal-body">
-                                    <input type="hidden" name="class_id" value="{{ $classId }}">
-                                    @if ($sectionId)<input type="hidden" name="section_id" value="{{ $sectionId }}">@endif
-                                    @if ($groupId)<input type="hidden" name="group_id" value="{{ $groupId }}">@endif
-                                    <input type="hidden" name="filter" value="{{ $filter }}">
-                                    <input type="hidden" name="show_unassigned" value="{{ $showUnassigned ? 1 : 0 }}">
-                                    <input type="hidden" name="subject_settings_applied" value="1">
-                                    <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <strong>Select subjects</strong>
-                                        <div class="btn-group btn-group-sm">
-                                            <button type="button" class="btn btn-outline-secondary" id="terminalSubjectsSelectAll">All</button>
-                                            <button type="button" class="btn btn-outline-secondary" id="terminalSubjectsClearAll">None</button>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        @foreach ($availableSubjects as $subject)
-                                            <div class="col-md-6 mb-2">
-                                                <label class="d-flex align-items-center mb-0">
-                                                    <input type="checkbox" name="subject_ids[]" value="{{ $subject->id }}" class="mr-2 terminal-subject-check"
-                                                        @checked(in_array((int) $subject->id, $selectedSubjectIds, true))>
-                                                    <span>{{ $subject->name }}</span>
-                                                </label>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </div>
-                                <div class="modal-footer">
-                                    <button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button>
-                                    <button type="submit" class="btn btn-dark"><i class="fas fa-check mr-1"></i>Apply Subjects</button>
-                                </div>
-                            </form>
-                        </div>
+                                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
+                            </div>
+
+                            <input type="hidden" name="class_id" value="{{ $classId }}">
+                            @if ($sectionId)<input type="hidden" name="section_id" value="{{ $sectionId }}">@endif
+                            @if ($groupId)<input type="hidden" name="group_id" value="{{ $groupId }}">@endif
+                            <input type="hidden" name="filter" value="{{ $filter }}">
+                            <input type="hidden" name="show_unassigned" value="{{ $showUnassigned ? 1 : 0 }}">
+                            <input type="hidden" name="subject_settings_applied" value="1">
+
+                            <div class="ds-selection" style="justify-content: space-between;">
+                                <strong>{{ __('Subjects') }}</strong>
+                                <span>
+                                    <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" id="terminalSubjectsSelectAll">{{ __('Select all') }}</button>
+                                    <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" id="terminalSubjectsClearAll">{{ __('Clear') }}</button>
+                                </span>
+                            </div>
+                            <div class="modal-body ds-choice-grid">
+                                @foreach($availableSubjects as $subject)
+                                    <label class="ds-check-row">
+                                        <input type="checkbox" name="subject_ids[]" value="{{ $subject->id }}" class="terminal-subject-check"
+                                            @checked(in_array((int) $subject->id, $selectedSubjectIds, true))>
+                                        <span>{{ $subject->name }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            <div class="ds-card__footer ds-modal-footer">
+                                <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
+                                <button type="submit" class="ds-btn ds-btn--primary">{{ __('Apply Subjects') }}</button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             @endif

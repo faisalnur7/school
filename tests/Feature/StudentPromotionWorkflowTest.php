@@ -536,4 +536,200 @@ class StudentPromotionWorkflowTest extends TestCase
             ->where('academic_session_id', $scenario['targetSession']->id)
             ->count());
     }
+
+    public function test_target_roll_is_disabled_by_default_except_in_custom_mode(): void
+    {
+        $scenario = $this->buildScenario([
+            ['name' => 'Alpha Student', 'cid' => 'CID-001', 'totals' => [80, 80]],
+        ]);
+
+        $page = fn (string $mode) => $this->withoutMiddleware()
+            ->actingAs($scenario['user'])
+            ->get(route('students.promote', [
+                'source_session_id' => $scenario['sourceSession']->id,
+                'source_class_id' => $scenario['sourceClass']->id,
+                'target_session_id' => $scenario['targetSession']->id,
+                'target_class_id' => $scenario['targetClass']->id,
+                'promotion_mode' => $mode,
+            ]))
+            ->assertOk()
+            ->assertSee('Enable Target Roll')
+            ->getContent();
+
+        $merit = $page('final_term_merit_list');
+        $this->assertDoesNotMatchRegularExpression('/id="targetRollToggle"[^>]*\schecked/', $merit);
+        $this->assertMatchesRegularExpression('/class="ds-input target-roll"[^>]*\sreadonly/', $merit);
+
+        $custom = $page('custom');
+        $this->assertMatchesRegularExpression('/id="targetRollToggle"[^>]*\schecked/', $custom);
+        $this->assertDoesNotMatchRegularExpression('/class="ds-input target-roll"[^>]*\sreadonly/', $custom);
+    }
+
+    public function test_duplicate_target_rolls_in_one_section_are_rejected_in_every_mode(): void
+    {
+        $scenario = $this->buildScenario([
+            ['name' => 'Alpha Student', 'cid' => 'CID-001', 'totals' => [95, 95]],
+            ['name' => 'Beta Student', 'cid' => 'CID-002', 'totals' => [85, 85]],
+        ]);
+
+        foreach (['final_term_merit_list', 'n_subjects_fail', 'custom'] as $mode) {
+            $rows = $scenario['students']->map(fn (array $row) => [
+                'selected' => 1,
+                'source_academic_information_id' => $row['academic_info']->id,
+                'student_id' => $row['student']->id,
+                'target_section_id' => $scenario['section']->id,
+                'target_group_id' => null,
+                'target_roll' => 1,
+            ])->all();
+
+            $this->withoutMiddleware()->actingAs($scenario['user'])
+                ->post(route('students.promote.store'), $this->promotionPostPayload($scenario, $rows, ['promotion_mode' => $mode]))
+                ->assertSessionHasErrors('promotions');
+        }
+
+        $this->assertDatabaseMissing('student_academic_information', ['academic_session_id' => $scenario['targetSession']->id]);
+    }
+
+    public function test_the_same_target_roll_is_allowed_in_different_sections(): void
+    {
+        $scenario = $this->buildScenario([
+            ['name' => 'Alpha Student', 'cid' => 'CID-001', 'totals' => [95, 95]],
+            ['name' => 'Beta Student', 'cid' => 'CID-002', 'totals' => [85, 85]],
+        ]);
+        $otherSection = Section::create(['school_class_id' => $scenario['targetClass']->id, 'name_en' => 'B', 'name_bn' => 'B']);
+
+        $rows = $scenario['students']->map(fn (array $row, int $index) => [
+            'selected' => 1,
+            'source_academic_information_id' => $row['academic_info']->id,
+            'student_id' => $row['student']->id,
+            'target_section_id' => $index === 0 ? $scenario['section']->id : $otherSection->id,
+            'target_group_id' => null,
+            'target_roll' => 1,
+        ])->all();
+
+        $this->withoutMiddleware()->actingAs($scenario['user'])
+            ->post(route('students.promote.store'), $this->promotionPostPayload($scenario, $rows, ['promotion_mode' => 'custom']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, StudentAcademicInformation::where('academic_session_id', $scenario['targetSession']->id)->count());
+    }
+
+    private function targetSection(array $scenario, string $name = 'A'): Section
+    {
+        return Section::firstOrCreate(
+            ['school_class_id' => $scenario['targetClass']->id, 'name_en' => $name],
+            ['name_bn' => $name]
+        );
+    }
+
+    private function occupyTargetRoll(array $scenario, int $roll, ?int $sectionId = null): StudentAcademicInformation
+    {
+        $student = Student::create(['full_name_en' => 'Already There ' . $roll, 'student_cid' => 'CID-OLD-' . $roll, 'status' => 1]);
+
+        return StudentAcademicInformation::create([
+            'student_id' => $student->id,
+            'academic_session_id' => $scenario['targetSession']->id,
+            'school_class_id' => $scenario['targetClass']->id,
+            'section_id' => $sectionId ?? $this->targetSection($scenario)->id,
+            'group_id' => null,
+            'roll' => (string) $roll,
+            'academic_status' => 'active',
+            'promotion_status' => 'new_admission',
+            'is_current' => true,
+        ]);
+    }
+
+    private function loadPromotionPage(array $scenario)
+    {
+        return $this->withoutMiddleware()->actingAs($scenario['user'])
+            ->get(route('students.promote', [
+                'source_session_id' => $scenario['sourceSession']->id,
+                'source_class_id' => $scenario['sourceClass']->id,
+                'target_session_id' => $scenario['targetSession']->id,
+                'target_class_id' => $scenario['targetClass']->id,
+            ]))
+            ->assertOk();
+    }
+
+    public function test_promoted_students_take_the_first_rolls_and_existing_ones_are_previewed_after_them(): void
+    {
+        $scenario = $this->buildScenario([
+            ['name' => 'Alpha Student', 'cid' => 'CID-001', 'totals' => [95, 95]],
+            ['name' => 'Beta Student', 'cid' => 'CID-002', 'totals' => [85, 85]],
+        ]);
+        $second = $this->occupyTargetRoll($scenario, 2);
+        $first = $this->occupyTargetRoll($scenario, 1);
+
+        $response = $this->loadPromotionPage($scenario);
+
+        $this->assertSame([1, 2], $response->viewData('students')->pluck('target_roll')->all());
+        $existing = $response->viewData('existingStudents');
+        $this->assertSame([$first->id, $second->id], $existing->pluck('academic_info.id')->all());
+        $this->assertSame([3, 4], $existing->pluck('new_roll')->all());
+        $response->assertSee('Already There 1');
+    }
+
+    public function test_students_are_placed_in_the_target_class_section_with_the_same_name(): void
+    {
+        $scenario = $this->buildScenario([
+            ['name' => 'Alpha Student', 'cid' => 'CID-001', 'totals' => [95, 95]],
+        ]);
+        $section = $this->targetSection($scenario);
+
+        $students = $this->loadPromotionPage($scenario)->viewData('students');
+
+        $this->assertSame($section->id, $students->first()['target_section_id']);
+    }
+
+    public function test_promoting_moves_existing_target_students_after_the_promoted_ones(): void
+    {
+        $scenario = $this->buildScenario([
+            ['name' => 'Alpha Student', 'cid' => 'CID-001', 'totals' => [95, 95]],
+            ['name' => 'Beta Student', 'cid' => 'CID-002', 'totals' => [85, 85]],
+        ]);
+        $section = $this->targetSection($scenario);
+        $first = $this->occupyTargetRoll($scenario, 1);
+        $second = $this->occupyTargetRoll($scenario, 2);
+        $elsewhere = $this->occupyTargetRoll($scenario, 7, $this->targetSection($scenario, 'B')->id);
+
+        $rows = $scenario['students']->map(fn (array $row, int $index) => [
+            'selected' => 1,
+            'source_academic_information_id' => $row['academic_info']->id,
+            'student_id' => $row['student']->id,
+            'target_section_id' => $section->id,
+            'target_group_id' => null,
+            'target_roll' => $index + 1,
+        ])->all();
+
+        $this->withoutMiddleware()->actingAs($scenario['user'])
+            ->post(route('students.promote.store'), $this->promotionPostPayload($scenario, $rows))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', '2 student(s) promoted successfully. 2 student(s) already in the class moved to later rolls.');
+
+        $this->assertSame('3', (string) $first->fresh()->roll);
+        $this->assertSame('4', (string) $second->fresh()->roll);
+        $this->assertSame('7', (string) $elsewhere->fresh()->roll);
+    }
+
+    public function test_promotion_in_december_dates_fees_in_the_target_session_year(): void
+    {
+        \Carbon\Carbon::setTestNow('2025-12-15');
+        $scenario = $this->buildScenario([
+            ['name' => 'Alpha Student', 'cid' => 'CID-001', 'totals' => [95, 95]],
+        ]);
+        $row = $scenario['students'][0];
+
+        $this->withoutMiddleware()->actingAs($scenario['user'])
+            ->post(route('students.promote.store'), $this->promotionPostPayload($scenario, [[
+                'selected' => 1,
+                'source_academic_information_id' => $row['academic_info']->id,
+                'student_id' => $row['student']->id,
+                'target_section_id' => $this->targetSection($scenario)->id,
+                'target_group_id' => null,
+                'target_roll' => 1,
+            ]]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('2026-12-31', \App\Models\Fee::where('student_id', $row['student']->id)->firstOrFail()->due_date->toDateString());
+    }
 }

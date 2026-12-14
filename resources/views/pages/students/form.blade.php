@@ -142,7 +142,7 @@
             <section class="ds-section">
                 <div class="ds-section__head"><h2 class="ds-section__title">{{ __('Parents') }}</h2></div>
                 <div class="ds-form-columns">
-                    @foreach(['father' => __('Father'), 'mother' => __('Mother')] as $parent => $parentLabel)
+                    @foreach(['mother' => __('Mother'), 'father' => __('Father')] as $parent => $parentLabel)
                         <div role="group" aria-labelledby="{{ $parent }}Heading">
                             <h3 class="ds-subhead" id="{{ $parent }}Heading">{{ $parentLabel }}</h3>
                             <div class="ds-form-grid ds-form-grid--pairs">
