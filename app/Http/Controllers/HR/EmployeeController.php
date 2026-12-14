@@ -20,26 +20,58 @@ class EmployeeController extends Controller
 {
     public function index(Request $request)
     {
-        $employees = Employee::with(['designation', 'department'])
-                        ->leftJoin('designations', 'employees.designation_id', '=', 'designations.id')
-                        ->when($request->search, fn($q) =>
-                            $q->where(function ($query) use ($request) {
-                                $query->where('employees.name', 'like', "%{$request->search}%")
-                                    ->orWhere('employees.employee_id', 'like', "%{$request->search}%");
-                            })
-                        )
-                        ->when($request->employee_type, fn($q) => $q->where('employees.employee_type', $request->employee_type))
-                        ->when($request->designation_id, fn($q) => $q->where('employees.designation_id', $request->designation_id))
-                        ->when($request->status, fn($q) => $q->where('employees.status', $request->status))
-                        ->when($request->missing_salary, fn($q) => $q->doesntHave('salaryStructure'))
-                        ->orderBy('designations.hierarchy_level', 'asc')
-                        ->orderBy('id', 'asc')
-                        ->select('employees.*')
-                        ->paginate(20)
-                        ->withQueryString();
+        $search = trim((string) $request->input('search', ''));
+        $status = in_array($request->input('status'), ['active', 'inactive'], true) ? $request->input('status') : 'all';
+        $type = in_array($request->input('employee_type'), ['teacher', 'staff'], true) ? $request->input('employee_type') : null;
+        $designationId = $request->filled('designation_id') ? (int) $request->input('designation_id') : null;
+        $departmentId = $request->filled('department_id') ? (int) $request->input('department_id') : null;
+        $missingSalary = $request->boolean('missing_salary');
 
-        $designations = Designation::active()->orderBy('name')->get();
-        return view('hr.employees.index', compact('employees', 'designations'));
+        $filtered = Employee::query()
+            ->when($search !== '', fn ($q) => $q->where(function ($query) use ($search) {
+                $query->where('employees.name', 'like', "%{$search}%")
+                    ->orWhere('employees.employee_id', 'like', "%{$search}%")
+                    ->orWhere('employees.phone', 'like', "%{$search}%");
+            }))
+            ->when($type, fn ($q) => $q->where('employees.employee_type', $type))
+            ->when($designationId, fn ($q) => $q->where('employees.designation_id', $designationId))
+            ->when($departmentId, fn ($q) => $q->where('employees.department_id', $departmentId))
+            ->when($missingSalary, fn ($q) => $q->doesntHave('salaryStructure'));
+
+        $counts = (clone $filtered)->toBase()
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("SUM(CASE WHEN employees.status = 'active' THEN 1 ELSE 0 END) as active")
+            ->selectRaw("SUM(CASE WHEN employees.status = 'inactive' THEN 1 ELSE 0 END) as inactive")
+            ->selectRaw("SUM(CASE WHEN employees.status = 'active' AND employees.employee_type = 'teacher' THEN 1 ELSE 0 END) as teachers")
+            ->selectRaw("SUM(CASE WHEN employees.status = 'active' AND employees.employee_type = 'staff' THEN 1 ELSE 0 END) as staff")
+            ->first();
+
+        $tabCounts = [
+            'all' => (int) $counts->total,
+            'active' => (int) $counts->active,
+            'inactive' => (int) $counts->inactive,
+        ];
+        $activeTeachers = (int) $counts->teachers;
+        $activeStaff = (int) $counts->staff;
+
+        $employees = $filtered
+            ->with(['designation', 'department'])
+            ->leftJoin('designations', 'employees.designation_id', '=', 'designations.id')
+            ->when($status !== 'all', fn ($q) => $q->where('employees.status', $status))
+            ->orderBy('designations.hierarchy_level')
+            ->orderBy('employees.id')
+            ->select('employees.*')
+            ->paginate(20)
+            ->withQueryString();
+
+        $designations = Designation::active()->orderBy('employee_type')->orderBy('hierarchy_level')->get();
+        $departments = Department::orderBy('name')->get();
+        $hasFilters = $search !== '' || $type || $designationId || $departmentId || $missingSalary;
+
+        return view('hr.employees.index', compact(
+            'employees', 'designations', 'departments', 'tabCounts', 'activeTeachers', 'activeStaff',
+            'status', 'search', 'type', 'hasFilters', 'missingSalary'
+        ));
     }
 
     public function create()
@@ -111,7 +143,11 @@ class EmployeeController extends Controller
 
     public function edit(Employee $employee)
     {
-        $designations = Designation::active()->orderBy('employee_type')->orderBy('hierarchy_level')->get();
+        // Keep the employee's current designation in the list even if it has been made
+        // inactive since, or the form would drop it and the save would fail.
+        $designations = Designation::query()
+            ->where(fn ($q) => $q->where('status', 'active')->orWhere('id', $employee->designation_id))
+            ->orderBy('employee_type')->orderBy('hierarchy_level')->get();
         $departments  = Department::orderBy('name')->get();
         $managers     = Employee::active()->where('id', '!=', $employee->id)->with('designation')->get();
         $academicSessions = AcademicSession::orderByDesc('id')->get();
@@ -175,18 +211,24 @@ class EmployeeController extends Controller
             $employee->update(['status' => 'inactive']);
             return redirect()->route('hr.employees.index')->with('success', 'Employee deactivated (has linked records).');
         }
-        $employee->user->delete();
         $employee->delete();
+        $employee->user?->delete();
         return redirect()->route('hr.employees.index')->with('success', 'Employee deleted.');
     }
 
     private function generateEmployeeId(string $type): string
     {
-        $prefix = $type === 'teacher' ? 'TCH' : 'STF';
-        $year   = now()->year;
-        $count  = Employee::where('employee_type', $type)
-            ->whereYear('created_at', $year)->count() + 1;
-        return "{$prefix}-{$year}-" . str_pad($count, 3, '0', STR_PAD_LEFT);
+        $prefix = ($type === 'teacher' ? 'TCH' : 'STF') . '-' . now()->year . '-';
+
+        // Continue from the highest number already used. Counting rows reused a number
+        // after an employee was deleted, and employee_id is unique, so the save failed.
+        $last = Employee::withoutGlobalScopes()
+            ->where('employee_id', 'like', $prefix . '%')
+            ->pluck('employee_id')
+            ->map(fn ($id) => (int) substr($id, strlen($prefix)))
+            ->max() ?? 0;
+
+        return $prefix . str_pad($last + 1, 3, '0', STR_PAD_LEFT);
     }
 
     private function paymentData(Request $request): array

@@ -1,6 +1,7 @@
 {{--
     Student form, shared by the create, admission and edit pages. Compact form style: docs/design/compact-admin-ui.md.
-    Its behaviour (presets, roll lookup, guardian, photo, documents) is in scripts/student/main_script.
+    Its behaviour (presets, roll lookup, guardian, documents) is in scripts/student/main_script;
+    the photo picker and crop are in partials/photo-crop.
     $formAction: where the form posts to.
     @include passes every variable on this page to _field, so don't name one $options, $type, $value, $id or similar here.
 --}}
@@ -232,27 +233,7 @@
             <div class="ds-card">
                 <section class="ds-section" data-field="image">
                     <div class="ds-section__head"><h2 class="ds-section__title">{{ __('Photo') }}</h2></div>
-                    <div class="ds-photo-row">
-                        <label class="ds-photo {{ $photoUrl ? 'has-image' : '' }}" id="studentImageDropzone"
-                            data-max-kb="{{ \App\Rules\MaxImageSize::KB }}"
-                            @if($photoUrl) data-existing-image-url="{{ $photoUrl }}" @endif>
-                            <input type="file" id="studentImageInput" name="image" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="studentImageRules studentImageError">
-                            <span class="ds-photo__title">{{ $isEdit && $photoUrl ? __('Change photo') : __('Choose a photo') }}</span>
-                            <span>{{ __('or drop it here') }}</span>
-                            <img src="{{ $photoUrl ?? '' }}" alt="{{ __('Student photo') }}" @unless($photoUrl) hidden @endunless>
-                        </label>
-                        <div class="ds-photo-row__info">
-                            <div class="ds-photo__actions" hidden>
-                                <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-photo-adjust>{{ __('Adjust crop') }}</button>
-                                <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-photo-undo>{{ $photoUrl ? __('Keep the current photo') : __('Remove photo') }}</button>
-                            </div>
-                            <p class="ds-field__error" id="studentImageError" role="alert" style="margin-bottom: var(--sp-2);">@error('image'){{ $message }}@enderror</p>
-                            <ul class="ds-rules" id="studentImageRules">
-                                <li>{{ __('Any photo: you crop it to 300 × 450 px next') }}</li>
-                                <li>{{ __('Saved under :size KB', ['size' => \App\Rules\MaxImageSize::KB]) }}</li>
-                            </ul>
-                        </div>
-                    </div>
+                    @include('partials.photo-field', ['prefix' => 'student', 'name' => 'image', 'photoUrl' => $photoUrl, 'alt' => __('Student photo')])
                 </section>
 
                 <section class="ds-section">
@@ -310,37 +291,4 @@
     </div>
 </form>
 
-{{-- Crop step for the photo (scripts/student/main_script): the frame is the 300 × 450 photo that is saved. --}}
-<dialog class="ds-crop-dialog" id="studentPhotoCrop" aria-labelledby="studentPhotoCropTitle">
-    <div class="ds-crop-dialog__head">
-        <h2 class="ds-crop-dialog__title" id="studentPhotoCropTitle">{{ __('Crop the photo') }}</h2>
-        <button type="button" class="ds-crop-dialog__close" data-crop-cancel aria-label="{{ __('Close') }}">&times;</button>
-    </div>
-    <div class="ds-crop-dialog__body">
-        <div class="ds-crop-frame">
-            <canvas width="600" height="900" tabindex="0" data-crop-canvas
-                aria-label="{{ __('Photo crop area. Drag, or use the arrow keys, to move the photo.') }}"></canvas>
-        </div>
-        <label class="ds-crop-zoom">
-            <span>{{ __('Zoom') }}</span>
-            <input type="range" min="1" max="4" step="0.01" value="1" data-crop-zoom>
-        </label>
-        <div class="ds-crop-bg" role="group" aria-labelledby="studentPhotoBgLabel">
-            <span class="ds-crop-bg__label" id="studentPhotoBgLabel">{{ __('Background') }}</span>
-            <div class="ds-crop-bg__swatches">
-                <button type="button" class="ds-crop-swatch ds-crop-swatch--original is-active" data-bg="" aria-pressed="true" title="{{ __('Original') }}" aria-label="{{ __('Original background') }}"></button>
-                @foreach(['#ffffff' => __('White'), '#d6e6f5' => __('Light blue'), '#1f5fbf' => __('Blue'), '#d9dde3' => __('Grey')] as $bgColor => $bgName)
-                    <button type="button" class="ds-crop-swatch" data-bg="{{ $bgColor }}" aria-pressed="false" title="{{ $bgName }}" aria-label="{{ __(':colour background', ['colour' => $bgName]) }}" style="--swatch: {{ $bgColor }}"></button>
-                @endforeach
-                <label class="ds-crop-swatch ds-crop-swatch--custom" title="{{ __('Other colour') }}">
-                    <input type="color" value="#ffffff" data-bg-custom aria-label="{{ __('Other background colour') }}">
-                </label>
-            </div>
-        </div>
-        <p class="ds-crop-dialog__hint" data-bg-status aria-live="polite">{{ __('Drag to move. Saved as 300 × 450 px.') }}</p>
-    </div>
-    <div class="ds-crop-dialog__foot">
-        <button type="button" class="ds-btn ds-btn--secondary" data-crop-cancel>{{ __('Cancel') }}</button>
-        <button type="button" class="ds-btn ds-btn--primary" data-crop-use><i class="fas fa-check" aria-hidden="true"></i>{{ __('Use this photo') }}</button>
-    </div>
-</dialog>
+@include('partials.photo-crop', ['prefix' => 'student'])

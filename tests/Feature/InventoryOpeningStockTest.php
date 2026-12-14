@@ -60,7 +60,7 @@ class InventoryOpeningStockTest extends TestCase
 
         $report = $this->actingAs($user)->get(route('inventory.reports.stock'));
         $report->assertOk();
-        $report->assertSee('Total Inventory Value');
+        $report->assertSee('Stock value (৳)');
         $report->assertSee('125.00');
     }
 

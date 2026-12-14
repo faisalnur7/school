@@ -28,15 +28,75 @@ class PurchaseOrderController extends Controller
     {
         $this->authorizePermission('manage_inventory_purchases');
 
-        $query = PurchaseOrder::with('supplier')->orderByDesc('purchase_date')->orderByDesc('id');
-        if ($request->filled('q')) {
-            $q = trim((string)$request->get('q'));
-            $query->where('reference_no', 'like', "%{$q}%")
-                ->orWhereHas('supplier', fn ($s) => $s->where('name', 'like', "%{$q}%"));
+        $search = trim((string) $request->input('q', ''));
+        $status = in_array($request->input('status'), ['unpaid', 'partial', 'paid'], true) ? $request->input('status') : 'all';
+        $from = $this->parseFilterDate($request->input('from'));
+        $to = $this->parseFilterDate($request->input('to'));
+        $supplierId = $request->filled('supplier_id') ? (int) $request->input('supplier_id') : null;
+
+        $filtered = PurchaseOrder::query()
+            ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search) {
+                $sub->where('reference_no', 'like', "%{$search}%")
+                    ->orWhere('notes', 'like', "%{$search}%")
+                    ->orWhereHas('supplier', fn ($s) => $s->where('name', 'like', "%{$search}%"));
+            }))
+            ->when($supplierId, fn ($q) => $q->where('supplier_id', $supplierId))
+            ->when($from, fn ($q) => $q->whereDate('purchase_date', '>=', $from))
+            ->when($to, fn ($q) => $q->whereDate('purchase_date', '<=', $to));
+
+        // Rows saved before statuses existed have no status; they count as unpaid.
+        $statusExpr = "COALESCE(status, 'unpaid')";
+
+        $counts = (clone $filtered)->toBase()
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("SUM(CASE WHEN {$statusExpr} = 'unpaid' THEN 1 ELSE 0 END) as unpaid")
+            ->selectRaw("SUM(CASE WHEN {$statusExpr} = 'partial' THEN 1 ELSE 0 END) as partial")
+            ->selectRaw("SUM(CASE WHEN {$statusExpr} = 'paid' THEN 1 ELSE 0 END) as paid")
+            ->selectRaw('COALESCE(SUM(total_amount), 0) as total_amount')
+            ->selectRaw('COALESCE(SUM(paid_amount), 0) as paid_amount')
+            ->selectRaw('COALESCE(SUM(due_amount), 0) as due_amount')
+            ->first();
+
+        $tabCounts = [
+            'all' => (int) $counts->total,
+            'unpaid' => (int) $counts->unpaid,
+            'partial' => (int) $counts->partial,
+            'paid' => (int) $counts->paid,
+        ];
+        $totals = [
+            'total' => (float) $counts->total_amount,
+            'paid' => (float) $counts->paid_amount,
+            'due' => (float) $counts->due_amount,
+        ];
+
+        $purchases = $filtered
+            ->with('supplier')
+            ->withCount('items')
+            ->when($status !== 'all', fn ($q) => $q->whereRaw("{$statusExpr} = ?", [$status]))
+            ->orderByDesc('purchase_date')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $suppliers = Supplier::orderBy('name')->get(['id', 'name']);
+        $hasFilters = $search !== '' || $supplierId || $from || $to;
+
+        return view('pages.inventory.purchases.index', compact(
+            'purchases', 'tabCounts', 'totals', 'status', 'search', 'suppliers', 'hasFilters'
+        ));
+    }
+
+    private function parseFilterDate($value): ?string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
         }
 
-        $purchases = $query->paginate(20)->withQueryString();
-        return view('pages.inventory.purchases.index', compact('purchases'));
+        try {
+            return \Carbon\Carbon::createFromFormat('d/m/Y', trim($value))->format('Y-m-d');
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     public function create()

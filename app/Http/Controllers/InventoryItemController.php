@@ -20,33 +20,53 @@ class InventoryItemController extends Controller
     {
         $this->authorizePermission('manage_inventory_products');
 
-        $query = InventoryItem::with('category')->orderBy('name');
+        $status = in_array($request->input('status'), ['low', 'made_to_order', 'inactive'], true)
+            ? $request->input('status')
+            : 'all';
+        $search = trim((string) $request->input('q', ''));
 
-        if ($request->filled('category_id')) {
-            $query->where('category_id', $request->get('category_id'));
-        }
+        $filtered = InventoryItem::query()
+            ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->input('category_id')))
+            ->when($request->filled('school_class_id'), fn ($q) => $q->where('school_class_id', $request->input('school_class_id')))
+            ->when($request->filled('group_id'), fn ($q) => $q->where('group_id', $request->input('group_id')))
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"));
 
-        if ($request->filled('school_class_id')) {
-            $query->where('school_class_id', $request->get('school_class_id'));
-        }
+        // Low stock matches the Low stock report: active, stocked, below its alert level.
+        $lowCondition = "is_active = 1 AND stock_type <> 'made_to_order' AND current_stock < minimum_stock_alert";
 
-        if ($request->filled('group_id')) {
-            $query->where('group_id', $request->get('group_id'));
-        }
+        $counts = (clone $filtered)->toBase()
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("SUM(CASE WHEN {$lowCondition} THEN 1 ELSE 0 END) as low")
+            ->selectRaw("SUM(CASE WHEN stock_type = 'made_to_order' THEN 1 ELSE 0 END) as made_to_order")
+            ->selectRaw('SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) as inactive')
+            ->selectRaw("SUM(CASE WHEN stock_type <> 'made_to_order' THEN current_stock * COALESCE(average_cost, purchase_price, 0) ELSE 0 END) as stock_value")
+            ->first();
 
-        if ($request->filled('q')) {
-            $q = trim((string)$request->get('q'));
-            $query->where(function ($sub) use ($q) {
-                $sub->where('name', 'like', "%{$q}%");
-            });
-        }
+        $tabCounts = [
+            'all' => (int) $counts->total,
+            'low' => (int) $counts->low,
+            'made_to_order' => (int) $counts->made_to_order,
+            'inactive' => (int) $counts->inactive,
+        ];
+        $stockValue = (float) $counts->stock_value;
 
-        $items = $query->paginate(20)->withQueryString();
+        $items = $filtered
+            ->with(['category', 'schoolClass', 'group'])
+            ->when($status === 'low', fn ($q) => $q->whereRaw($lowCondition))
+            ->when($status === 'made_to_order', fn ($q) => $q->where('stock_type', 'made_to_order'))
+            ->when($status === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
         $categories = InventoryCategory::orderBy('name')->get();
         $classes = SchoolClass::get();
         $groups = Group::orderBy('name_en')->get();
+        $hasFilters = $search !== '' || $request->filled('category_id') || $request->filled('school_class_id') || $request->filled('group_id');
 
-        return view('pages.inventory.products.index', compact('items', 'categories', 'classes', 'groups'));
+        return view('pages.inventory.products.index', compact(
+            'items', 'categories', 'classes', 'groups', 'status', 'tabCounts', 'stockValue', 'search', 'hasFilters'
+        ));
     }
 
     public function create()

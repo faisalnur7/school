@@ -48,31 +48,45 @@ class LeaveService
     public function approve(int $requestId, int $approverId): void
     {
         DB::transaction(function () use ($requestId, $approverId) {
-            $request  = LeaveRequest::findOrFail($requestId);
+            $request  = LeaveRequest::lockForUpdate()->findOrFail($requestId);
             $approver = Employee::findOrFail($approverId);
 
-            if ($request->employee_id === $approverId) {
+            // Only a pending request can be approved. Approving twice took the days off
+            // the balance twice.
+            if ($request->status !== 'pending') {
+                throw new \Exception('This leave request has already been ' . $request->status . '.');
+            }
+            if ((int) $request->employee_id === $approverId) {
                 throw new \Exception('Cannot approve own leave.');
             }
-            if ($approver->designation->hierarchy_level >= $request->employee->designation->hierarchy_level) {
+            if (!$approver->designation || !$request->employee->designation
+                || $approver->designation->hierarchy_level >= $request->employee->designation->hierarchy_level) {
                 throw new \Exception('Insufficient authority to approve.');
+            }
+
+            $balance = LeaveBalance::where('employee_id', $request->employee_id)
+                ->where('leave_type', $request->leave_type)->lockForUpdate()->first();
+
+            // The balance was checked when the request was made, but other requests may
+            // have been approved since.
+            if (!$balance || !$balance->canTake($request->total_days)) {
+                throw new \Exception('Insufficient leave balance to approve this request.');
             }
 
             $request->update(['status' => 'approved', 'approved_by' => $approverId, 'approved_at' => now()]);
 
-            $balance = LeaveBalance::where('employee_id', $request->employee_id)
-                ->where('leave_type', $request->leave_type)->first();
-            if ($balance) {
-                $balance->increment('used_leave', $request->total_days);
-                $balance->decrement('remaining_leave', $request->total_days);
-            }
+            $balance->increment('used_leave', $request->total_days);
+            $balance->decrement('remaining_leave', $request->total_days);
         });
     }
 
     public function reject(int $requestId, int $approverId, string $reason): void
     {
         $request = LeaveRequest::findOrFail($requestId);
-        if ($request->employee_id === $approverId) throw new \Exception('Cannot reject own leave.');
+        if ($request->status !== 'pending') {
+            throw new \Exception('This leave request has already been ' . $request->status . '.');
+        }
+        if ((int) $request->employee_id === $approverId) throw new \Exception('Cannot reject own leave.');
         $request->update(['status' => 'rejected', 'approved_by' => $approverId, 'rejection_reason' => $reason]);
     }
 }

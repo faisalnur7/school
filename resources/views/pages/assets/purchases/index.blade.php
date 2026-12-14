@@ -1,56 +1,112 @@
 @extends('layouts.master')
 
+{{-- Compact list page: see docs/design/compact-admin-ui.md and docs/design/compact-tables.md --}}
 @section('contents')
-<div class="container-fluid py-4">
-    <x-page-header title="Asset Purchases" :subtitle="__('Purchases of school assets, newest first.')">
-        <a href="{{ route('asset-purchases.create') }}" class="btn btn-primary btn-sm">+ New Purchase</a>
-    </x-page-header>
+@php
+    $tabs = [
+        'all' => __('All'),
+        'hand_cash' => __('Cash'),
+        'bank' => __('Bank'),
+        'mobile' => __('Mobile banking'),
+    ];
+@endphp
+<div class="container-fluid py-3">
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <div class="ds-crumb"><a href="{{ route('assets.hub') }}">{{ __('Assets & Facilities') }}</a> / {{ __('Asset purchases') }}</div>
+            <h1 class="ds-page-header__title">{{ __('Asset purchases') }}</h1>
+        </div>
+        <div class="ds-stat-chips">
+            <span class="ds-stat-chip">{{ $hasFilters ? __('Purchases (filtered)') : __('Purchases') }} <strong>{{ number_format($tabCounts['all']) }}</strong></span>
+            <span class="ds-stat-chip ds-stat-chip--danger">{{ __('Spent (৳)') }} <strong>{{ number_format($totalSpent, 2) }}</strong></span>
+            <a href="{{ route('asset-purchases.create') }}" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fas fa-plus" aria-hidden="true"></i>{{ __('New purchase') }}</a>
+        </div>
+    </header>
 
+    <x-flash />
 
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button type="button" class="close" data-dismiss="alert" aria-label="{{ __('Close') }}"><span aria-hidden="true">&times;</span></button></div>
-    @endif
+    <div class="ds-card">
+        <nav class="ds-tabs" aria-label="{{ __('Paid from') }}">
+            @foreach($tabs as $key => $label)
+                <a href="{{ request()->fullUrlWithQuery(['type' => $key === 'all' ? null : $key, 'page' => null]) }}"
+                   class="ds-tab {{ $type === $key ? 'is-active' : '' }}" @if($type === $key) aria-current="page" @endif>
+                    {{ $label }} <span class="ds-tab__count">{{ number_format($tabCounts[$key]) }}</span>
+                </a>
+            @endforeach
+        </nav>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead style="background:#f8fafc">
+        <form method="GET" class="ds-toolbar" role="search">
+            @if($type !== 'all')<input type="hidden" name="type" value="{{ $type }}">@endif
+            <input type="search" name="q" value="{{ $search }}" class="ds-input ds-toolbar__grow" aria-label="{{ __('Search purchases') }}" placeholder="{{ __('Search by reference, asset or note') }}">
+            <input type="text" name="from" datepicker datepicker-format="dd/mm/yyyy" class="ds-input ds-toolbar__date"
+                   value="{{ request('from') }}" placeholder="{{ __('From dd/mm/yyyy') }}" aria-label="{{ __('From date') }}" autocomplete="off">
+            <input type="text" name="to" datepicker datepicker-format="dd/mm/yyyy" class="ds-input ds-toolbar__date"
+                   value="{{ request('to') }}" placeholder="{{ __('To dd/mm/yyyy') }}" aria-label="{{ __('To date') }}" autocomplete="off">
+            <button class="ds-btn ds-btn--primary" type="submit">{{ __('Filter') }}</button>
+            @if($hasFilters)
+                <a href="{{ route('asset-purchases.index', $type !== 'all' ? ['type' => $type] : []) }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>
+            @endif
+        </form>
+
+        <div class="ds-table-wrap">
+            <table class="ds-table ds-table--compact">
+                <thead>
                     <tr>
-                        <th class="px-4 py-3">Reference</th>
-                        <th class="px-4 py-3">Date</th>
-                        <th class="px-4 py-3">Items</th>
-                        <th class="px-4 py-3">Total</th>
-                        <th class="px-4 py-3">Payment</th>
-                        <th class="px-4 py-3">Recorded By</th>
-                        <th class="px-4 py-3 text-center">Actions</th>
+                        <th>{{ __('Date') }}</th>
+                        <th data-stack-title>{{ __('Assets bought') }}</th>
+                        <th>{{ __('Paid from') }}</th>
+                        <th>{{ __('Recorded by') }}</th>
+                        <th class="ds-num">{{ __('Amount (৳)') }}</th>
+                        <th class="ds-actions">{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($purchases as $purchase)
-                    <tr>
-                        <td class="px-4 py-3"><code>{{ $purchase->reference_no }}</code></td>
-                        <td class="px-4 py-3">{{ $purchase->purchase_date->format('d M Y') }}</td>
-                        <td class="px-4 py-3">{{ $purchase->items->count() }}</td>
-                        <td class="px-4 py-3 fw-bold" style="color:#4338ca">৳{{ number_format($purchase->total_amount, 2) }}</td>
-                        <td class="px-4 py-3">{{ ucfirst(str_replace('_', ' ', $purchase->payment_type)) }}</td>
-                        <td class="px-4 py-3">{{ $purchase->recorder->name ?? '—' }}</td>
-                        <td class="px-4 py-3 text-center">
-                            <x-row-actions>
-                                <x-row-actions.item href="{{ route('asset-purchases.voucher', $purchase) }}" icon="fa-print" target="_blank">{{ __('Print Voucher') }}</x-row-actions.item>
-                                <x-row-actions.item href="{{ route('asset-purchases.show', $purchase) }}" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
-                            </x-row-actions>
-                        </td>
-                    </tr>
+                        @php
+                            $lines = $purchase->items->map(fn ($i) => ($i->asset?->name ?? __('Deleted asset')) . ((int) $i->quantity > 1 ? ' × ' . (int) $i->quantity : ''))->values();
+                        @endphp
+                        <tr>
+                            <td class="ds-nowrap">
+                                {{ $purchase->purchase_date?->format('d M Y') ?? '—' }}
+                                <span class="ds-sub">{{ $purchase->reference_no }}</span>
+                            </td>
+                            <td style="min-width: 220px; max-width: 420px;">
+                                <a href="{{ route('asset-purchases.show', $purchase) }}" style="font-weight: var(--fw-semibold);">{{ $lines->take(2)->implode(', ') ?: __('No items') }}</a>
+                                @if($lines->count() > 2 || $purchase->notes)
+                                    <span class="ds-sub">
+                                        @if($lines->count() > 2){{ __('+ :n more', ['n' => $lines->count() - 2]) }}@endif
+                                        @if($lines->count() > 2 && $purchase->notes) · @endif
+                                        @if($purchase->notes){{ \Illuminate\Support\Str::limit($purchase->notes, 80) }}@endif
+                                    </span>
+                                @endif
+                            </td>
+                            <td><span class="ds-tag">{{ $tabs[$purchase->payment_type] ?? ucfirst(str_replace('_', ' ', (string) $purchase->payment_type)) }}</span></td>
+                            <td class="{{ $purchase->recorder ? '' : 'ds-muted' }}">{{ $purchase->recorder->name ?? '—' }}</td>
+                            <td class="ds-num ds-out">{{ number_format((float) $purchase->total_amount, 2) }}</td>
+                            <td class="ds-actions">
+                                <a href="{{ route('asset-purchases.voucher', $purchase) }}" target="_blank" class="ds-btn ds-btn--secondary ds-btn--sm"><i class="fas fa-print" aria-hidden="true"></i>{{ __('Voucher') }}</a>
+                                <x-row-actions :label="__('More actions for purchase :ref', ['ref' => $purchase->reference_no])">
+                                    <x-row-actions.item href="{{ route('asset-purchases.show', $purchase) }}" icon="fa-eye">{{ __('Open') }}</x-row-actions.item>
+                                </x-row-actions>
+                            </td>
+                        </tr>
                     @empty
-                    <tr><td colspan="7" class="text-center py-5 text-muted">No purchases yet</td></tr>
+                        <tr>
+                            <td colspan="6" class="ds-table__empty">
+                                @if($hasFilters || $type !== 'all')
+                                    {{ __('No purchases match these filters.') }}
+                                @else
+                                    {{ __('No asset purchases yet.') }} <a href="{{ route('asset-purchases.create') }}">{{ __('Record a purchase') }}</a>
+                                @endif
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
-            </div>
         </div>
+
         @if($purchases->hasPages())
-            <div class="card-footer bg-white">{{ $purchases->links() }}</div>
+            <div class="ds-pager-row">{{ $purchases->links() }}</div>
         @endif
     </div>
 </div>

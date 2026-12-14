@@ -48,7 +48,7 @@
                                     <select name="supplier_id" class="order-select @error('supplier_id') is-invalid @enderror" required>
                                         <option value="">Select Supplier</option>
                                         @foreach($suppliers as $s)
-                                            <option value="{{ $s->id }}" {{ old('supplier_id') == $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
+                                            <option value="{{ $s->id }}" {{ old('supplier_id', request('supplier_id')) == $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
                                         @endforeach
                                     </select>
                                 </div>

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 class ChatMessage extends Model
 {
@@ -49,13 +50,51 @@ class ChatMessage extends Model
             return null;
         }
 
-        $path = public_path(ltrim($this->attachment_path, '/'));
-
-        if (! File::exists($path)) {
+        if (! $this->attachmentFile()) {
             return null;
         }
 
-        return asset($this->attachment_path);
+        // Served by the app, so only people in the conversation can open it.
+        return route('communications.messages.attachment', [$this->chat_conversation_id, $this->id]);
+    }
+
+    /** Where the attached file is on disk, or null if it is gone. */
+    public function attachmentFile(): ?string
+    {
+        $path = ltrim((string) $this->attachment_path, '/');
+
+        if ($path === '' || str_contains($path, '..')) {
+            return null;
+        }
+
+        // public/ is where older uploads are until the migration has moved them.
+        foreach ([Storage::disk('local')->path($path), public_path($path)] as $file) {
+            if (File::isFile($file)) {
+                return $file;
+            }
+        }
+
+        return null;
+    }
+
+    public function deleteAttachmentFile(): void
+    {
+        if ($file = $this->attachmentFile()) {
+            File::delete($file);
+        }
+    }
+
+    /** Messages from other people that this user has not read, across all their conversations. */
+    public static function unreadCountFor(int $userId): int
+    {
+        return static::query()
+            ->join('chat_conversation_participants as p', function ($join) use ($userId) {
+                $join->on('p.chat_conversation_id', '=', 'chat_messages.chat_conversation_id')
+                    ->where('p.user_id', '=', $userId);
+            })
+            ->where(fn ($query) => $query->whereNull('chat_messages.sender_id')->orWhere('chat_messages.sender_id', '!=', $userId))
+            ->where(fn ($query) => $query->whereNull('p.last_read_at')->orWhereColumn('chat_messages.created_at', '>', 'p.last_read_at'))
+            ->count();
     }
 
     public function getIsImageAttachmentAttribute(): bool

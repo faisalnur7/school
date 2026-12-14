@@ -50,79 +50,103 @@ class InventoryController extends Controller
             'view_inventory_reports',
         ]), 403);
 
-        $purchases = PurchaseOrder::with(['supplier', 'items.inventoryItem.category'])
+        $search = trim((string) $request->input('q', ''));
+        $status = in_array($request->input('status'), ['due', 'paid'], true) ? $request->input('status') : 'all';
+        $from = $this->parseFilterDate($request->input('from'));
+        $to = $this->parseFilterDate($request->input('to'));
+
+        $selectedPurchase = null;
+        $purchaseItemIds = collect();
+        if ($request->filled('purchase_id')) {
+            $selectedPurchase = PurchaseOrder::with(['supplier', 'items.inventoryItem'])->find((int) $request->purchase_id);
+            $purchaseItemIds = $selectedPurchase
+                ? $selectedPurchase->items->pluck('inventory_item_id')->filter()->unique()->values()
+                : collect([0]);
+        }
+
+        $filtered = InventorySale::query()
+            ->when($search !== '', fn ($query) => $query->where(function ($sub) use ($search) {
+                $sub->whereHas('payment', fn ($p) => $p->where('receipt_no', 'like', "%{$search}%"))
+                    ->orWhereHas('student', fn ($s) => $s->where('full_name_en', 'like', "%{$search}%"))
+                    ->orWhereHas('items.inventoryItem', fn ($i) => $i->where('name', 'like', "%{$search}%"));
+            }))
+            ->when($from, fn ($query) => $query->whereHas('payment', fn ($p) => $p->whereDate('payment_date', '>=', $from)))
+            ->when($to, fn ($query) => $query->whereHas('payment', fn ($p) => $p->whereDate('payment_date', '<=', $to)))
+            ->when($request->filled('inventory_item_id'), fn ($query) => $query->whereHas('items', fn ($i) => $i->where('inventory_item_id', (int) $request->inventory_item_id)))
+            ->when($purchaseItemIds->isNotEmpty(), fn ($query) => $query->whereHas('items', fn ($i) => $i->whereIn('inventory_item_id', $purchaseItemIds)));
+
+        // A sale's paid amount is the sum of its items' paid amounts (subtotal when not recorded), as in InventorySale::getPaidAmountAttribute().
+        $paidSub = '(SELECT COALESCE(SUM(COALESCE(isi.paid_amount, isi.subtotal)), 0) FROM inventory_sale_items isi WHERE isi.inventory_sale_id = inventory_sales.id)';
+        $dueCondition = "inventory_sales.total_amount > {$paidSub} + 0.005";
+
+        $counts = (clone $filtered)->toBase()
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("SUM(CASE WHEN {$dueCondition} THEN 1 ELSE 0 END) as due_count")
+            ->selectRaw('COALESCE(SUM(inventory_sales.total_amount), 0) as total_amount')
+            ->selectRaw("COALESCE(SUM(CASE WHEN {$dueCondition} THEN inventory_sales.total_amount - {$paidSub} ELSE 0 END), 0) as due_amount")
+            ->first();
+
+        $tabCounts = [
+            'all' => (int) $counts->total,
+            'due' => (int) $counts->due_count,
+            'paid' => (int) $counts->total - (int) $counts->due_count,
+        ];
+        $totals = [
+            'total' => (float) $counts->total_amount,
+            'due' => (float) $counts->due_amount,
+        ];
+
+        $sales = $filtered
+            ->with(['student', 'payment', 'createdBy', 'items.inventoryItem'])
+            ->when($status === 'due', fn ($query) => $query->whereRaw($dueCondition))
+            ->when($status === 'paid', fn ($query) => $query->whereRaw("NOT ({$dueCondition})"))
+            ->orderByDesc(Payment::select('payment_date')->whereColumn('payments.id', 'inventory_sales.payment_id'))
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $purchases = PurchaseOrder::with('supplier')
             ->orderByDesc('purchase_date')
             ->orderByDesc('id')
-            ->get();
+            ->get(['id', 'supplier_id', 'reference_no', 'purchase_date']);
 
-        $purchaseItemIds = collect();
-        $selectedPurchase = null;
+        $allItems = InventoryItem::where('is_active', true)->orderBy('name')->get(['id', 'name']);
 
-        if ($request->filled('purchase_id')) {
-            $selectedPurchase = $purchases->firstWhere('id', (int) $request->purchase_id);
-            if ($selectedPurchase) {
-                $purchaseItemIds = $selectedPurchase->items->pluck('inventory_item_id')->filter()->unique()->values();
-            }
-        }
-
-        $itemIds = collect();
-        if ($request->filled('inventory_item_id')) {
-            $itemIds = collect([(int) $request->inventory_item_id]);
-        }
-
-        $salesQuery = InventorySale::with([
-                'student',
-                'payment',
-                'createdBy',
-                'items.inventoryItem.category',
-            ])
-            ->orderByDesc(Payment::select('payment_date')
-                ->whereColumn('payments.id', 'inventory_sales.payment_id'))
-            ->orderByDesc('id');
-
-        if ($request->filled('q')) {
-            $q = trim((string) $request->get('q'));
-            $salesQuery->where(function ($sub) use ($q) {
-                $sub->whereHas('payment', fn ($p) => $p->where('receipt_no', 'like', "%{$q}%"))
-                    ->orWhereHas('student', fn ($s) => $s->where('full_name_en', 'like', "%{$q}%"))
-                    ->orWhereHas('items.inventoryItem', fn ($i) => $i->where('name', 'like', "%{$q}%"));
-            });
-        }
-
-        if ($request->filled('from')) {
-            $salesQuery->whereHas('payment', fn ($query) => $query->whereDate('payment_date', '>=', $request->from));
-        }
-
-        if ($request->filled('to')) {
-            $salesQuery->whereHas('payment', fn ($query) => $query->whereDate('payment_date', '<=', $request->to));
-        }
-
-        if ($itemIds->isNotEmpty()) {
-            $salesQuery->whereHas('items', fn ($q) => $q->whereIn('inventory_item_id', $itemIds));
-        }
-
-        if ($purchaseItemIds->isNotEmpty()) {
-            $salesQuery->whereHas('items', fn ($q) => $q->whereIn('inventory_item_id', $purchaseItemIds));
-        }
-
-        $sales = $salesQuery->paginate(20)->withQueryString();
-
-        $purchaseFilteredItems = InventoryItem::with('category')
-            ->whereIn('id', $purchaseItemIds->isNotEmpty() ? $purchaseItemIds : [0])
-            ->orderBy('name')
-            ->get();
-
-        $allItems = InventoryItem::with('category')
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $hasFilters = $search !== '' || $from || $to || $request->filled('inventory_item_id') || $request->filled('purchase_id');
+        $canViewStudents = (bool) auth()->user()?->hasAnyPermission(['view_students', 'view_card_add_student']);
 
         return view('pages.inventory.sales.hub', compact(
             'sales',
             'purchases',
             'selectedPurchase',
-            'purchaseFilteredItems',
             'allItems',
+            'tabCounts',
+            'totals',
+            'status',
+            'search',
+            'hasFilters',
+            'canViewStudents',
         ));
+    }
+
+    /** Accepts the datepicker's dd/mm/yyyy and the older Y-m-d links. */
+    private function parseFilterDate($value): ?string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        foreach (['d/m/Y', 'Y-m-d'] as $format) {
+            try {
+                $date = \Carbon\Carbon::createFromFormat($format, trim($value));
+                if ($date && $date->format($format) === trim($value)) {
+                    return $date->format('Y-m-d');
+                }
+            } catch (\Throwable) {
+                // try the next format
+            }
+        }
+
+        return null;
     }
 }

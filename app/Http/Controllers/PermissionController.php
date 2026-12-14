@@ -8,10 +8,27 @@ use Illuminate\Http\Request;
 
 class PermissionController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $permissions = Permission::with('category')->paginate(20);
-        return view('pages.permissions.index', compact('permissions'));
+        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
+        $categories = PermissionCategory::orderBy('sort_order')->orderBy('name')->get();
+
+        $category = $request->query('category');
+        $selectedCategory = $category === 'none' || (is_string($category) && $categories->contains('id', (int) $category) && ctype_digit($category))
+            ? $category
+            : null;
+
+        $permissions = Permission::with('category')
+            ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('display_name', 'like', "%{$search}%")
+                ->orWhere('description', 'like', "%{$search}%")))
+            ->when($selectedCategory === 'none', fn ($query) => $query->whereNull('category_id'))
+            ->when($selectedCategory !== null && $selectedCategory !== 'none', fn ($query) => $query->where('category_id', (int) $selectedCategory))
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('pages.permissions.index', compact('permissions', 'categories', 'selectedCategory', 'search'));
     }
 
     public function create()
