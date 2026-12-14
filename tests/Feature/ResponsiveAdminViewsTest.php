@@ -22,9 +22,9 @@ class ResponsiveAdminViewsTest extends TestCase
         foreach ($views as $view) {
             $source = file_get_contents(resource_path('views/pages/'.$view));
 
-            $this->assertStringContainsString(
-                'table-responsive',
-                $source,
+            // Compact pages use ds-table-wrap, which scrolls the same way.
+            $this->assertTrue(
+                str_contains($source, 'table-responsive') || str_contains($source, 'ds-table-wrap'),
                 $view.' should wrap its table for mobile scrolling.'
             );
         }

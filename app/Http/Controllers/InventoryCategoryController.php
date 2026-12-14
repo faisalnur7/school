@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\InventoryCategory;
+use App\Models\InventoryItem;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -17,14 +18,42 @@ class InventoryCategoryController extends Controller
     {
         $this->authorizePermission('manage_inventory_categories');
 
-        $query = InventoryCategory::query()->orderBy('name');
-        if ($request->filled('q')) {
-            $q = trim((string)$request->get('q'));
-            $query->where('name', 'like', "%{$q}%");
-        }
+        $search = trim((string) $request->input('q', ''));
+        $status = in_array($request->input('status'), ['active', 'inactive'], true) ? $request->input('status') : 'all';
 
-        $categories = $query->paginate(20)->withQueryString();
-        return view('pages.inventory.categories.index', compact('categories'));
+        $filtered = InventoryCategory::query()
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"));
+
+        $counts = (clone $filtered)->toBase()
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active')
+            ->first();
+        $tabCounts = [
+            'all' => (int) $counts->total,
+            'active' => (int) $counts->active,
+            'inactive' => (int) $counts->total - (int) $counts->active,
+        ];
+
+        // Low stock and stock value use the same rules as the Products page and the Stock report.
+        $categories = $filtered
+            ->withCount([
+                'items',
+                'items as low_stock_count' => fn ($q) => $q->where('is_active', true)
+                    ->where('stock_type', '!=', 'made_to_order')
+                    ->whereColumn('current_stock', '<', 'minimum_stock_alert'),
+            ])
+            ->addSelect(['stock_value' => InventoryItem::query()
+                ->selectRaw('COALESCE(SUM(current_stock * COALESCE(average_cost, purchase_price, 0)), 0)')
+                ->whereColumn('inventory_items.category_id', 'inventory_categories.id')
+                ->where('stock_type', '!=', 'made_to_order'),
+            ])
+            ->when($status === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($status === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('pages.inventory.categories.index', compact('categories', 'tabCounts', 'status', 'search'));
     }
 
     public function create()

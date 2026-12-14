@@ -1,110 +1,137 @@
 @extends('layouts.master')
 
+{{-- Compact list page: see docs/design/compact-admin-ui.md and docs/design/compact-tables.md --}}
 @section('contents')
-<div class="container-fluid py-4">
-    <x-page-header title="Assets" :subtitle="__('School assets with their category, value and condition.')" />
-
-    <div class="row g-4">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm">
-                <div class="card-header text-white rounded-top d-flex justify-content-between align-items-center shadow p-3">
-                    <h3 class="card-title mb-0 text-white text-lg">Add Asset</h3>
-                </div>
-
-                <div class="card-body">
-                    <form action="{{ route('assets.store') }}" method="POST">
-                        @csrf
-
-                        <div class="mb-3">
-                            <label for="assets-index-asset-category-id" class="form-label">Category *</label>
-                            <select id="assets-index-asset-category-id" name="asset_category_id" class="form-control" required>
-                                <option value="">Select Category</option>
-                                @foreach($categories as $cat)
-                                    <option value="{{ $cat->id }}" {{ old('asset_category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="assets-index-name" class="form-label">Name *</label>
-                            <input id="assets-index-name" type="text" name="name" class="form-control" value="{{ old('name') }}" required>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="assets-index-description" class="form-label">Description</label>
-                            <textarea id="assets-index-description" name="description" class="form-control" rows="3">{{ old('description') }}</textarea>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="assets-index-status" class="form-label">Status *</label>
-                            <select id="assets-index-status" name="status" class="form-control" required>
-                                @foreach(['active', 'inactive', 'disposed'] as $s)
-                                    <option value="{{ $s }}" {{ old('status') == $s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <button type="submit" class="btn btn-success">Save Asset</button>
-                    </form>
-                </div>
-            </div>
+@php
+    $tabs = [
+        'all' => __('All'),
+        'active' => __('Active'),
+        'inactive' => __('Inactive'),
+        'disposed' => __('Disposed'),
+    ];
+    $statusTags = [
+        'active' => ['ds-tag--success', __('Active')],
+        'inactive' => ['', __('Inactive')],
+        'disposed' => ['ds-tag--danger', __('Disposed')],
+    ];
+@endphp
+<div class="container-fluid py-3">
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <div class="ds-crumb"><a href="{{ route('assets.hub') }}">{{ __('Assets & Facilities') }}</a> / {{ __('Assets') }}</div>
+            <h1 class="ds-page-header__title">{{ __('Assets') }}</h1>
         </div>
-
-        <div class="col-md-8">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="font-bold text-lg">📦 Assets</h4>
-            </div>
-
-            @if(session('success'))
-                <div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button type="button" class="close" data-dismiss="alert" aria-label="{{ __('Close') }}"><span aria-hidden="true">&times;</span></button></div>
+        <div class="ds-stat-chips">
+            <span class="ds-stat-chip">{{ $hasFilters ? __('Assets (filtered)') : __('Assets') }} <strong>{{ number_format($tabCounts['all']) }}</strong></span>
+            <span class="ds-stat-chip">{{ __('Units') }} <strong>{{ number_format($totalUnits) }}</strong></span>
+            @if($issuedUnits > 0)
+                <span class="ds-stat-chip ds-stat-chip--warning">{{ __('Issued out') }} <strong>{{ number_format($issuedUnits) }}</strong></span>
             @endif
+            <a href="{{ route('assets.create') }}" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add asset') }}</a>
+        </div>
+    </header>
 
-            <div class="card border-0 shadow-sm">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead style="background:#f8fafc">
+    <x-flash />
+
+    <div class="ds-card">
+        <nav class="ds-tabs" aria-label="{{ __('Asset status') }}">
+            @foreach($tabs as $key => $label)
+                <a href="{{ request()->fullUrlWithQuery(['status' => $key === 'all' ? null : $key, 'page' => null]) }}"
+                   class="ds-tab {{ $status === $key ? 'is-active' : '' }}" @if($status === $key) aria-current="page" @endif>
+                    {{ $label }} <span class="ds-tab__count">{{ number_format($tabCounts[$key]) }}</span>
+                </a>
+            @endforeach
+        </nav>
+
+        <form method="GET" class="ds-toolbar" role="search">
+            @if($status !== 'all')<input type="hidden" name="status" value="{{ $status }}">@endif
+            <input type="search" name="q" value="{{ $search }}" class="ds-input ds-toolbar__grow" aria-label="{{ __('Search assets') }}" placeholder="{{ __('Search by name or description') }}">
+            <select name="category_id" class="ds-input" aria-label="{{ __('Category') }}">
+                <option value="">{{ __('All categories') }}</option>
+                @foreach($categories as $cat)
+                    <option value="{{ $cat->id }}" @selected(request('category_id') == $cat->id)>{{ $cat->name }}</option>
+                @endforeach
+            </select>
+            <button class="ds-btn ds-btn--primary" type="submit">{{ __('Filter') }}</button>
+            @if($hasFilters)
+                <a href="{{ route('assets.index', $status !== 'all' ? ['status' => $status] : []) }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>
+            @endif
+        </form>
+
+        <div class="ds-table-wrap">
+            <table class="ds-table ds-table--compact">
+                <thead>
                     <tr>
-                        <th class="px-4 py-3">#</th>
-                        <th class="px-4 py-3">Name</th>
-                        <th class="px-4 py-3">Category</th>
-                        <th class="px-4 py-3">Quantity</th>
-                        <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3 text-center">Actions</th>
+                        <th data-stack-title>{{ __('Asset') }}</th>
+                        <th>{{ __('Category') }}</th>
+                        <th>{{ __('Status') }}</th>
+                        <th class="ds-num">{{ __('Units') }}</th>
+                        <th class="ds-num">{{ __('Bought (৳)') }}</th>
+                        <th class="ds-actions">{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($assets as $asset)
-                    <tr>
-                        <td class="px-4 py-3">{{ $loop->iteration }}</td>
-                        <td class="px-4 py-3">{{ $asset->name }}</td>
-                        <td class="px-4 py-3">{{ $asset->category->name ?? '—' }}</td>
-                        <td class="px-4 py-3"><span class="badge bg-info">{{ $asset->quantity }}</span></td>
-                        <td class="px-4 py-3">
-                            @if($asset->status === 'active')
-                                <span class="badge rounded-pill" style="background:#ecfdf5;color:#059669;border:1px solid #a7f3d0">Active</span>
-                            @elseif($asset->status === 'inactive')
-                                <span class="badge rounded-pill" style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca">Inactive</span>
-                            @else
-                                <span class="badge rounded-pill" style="background:#f3f4f6;color:#6b7280;border:1px solid #d1d5db">Disposed</span>
-                            @endif
-                        </td>
-                        <td class="px-4 py-3 text-center">
-                            <x-row-actions :label="__('Actions for :name', ['name' => $asset->name])">
-                                <x-row-actions.item href="{{ route('assets.edit', $asset) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
-                                <x-row-actions.item action="{{ route('assets.destroy', $asset) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this asset?') }}" confirm-action="{{ __('Delete asset') }}" confirm-cancel="{{ __('Keep asset') }}">{{ __('Delete') }}</x-row-actions.item>
-                            </x-row-actions>
-                        </td>
-                    </tr>
+                        @php
+                            [$tagClass, $tagLabel] = $statusTags[$asset->status] ?? ['', ucfirst((string) $asset->status)];
+                            $issued = (int) $asset->issued_units;
+                            $available = (int) $asset->quantity - $issued;
+                            $bought = (float) $asset->bought_total;
+                            $canDelete = $asset->purchase_items_count === 0 && $asset->issues_count === 0;
+                        @endphp
+                        <tr>
+                            <td style="min-width: 220px; max-width: 420px;">
+                                <span style="font-weight: var(--fw-semibold);">{{ $asset->name }}</span>
+                                @if($asset->description)<span class="ds-sub">{{ \Illuminate\Support\Str::limit($asset->description, 90) }}</span>@endif
+                            </td>
+                            <td>
+                                @if($asset->category)
+                                    <span class="ds-tag">{{ $asset->category->name }}</span>
+                                @else
+                                    <span class="ds-muted">—</span>
+                                @endif
+                            </td>
+                            <td><span class="ds-tag {{ $tagClass }}">{{ $tagLabel }}</span></td>
+                            <td class="ds-num">
+                                <span class="{{ $asset->quantity > 0 ? '' : 'ds-muted' }}" style="font-weight: var(--fw-semibold);">{{ number_format($asset->quantity) }}</span>
+                                @if($issued > 0)
+                                    <span class="ds-sub">{{ __(':issued issued · :available free', ['issued' => number_format($issued), 'available' => number_format($available)]) }}</span>
+                                @endif
+                            </td>
+                            <td class="ds-num {{ $bought > 0 ? '' : 'ds-muted' }}">{{ number_format($bought, 2) }}</td>
+                            <td class="ds-actions">
+                                <a href="{{ route('assets.edit', $asset) }}" class="ds-btn ds-btn--secondary ds-btn--sm"><i class="fas fa-pen" aria-hidden="true"></i>{{ __('Edit') }}</a>
+                                <x-row-actions :label="__('More actions for :name', ['name' => $asset->name])">
+                                    @if($asset->status === 'active' && $available > 0)
+                                        <x-row-actions.item href="{{ route('asset-issues.create', ['asset_id' => $asset->id]) }}" icon="fa-hand-holding">{{ __('Issue') }}</x-row-actions.item>
+                                    @endif
+                                    @if($asset->issues_count > 0)
+                                        <x-row-actions.item href="{{ route('asset-issues.index', ['asset_id' => $asset->id]) }}" icon="fa-clipboard-list">{{ __('Issue history') }}</x-row-actions.item>
+                                    @endif
+                                    @if($canDelete)
+                                        <x-row-actions.item action="{{ route('assets.destroy', $asset) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this asset?') }}" confirm-action="{{ __('Delete asset') }}" confirm-cancel="{{ __('Keep asset') }}">{{ __('Delete') }}</x-row-actions.item>
+                                    @endif
+                                </x-row-actions>
+                            </td>
+                        </tr>
                     @empty
-                    <tr><td colspan="6" class="text-center py-5 text-muted">No assets yet</td></tr>
+                        <tr>
+                            <td colspan="6" class="ds-table__empty">
+                                @if($hasFilters || $status !== 'all')
+                                    {{ __('No assets match these filters.') }}
+                                @else
+                                    {{ __('No assets yet.') }} <a href="{{ route('assets.create') }}">{{ __('Add an asset') }}</a>
+                                @endif
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
-            </div>
         </div>
-    </div>
-</div>
+
+        @if($assets->hasPages())
+            <div class="ds-pager-row">{{ $assets->links() }}</div>
+        @endif
     </div>
 </div>
 @endsection

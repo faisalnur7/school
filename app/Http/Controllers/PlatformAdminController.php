@@ -58,7 +58,11 @@ class PlatformAdminController extends Controller
 
         foreach ($map as $prefix => $column) {
             if (str_starts_with($name, $prefix)) {
-                return [$column, preg_replace('/^all_/', '', substr($name, strlen($prefix)))];
+                $resource = preg_replace('/^all_/', '', substr($name, strlen($prefix)));
+                // The card-view permissions spell these modules differently; keep each module on one row.
+                $resource = ['class_rooms' => 'classrooms', 'class_routine' => 'routines'][$resource] ?? $resource;
+
+                return [$column, $resource];
             }
         }
 

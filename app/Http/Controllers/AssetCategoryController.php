@@ -2,15 +2,29 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Asset;
 use App\Models\AssetCategory;
 use Illuminate\Http\Request;
 
 class AssetCategoryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $categories = AssetCategory::withCount('assets')->latest()->get();
-        return view('pages.assets.categories.index', compact('categories'));
+        $search = trim((string) $request->input('q', ''));
+
+        $categories = AssetCategory::query()
+            ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search) {
+                $sub->where('name', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%");
+            }))
+            ->withCount('assets')
+            ->withSum('assets as units', 'quantity')
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
+        $totalAssets = Asset::count();
+
+        return view('pages.assets.categories.index', compact('categories', 'search', 'totalAssets'));
     }
 
     public function store(Request $request)
@@ -39,6 +53,11 @@ class AssetCategoryController extends Controller
 
     public function destroy(AssetCategory $assetCategory)
     {
+        // Deleting would leave its assets with no category (the foreign key sets it to null).
+        if ($assetCategory->assets()->exists()) {
+            return redirect()->route('asset-categories.index')->with('error', 'Cannot delete a category that has assets. Move them to another category first.');
+        }
+
         $assetCategory->delete();
         return redirect()->route('asset-categories.index')->with('success', 'Category deleted.');
     }

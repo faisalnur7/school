@@ -12,7 +12,7 @@
         ['label' => __('Inventory'), 'icon' => 'fa-boxes', 'route' => 'inventory.hub', 'permission' => 'view_inventory', 'match' => ['inventory.*']],
         ['label' => __('Assets'), 'icon' => 'fa-building', 'route' => 'assets.hub', 'permission' => 'view_assets', 'match' => ['assets.*', 'asset-categories.*', 'asset-purchases.*', 'asset-issues.*', 'facilities.*']],
         ['label' => __('Users'), 'icon' => 'fa-user-cog', 'route' => 'users.hub', 'permission' => 'view_users', 'match' => ['users.*', 'roles.*', 'permissions.*', 'permission-categories.*']],
-        ['label' => __('Settings'), 'icon' => 'fa-cogs', 'route' => 'institute.hub', 'permission' => 'view_institute_settings', 'match' => ['institute.*', 'school-settings.*', 'certificates.*', 'lookups.*', 'id-card-templates.*', 'buildings.*', 'rooms.*', 'location.*', 'division.*', 'district.*', 'police-station.*', 'post-office.*']],
+        ['label' => __('Settings'), 'icon' => 'fa-cogs', 'route' => 'institute.hub', 'permission' => 'view_institute_settings', 'match' => ['institute.*', 'school-settings.*', 'ai-settings.*', 'certificates.*', 'lookups.*', 'id-card-templates.*', 'buildings.*', 'rooms.*', 'location.*', 'division.*', 'district.*', 'police-station.*', 'post-office.*']],
     ];
 
     $hubModules = collect($hubModules)->filter(fn ($module) => \Illuminate\Support\Facades\Route::has($module['route']) && auth()->user()?->hasPermission($module['permission']))->values();
@@ -141,6 +141,7 @@
         'institute.hub' => [
             ['label' => __('School Settings'), 'route' => 'school-settings.index', 'permission' => 'view_card_school_settings', 'match' => ['school-settings.*']],
             ['label' => __('Certificate Types'), 'route' => 'certificates.index', 'permission' => 'view_card_school_settings', 'match' => ['certificates.*']],
+            ['label' => __('AI Model Settings'), 'route' => 'ai-settings.edit', 'permission' => 'manage_school_settings', 'match' => ['ai-settings.*']],
             ['label' => __('Student Lists'), 'route' => 'lookups.index', 'permission' => 'view_lookup_lists', 'match' => ['lookups.*']],
             ['label' => __('Buildings'), 'route' => 'buildings.index', 'permission' => 'view_card_buildings', 'match' => ['buildings.*']],
             ['label' => __('Rooms'), 'route' => 'rooms.index', 'permission' => 'view_card_rooms', 'match' => ['rooms.*']],

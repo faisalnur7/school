@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AiSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -122,6 +123,118 @@ class DocumentScanTest extends TestCase
         $this->scan()->assertOk()->assertExactJson(['number' => '20151234567890123']);
         $this->scan()->assertStatus(503);
         Http::assertSentCount(4);
+    }
+
+    private function usedUp(): \GuzzleHttp\Promise\PromiseInterface
+    {
+        return Http::response(['error' => ['status' => 'RESOURCE_EXHAUSTED', 'details' => [
+            ['@type' => 'type.googleapis.com/google.rpc.QuotaFailure', 'violations' => [['quotaId' => 'GenerateRequestsPerDayPerProjectPerModel-FreeTier']]],
+        ]]], 429);
+    }
+
+    private function answer(): \GuzzleHttp\Promise\PromiseInterface
+    {
+        return Http::response(['candidates' => [['content' => ['parts' => [['text' => '{"number_legible":true,"number":"20151234567890123"}']]]]]]);
+    }
+
+    public function test_it_reads_with_the_model_chosen_in_settings(): void
+    {
+        AiSetting::current()->fill(['scan_models' => ['gemma-4-31b-it']])->save();
+        Http::fake(['*' => $this->answer()]);
+
+        $this->scan()->assertOk()->assertExactJson(['number' => '20151234567890123']);
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/models/gemma-4-31b-it:generateContent'));
+    }
+
+    public function test_the_env_model_reads_it_when_the_chosen_one_is_used_up(): void
+    {
+        AiSetting::current()->fill(['scan_models' => ['gemma-4-31b-it']])->save();
+        Http::fake([
+            '*/models/gemma-4-31b-it:generateContent' => $this->usedUp(),
+            '*/models/test-model:generateContent' => $this->answer(),
+        ]);
+
+        $this->scan()->assertOk()->assertExactJson(['number' => '20151234567890123']);
+
+        $urls = Http::recorded()->map(fn ($pair) => $pair[0]->url())->all();
+        $this->assertCount(2, $urls);
+        $this->assertStringContainsString('/models/gemma-4-31b-it:', $urls[0]);
+        $this->assertStringContainsString('/models/test-model:', $urls[1]);
+    }
+
+    public function test_the_env_model_reads_it_when_the_chosen_one_stays_busy(): void
+    {
+        Sleep::fake();
+        AiSetting::current()->fill(['scan_models' => ['gemma-4-31b-it']])->save();
+        Http::fake([
+            '*/models/gemma-4-31b-it:generateContent' => Http::response(['error' => ['status' => 'UNAVAILABLE']], 503),
+            '*/models/test-model:generateContent' => $this->answer(),
+        ]);
+
+        $this->scan()->assertOk()->assertExactJson(['number' => '20151234567890123']);
+        Http::assertSentCount(3);
+    }
+
+    public function test_it_tries_the_chosen_models_in_order_then_the_env_model(): void
+    {
+        Sleep::fake();
+        AiSetting::current()->fill(['scan_models' => ['gemma-4-26b-a4b-it', 'gemini-3.5-flash-lite', 'gemma-4-31b-it']])->save();
+        Http::fake([
+            '*/models/gemma-4-26b-a4b-it:generateContent' => Http::response(['error' => ['status' => 'UNAVAILABLE']], 503),
+            '*/models/gemini-3.5-flash-lite:generateContent' => $this->usedUp(),
+            '*/models/gemma-4-31b-it:generateContent' => $this->answer(),
+            '*/models/test-model:generateContent' => $this->answer(),
+        ]);
+
+        $this->scan()->assertOk()->assertExactJson(['number' => '20151234567890123']);
+
+        $models = Http::recorded()->map(fn ($pair) => preg_replace('~.*/models/([^:]+):.*~', '$1', $pair[0]->url()))->all();
+        // The busy model is asked twice (one second try), and the .env model is never needed.
+        $this->assertSame(['gemma-4-26b-a4b-it', 'gemma-4-26b-a4b-it', 'gemini-3.5-flash-lite', 'gemma-4-31b-it'], $models);
+    }
+
+    public function test_the_limit_message_shows_only_when_every_model_is_used_up(): void
+    {
+        AiSetting::current()->fill(['scan_models' => ['gemma-4-31b-it']])->save();
+        Http::fake(['*' => $this->usedUp()]);
+
+        $this->scan()->assertStatus(503)->assertJson(['retry' => false]);
+        Http::assertSentCount(2);
+    }
+
+    public function test_a_busy_fallback_is_not_reported_as_a_used_up_limit(): void
+    {
+        Sleep::fake();
+        AiSetting::current()->fill(['scan_models' => ['gemma-4-31b-it']])->save();
+        Http::fake([
+            '*/models/gemma-4-31b-it:generateContent' => $this->usedUp(),
+            '*/models/test-model:generateContent' => Http::response(['error' => ['status' => 'UNAVAILABLE']], 503),
+        ]);
+
+        $this->scan()->assertStatus(503)->assertJsonMissingPath('retry');
+    }
+
+    public function test_a_saved_model_that_is_no_longer_offered_is_ignored(): void
+    {
+        AiSetting::current()->fill(['scan_models' => ['retired-model']])->save();
+        Http::fake(['*' => $this->answer()]);
+
+        $this->scan()->assertOk();
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/models/test-model:generateContent'));
+    }
+
+    public function test_the_env_model_is_not_asked_twice_when_it_is_also_the_chosen_one(): void
+    {
+        config(['services.gemini.model' => 'gemma-4-31b-it']);
+        AiSetting::current()->fill(['scan_models' => ['gemma-4-31b-it']])->save();
+        Http::fake(['*' => $this->usedUp()]);
+
+        $this->scan()->assertStatus(503);
+        Http::assertSentCount(1);
     }
 
     public function test_connection_failure_asks_staff_to_type_the_number(): void

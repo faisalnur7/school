@@ -45,7 +45,18 @@ return [
     // Flash rather than Flash-Lite: Flash-Lite misreads handwritten Bangla digits.
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
+        // The fallback: used when no model is chosen on Settings / AI Model Settings, or when the chosen one fails.
         'model' => env('GEMINI_MODEL', 'gemini-3.5-flash'),
+
+        // The models that can be chosen there. Each was checked with the scan's request (an image or PDF and a responseSchema)
+        // on 10 Dec 2026. "daily" is roughly how many free requests a day Google allowed then; it is not guaranteed.
+        'models' => [
+            'gemini-3.5-flash' => ['label' => 'Gemini 3.5 Flash', 'daily' => 20, 'note' => 'Most accurate, also with handwritten Bangla digits.'],
+            'gemini-3.5-flash-lite' => ['label' => 'Gemini 3.5 Flash-Lite', 'daily' => 500, 'note' => 'Fast. Can misread handwritten Bangla digits.'],
+            'gemini-3.1-flash-lite' => ['label' => 'Gemini 3.1 Flash-Lite', 'daily' => 500, 'note' => 'Older Flash-Lite. Can misread handwritten Bangla digits.'],
+            'gemma-4-31b-it' => ['label' => 'Gemma 4 31B', 'daily' => 14400, 'note' => 'Large daily limit. Often busy at peak times; not yet checked on handwritten Bangla.'],
+            'gemma-4-26b-a4b-it' => ['label' => 'Gemma 4 26B', 'daily' => 14400, 'note' => 'Faster Gemma. Often busy at peak times; not yet checked on handwritten Bangla.'],
+        ],
     ],
 
 ];

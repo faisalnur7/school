@@ -1,170 +1,162 @@
 @extends('layouts.master')
 
+{{-- Data-entry table: see docs/design/compact-admin-ui.md ("Data-entry table") --}}
 @section('contents')
-<div class="container-fluid px-3 py-3 product-form-page">
-    <x-page-header title="Opening Stock" :subtitle="__('Enter the current quantity and average unit cost before going live.')">
-        <a href="{{ route('inventory.hub') }}" class="btn btn-outline-secondary btn-sm">
-            <i class="fas fa-arrow-left mr-1"></i> Back
-        </a>
-    </x-page-header>
-
-    <div class="card shadow-sm border-0 product-form-card">
-
-        <div class="card-body p-4">
-            @if($errors->any())
-                <div class="alert alert-danger border-0 mb-4">
-                    <strong>Please fix the errors below.</strong>
-                    <ul class="mb-0 mt-2">
-                        @foreach($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            <form method="GET" action="{{ route('inventory.opening-stock.create') }}" class="mb-3">
-                <div class="d-flex flex-wrap align-items-end gap-2">
-                    <div style="min-width: 260px; flex: 1 1 320px;">
-                        <label for="opening-stock-create-q" class="form-label">Product Name</label>
-                        <input id="opening-stock-create-q" type="text" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search product name">
-                    </div>
-                    <div style="min-width: 240px; flex: 0 1 280px;">
-                        <label for="opening-stock-create-category-id" class="form-label">Category</label>
-                        <select id="opening-stock-create-category-id" name="category_id" class="form-control">
-                            <option value="">All Categories</option>
-                            @foreach($categories as $category)
-                                <option value="{{ $category->id }}" {{ (string) request('category_id') === (string) $category->id ? 'selected' : '' }}>
-                                    {{ $category->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-dark">
-                            <i class="fas fa-search mr-1"></i>Filter
-                        </button>
-                        <a href="{{ route('inventory.opening-stock.create') }}" class="btn btn-light">
-                            <i class="fas fa-undo-alt mr-1"></i>Reset
-                        </a>
-                    </div>
-                </div>
-            </form>
-
-            <form method="POST" action="{{ route('inventory.opening-stock.store') }}">
-                @csrf
-                <div class="row g-3 mb-3">
-                    <div class="col-md-4">
-                        <label for="opening-stock-create-opening-date" class="form-label">Opening Date <span class="text-danger">*</span></label>
-                        <input id="opening-stock-create-opening-date" type="date" name="opening_date" value="{{ old('opening_date', date('Y-m-d')) }}" class="form-control @error('opening_date') is-invalid @enderror" required>
-                        @error('opening_date')<small class="text-danger">{{ $message }}</small>@enderror
-                    </div>
-                    <div class="col-md-4">
-                        <label for="opening-stock-create-reference-no" class="form-label">Reference No</label>
-                        <input id="opening-stock-create-reference-no" type="text" name="reference_no" value="{{ old('reference_no') }}" class="form-control @error('reference_no') is-invalid @enderror" placeholder="Optional reference">
-                        @error('reference_no')<small class="text-danger">{{ $message }}</small>@enderror
-                    </div>
-                    <div class="col-md-4">
-                        <label for="opening-stock-create-notes" class="form-label">Note</label>
-                        <input id="opening-stock-create-notes" type="text" name="notes" value="{{ old('notes') }}" class="form-control @error('notes') is-invalid @enderror" placeholder="Optional note">
-                        @error('notes')<small class="text-danger">{{ $message }}</small>@enderror
-                    </div>
-                </div>
-
-                <div class="mb-2 text-muted small">
-                    Showing {{ $items->count() }} product{{ $items->count() === 1 ? '' : 's' }}
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped align-middle">
-                        <thead>
-                            <tr>
-                                <th style="width: 36%">Product</th>
-                                <th class="text-right" style="width: 16%">Current Stock</th>
-                                <th class="text-right" style="width: 16%">Opening Qty</th>
-                                <th class="text-right" style="width: 16%">Avg Unit Cost</th>
-                                <th class="text-right" style="width: 16%">Opening Value</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($items as $item)
-                                <tr>
-                                    <td>
-                                        <div class="font-weight-600">{{ $item->name }}</div>
-                                        <div class="text-muted small">{{ $item->category?->name ?? 'Uncategorized' }} @if($item->unit) | {{ $item->unit }} @endif</div>
-                                    </td>
-                                    <td class="text-right">
-                                        <span class="badge badge-info">{{ $item->current_stock }}</span>
-                                    </td>
-                                    <td>
-                                        <input type="hidden" name="items[{{ $item->id }}][inventory_item_id]" value="{{ $item->id }}">
-                                        <input type="number" min="0" step="1" aria-label="{{ __('Opening quantity for') }} {{ $item->name }}" name="items[{{ $item->id }}][quantity]" value="{{ old('items.' . $item->id . '.quantity') }}" class="form-control text-right js-opening-qty @error('items.' . $item->id . '.quantity') is-invalid @enderror" placeholder="0">
-                                        @error('items.' . $item->id . '.quantity')<small class="text-danger">{{ $message }}</small>@enderror
-                                    </td>
-                                    <td>
-                                        <input type="number" min="0" step="0.01" aria-label="{{ __('Unit cost for') }} {{ $item->name }}" name="items[{{ $item->id }}][unit_cost]" value="{{ old('items.' . $item->id . '.unit_cost', $item->average_cost ?: $item->purchase_price) }}" class="form-control text-right js-opening-cost @error('items.' . $item->id . '.unit_cost') is-invalid @enderror" placeholder="0.00">
-                                        @error('items.' . $item->id . '.unit_cost')<small class="text-danger">{{ $message }}</small>@enderror
-                                    </td>
-                                    <td class="text-right text-muted">
-                                        <span class="js-opening-value">0.00</span>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="text-center text-muted">No stocked products found.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="card-footer bg-white border-top py-3 px-4">
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <a href="{{ route('inventory.hub') }}" class="btn btn-outline-secondary btn-sm">
-                            <i class="fas fa-times mr-1"></i>Cancel
-                        </a>
-                        <button type="submit" class="btn btn-primary btn-sm">
-                            <i class="fas fa-save mr-1"></i>Save Opening Stock
-                        </button>
-                    </div>
-                </div>
-            </form>
-            <script>
-                (function () {
-                    const rows = document.querySelectorAll('.js-opening-qty');
-
-                    function formatMoney(value) {
-                        const amount = Number.isFinite(value) ? value : 0;
-                        return amount.toFixed(2);
-                    }
-
-                    function recalcRow(row) {
-                        const qtyInput = row.querySelector('.js-opening-qty');
-                        const costInput = row.querySelector('.js-opening-cost');
-                        const valueEl = row.querySelector('.js-opening-value');
-
-                        const qty = parseFloat(qtyInput?.value || '0');
-                        const cost = parseFloat(costInput?.value || '0');
-                        valueEl.textContent = formatMoney((qty || 0) * (cost || 0));
-                    }
-
-                    rows.forEach((qtyInput) => {
-                        const row = qtyInput.closest('tr');
-                        const costInput = row?.querySelector('.js-opening-cost');
-
-                        if (!row || !costInput) {
-                            return;
-                        }
-
-                        ['input', 'change'].forEach((eventName) => {
-                            qtyInput.addEventListener(eventName, () => recalcRow(row));
-                            costInput.addEventListener(eventName, () => recalcRow(row));
-                        });
-
-                        recalcRow(row);
-                    });
-                })();
-            </script>
+@php
+    $hasFilters = request()->filled('q') || request()->filled('category_id');
+@endphp
+<div class="container-fluid py-3">
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <div class="ds-crumb"><a href="{{ route('inventory.hub') }}">{{ __('Inventory') }}</a> / {{ __('Opening stock') }}</div>
+            <h1 class="ds-page-header__title">{{ __('Opening stock') }}</h1>
         </div>
+        <div class="ds-stat-chips">
+            <span class="ds-stat-chip">{{ $hasFilters ? __('Products (filtered)') : __('Products') }} <strong>{{ number_format($items->count()) }}</strong></span>
+            <span class="ds-stat-chip">{{ __('Entered') }} <strong data-entered-count>0</strong></span>
+            <span class="ds-stat-chip ds-stat-chip--success">{{ __('Opening value (৳)') }} <strong data-total-value>0.00</strong></span>
+            <a href="{{ route('inventory.reports.stock') }}" class="ds-btn ds-btn--secondary ds-btn--sm"><i class="fas fa-chart-bar" aria-hidden="true"></i>{{ __('Stock report') }}</a>
+        </div>
+    </header>
+
+    <x-flash />
+
+    <div class="ds-card">
+        <form method="GET" action="{{ route('inventory.opening-stock.create') }}" class="ds-toolbar" role="search">
+            <input type="search" name="q" value="{{ request('q') }}" class="ds-input ds-toolbar__grow" aria-label="{{ __('Search products') }}" placeholder="{{ __('Search by product name') }}">
+            <select name="category_id" class="ds-input" aria-label="{{ __('Category') }}">
+                <option value="">{{ __('All categories') }}</option>
+                @foreach($categories as $category)
+                    <option value="{{ $category->id }}" @selected((string) request('category_id') === (string) $category->id)>{{ $category->name }}</option>
+                @endforeach
+            </select>
+            <button type="submit" class="ds-btn ds-btn--primary">{{ __('Filter') }}</button>
+            @if($hasFilters)
+                <a href="{{ route('inventory.opening-stock.create') }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>
+            @endif
+            <span class="ds-toolbar__note">{{ __('Filtering reloads the list: save what you have entered first.') }}</span>
+        </form>
+
+        <form id="openingStockForm" method="POST" action="{{ route('inventory.opening-stock.store') }}">
+            @csrf
+
+            <section class="ds-section">
+                @if($errors->any())
+                    <div class="ds-alert-inline" role="alert" style="margin-bottom: var(--sp-3);">
+                        <strong>{{ __('Please fix the errors below.') }}</strong>
+                        @if($errors->has('items'))<br>{{ $errors->first('items') }}@endif
+                    </div>
+                @endif
+                <div class="ds-form-grid">
+                    <div class="ds-field">
+                        <label for="opening-date" class="ds-field__label">{{ __('Opening date') }} <b>*</b></label>
+                        <input id="opening-date" type="date" name="opening_date" value="{{ old('opening_date', date('Y-m-d')) }}" class="ds-input @error('opening_date') is-invalid @enderror" required>
+                        @error('opening_date')<p class="ds-field__error">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="ds-field">
+                        <label for="opening-reference" class="ds-field__label">{{ __('Reference no.') }}</label>
+                        <input id="opening-reference" type="text" name="reference_no" value="{{ old('reference_no') }}" class="ds-input @error('reference_no') is-invalid @enderror" placeholder="{{ __('Optional') }}">
+                        @error('reference_no')<p class="ds-field__error">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="ds-field">
+                        <label for="opening-notes" class="ds-field__label">{{ __('Note') }}</label>
+                        <input id="opening-notes" type="text" name="notes" value="{{ old('notes') }}" class="ds-input @error('notes') is-invalid @enderror" placeholder="{{ __('Optional') }}">
+                        @error('notes')<p class="ds-field__error">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+            </section>
+
+            <div class="ds-table-wrap">
+                <table class="ds-table ds-table--compact" data-no-stack>
+                    <thead>
+                        <tr>
+                            <th>{{ __('Product') }}</th>
+                            <th class="ds-num">{{ __('In stock now') }}</th>
+                            <th class="ds-num">{{ __('Quantity to add') }}</th>
+                            <th class="ds-num">{{ __('Unit cost (৳)') }}</th>
+                            <th class="ds-num">{{ __('Value (৳)') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($items as $item)
+                            @php
+                                $qtyKey = 'items.' . $item->id . '.quantity';
+                                $costKey = 'items.' . $item->id . '.unit_cost';
+                            @endphp
+                            <tr data-opening-row>
+                                <td style="min-width: 220px;">
+                                    <span style="font-weight: var(--fw-semibold);">{{ $item->name }}</span>
+                                    <span class="ds-sub">{{ $item->category?->name ?? __('No category') }}@if($item->unit) · {{ $item->unit }}@endif</span>
+                                </td>
+                                <td class="ds-num {{ $item->current_stock == 0 ? 'ds-muted' : '' }}">{{ number_format($item->current_stock) }}</td>
+                                <td class="ds-num">
+                                    <input type="hidden" name="items[{{ $item->id }}][inventory_item_id]" value="{{ $item->id }}">
+                                    <input type="number" min="0" step="1" name="items[{{ $item->id }}][quantity]" value="{{ old($qtyKey) }}"
+                                           class="ds-input js-opening-qty @error($qtyKey) is-invalid @enderror" style="width: 100px; min-height: 32px; text-align: right;"
+                                           aria-label="{{ __('Quantity to add for :name', ['name' => $item->name]) }}" placeholder="0">
+                                    @error($qtyKey)<p class="ds-field__error">{{ $message }}</p>@enderror
+                                </td>
+                                <td class="ds-num">
+                                    <input type="number" min="0" step="0.01" name="items[{{ $item->id }}][unit_cost]" value="{{ old($costKey, $item->average_cost ?: $item->purchase_price) }}"
+                                           class="ds-input js-opening-cost @error($costKey) is-invalid @enderror" style="width: 110px; min-height: 32px; text-align: right;"
+                                           aria-label="{{ __('Unit cost for :name', ['name' => $item->name]) }}" placeholder="0.00">
+                                    @error($costKey)<p class="ds-field__error">{{ $message }}</p>@enderror
+                                </td>
+                                <td class="ds-num ds-muted js-opening-value">0.00</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="ds-table__empty">
+                                    {{ $hasFilters ? __('No stocked products match these filters.') : __('No active stocked products yet.') }}
+                                    @if(! $hasFilters)<a href="{{ route('inventory.products.create') }}">{{ __('Add a product') }}</a>@endif
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="ds-pager-row">
+                <span class="ds-muted" data-entered-note>{{ __('Only rows with a quantity are saved. Stock is added to what is already there.') }}</span>
+                <span style="display: flex; gap: var(--sp-2);">
+                    <a href="{{ route('inventory.hub') }}" class="ds-btn ds-btn--secondary">{{ __('Cancel') }}</a>
+                    <button type="submit" class="ds-btn ds-btn--primary" @disabled($items->isEmpty())>
+                        <i class="fas fa-save" aria-hidden="true"></i>{{ __('Save opening stock') }}
+                    </button>
+                </span>
+            </div>
+        </form>
     </div>
 </div>
+
+<script>
+(function () {
+    var form = document.getElementById('openingStockForm');
+    if (!form) { return; }
+    var rows = Array.prototype.slice.call(form.querySelectorAll('[data-opening-row]'));
+    var enteredEl = document.querySelector('[data-entered-count]');
+    var totalEl = document.querySelector('[data-total-value]');
+    var money = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function recalc() {
+        var entered = 0;
+        var total = 0;
+        rows.forEach(function (row) {
+            var qty = parseFloat(row.querySelector('.js-opening-qty').value) || 0;
+            var cost = parseFloat(row.querySelector('.js-opening-cost').value) || 0;
+            var value = qty * cost;
+            var cell = row.querySelector('.js-opening-value');
+            cell.textContent = money.format(value);
+            cell.classList.toggle('ds-muted', value <= 0);
+            if (qty > 0) { entered++; total += value; }
+        });
+        if (enteredEl) { enteredEl.textContent = entered; }
+        if (totalEl) { totalEl.textContent = money.format(total); }
+    }
+
+    form.addEventListener('input', recalc);
+    form.addEventListener('change', recalc);
+    recalc();
+})();
+</script>
 @endsection

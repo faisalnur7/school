@@ -29,11 +29,11 @@ class OpeningStockController extends Controller
             ->orderBy('name');
 
         if ($request->filled('category_id')) {
-            $query->where('category_id', (int) $request->get('category_id'));
+            $query->where('category_id', (int) $request->input('category_id'));
         }
 
         if ($request->filled('q')) {
-            $q = trim((string) $request->get('q'));
+            $q = trim((string) $request->input('q'));
             $query->where('name', 'like', "%{$q}%");
         }
 
