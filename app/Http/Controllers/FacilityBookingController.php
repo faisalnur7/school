@@ -236,7 +236,7 @@ class FacilityBookingController extends Controller
         AccountTransaction::removeSource(FacilityBooking::class, $facilityBooking->id);
         Transaction::where('transactionable_type', FacilityBooking::class)
             ->where('transactionable_id', $facilityBooking->id)
-            ->delete();
+            ->auditedDelete();
         $facilityBooking->delete();
 
         return redirect()->route('facilities.bookings.index')->with('success', 'Booking deleted.');

@@ -178,7 +178,7 @@ class PayrollService
     public function lock(int $month, int $year): int
     {
         return HrPayroll::where('payroll_month', $month)->where('payroll_year', $year)
-            ->update(['is_locked' => true]);
+            ->auditedUpdate(['is_locked' => true]);
     }
 
     public function getSummary(int $month, int $year): array

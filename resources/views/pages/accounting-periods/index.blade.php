@@ -70,28 +70,28 @@
     <div class="modal-dialog">
         <form action="{{ route('accounting-periods.store') }}" method="POST">
             @csrf
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">New Accounting Period</h5>
-                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+            <div class="modal-content ds-card">
+                <div class="ds-card__header">
+                    <h2 class="ds-card__title">New Accounting Period</h2>
+                    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                 </div>
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label for="accounting-periods-index-name">Name (e.g. FY-2025)</label>
-                        <input id="accounting-periods-index-name" type="text" name="name" class="form-control" required placeholder="FY-2025">
+                <div class="modal-body ds-section">
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="accounting-periods-index-name">Name (e.g. FY-2025)</label>
+                        <input id="accounting-periods-index-name" type="text" name="name" class="ds-input" required placeholder="FY-2025">
                     </div>
-                    <div class="form-group">
-                        <label for="accounting-periods-index-start-date">Start Date</label>
-                        <input id="accounting-periods-index-start-date" type="date" name="start_date" class="form-control" required>
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="accounting-periods-index-start-date">Start Date</label>
+                        <input id="accounting-periods-index-start-date" type="date" name="start_date" class="ds-input" required>
                     </div>
-                    <div class="form-group">
-                        <label for="accounting-periods-index-end-date">End Date</label>
-                        <input id="accounting-periods-index-end-date" type="date" name="end_date" class="form-control" required>
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="accounting-periods-index-end-date">End Date</label>
+                        <input id="accounting-periods-index-end-date" type="date" name="end_date" class="ds-input" required>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Create</button>
+                <div class="ds-card__footer ds-modal-footer">
+                    <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="ds-btn ds-btn--primary">Create</button>
                 </div>
             </div>
         </form>

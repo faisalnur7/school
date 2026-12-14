@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->appendToGroup('web', \App\Http\Middleware\SetLocale::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\RecordAuditTrail::class);
+        $middleware->appendToGroup('api', \App\Http\Middleware\RecordAuditTrail::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

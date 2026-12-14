@@ -51,7 +51,7 @@
                 @csrf
                 <div class="modal-header id-card-settings-modal-header card-settings-modal-header">
                     <div>
-                        <h5 class="modal-title mb-1" id="idCardSettingsModalLabel">{{ $cardTypeLabel }}</h5>
+                        <h5 class="ds-card__title mb-1" id="idCardSettingsModalLabel">{{ $cardTypeLabel }}</h5>
                         <small class="text-muted d-block" id="idCardSettingsModalTypeLabel">{{ $employeeMode ? 'Customize the employee card layout and output.' : 'Switch between ID and library card presets.' }}</small>
                         <small class="text-muted d-block">Save one layout profile for search, print, and PDF output.</small>
                     </div>
@@ -61,12 +61,12 @@
                     </div>
                     <span id="idCardSettingsDirtyBadge" class="badge badge-warning align-self-center d-none">Unsaved changes</span>
                     @if($settingsOnly)
-                        <a href="{{ $settingsBackUrl }}" class="btn btn-outline-secondary btn-sm align-self-center js-id-card-settings-back">
+                        <a href="{{ $settingsBackUrl }}" class="ds-btn ds-btn--secondary ds-btn--sm align-self-center js-id-card-settings-back">
                             <i class="fas fa-arrow-left mr-1"></i>Back to cards
                         </a>
                     @else
-                        <button type="button" class="close id-card-settings-modal-close card-settings-modal-close" data-dismiss="modal" aria-label="Close">
-                            <span aria-hidden="true">×</span>
+                        <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm id-card-settings-modal-close card-settings-modal-close" data-dismiss="modal" aria-label="Close">
+                            <i class="fas fa-times" aria-hidden="true"></i>
                         </button>
                     @endif
                 </div>
@@ -581,22 +581,22 @@
 
                 <div class="modal-footer id-card-settings-modal-footer card-settings-modal-footer">
                     <div class="mr-auto d-flex flex-wrap align-items-center" style="gap:8px">
-                        <button type="button" class="btn btn-outline-warning" id="idCardResetDefaults" title="Restore the standard ID card preset (then press Save Settings)">
+                        <button type="button" class="ds-btn ds-btn--secondary" id="idCardResetDefaults" title="Restore the standard ID card preset (then press Save Settings)">
                             <i class="fas fa-undo mr-1"></i>Reset to defaults
                         </button>
                         @unless($employeeMode)
-                            <button type="button" class="btn btn-outline-secondary" id="idCardCopySettings" title="Copy layout, colours and visibility from the other card type (then press Save Settings)">
+                            <button type="button" class="ds-btn ds-btn--secondary" id="idCardCopySettings" title="Copy layout, colours and visibility from the other card type (then press Save Settings)">
                                 <i class="fas fa-copy mr-1"></i>Copy from <span id="idCardCopySourceLabel">{{ $isLibraryCard ? 'ID card' : 'Library card' }}</span>
                             </button>
                         @endunless
                     </div>
                     <span id="idCardFooterDirty" class="csm-dirty d-none" role="status"><i class="fas fa-circle"></i>Unsaved changes</span>
                     @if($settingsOnly)
-                        <a href="{{ $settingsBackUrl }}" class="btn btn-outline-secondary js-id-card-settings-back">Back to cards</a>
+                        <a href="{{ $settingsBackUrl }}" class="ds-btn ds-btn--secondary js-id-card-settings-back">Back to cards</a>
                     @else
-                        <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
+                        <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">Close</button>
                     @endif
-                    <button type="submit" class="btn btn-primary">Save Settings</button>
+                    <button type="submit" class="ds-btn ds-btn--primary">Save Settings</button>
                 </div>
             </form>
         </div>

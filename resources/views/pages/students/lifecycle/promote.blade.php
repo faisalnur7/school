@@ -18,32 +18,40 @@
     $sessionLookup = $sessions->keyBy('id');
     $targetClassName = $targetReady ? ($classLookup->get((int) $targetClass)?->name_en ?? '—') : '—';
     $targetSessionName = $targetReady ? ($sessionLookup->get((int) $targetSession)?->name_en ?? '—') : '—';
+
+    $hasTarget = $targetReady;
+    $rollEnabled = (bool) (session()->hasOldInput() ? old('target_roll_enabled') : $mode === 'custom');
+    $failedCount = $students->filter(fn ($row) => (data_get($row, 'failed_subjects') ?? 0) > 0)->count();
 @endphp
 
-<div class="container-fluid">
-    <div class="bg-gradient-to-br from-emerald-700 to-emerald-900 rounded-2xl p-8 mb-6 flex items-center gap-5">
-        <i class="fas fa-arrow-up text-white text-5xl opacity-80"></i>
-        <div>
-            <h3 class="text-white text-3xl font-bold m-0">Promote Students</h3>
-            <p class="text-emerald-200 text-sm mt-1 mb-0">Promote or retain students to the next session</p>
-        </div>
-    </div>
-
+{{-- Compact page: see docs/design/compact-admin-ui.md --}}
+<div class="container-fluid py-3">
     @if(session('success'))
-        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">{{ session('success') }}</div>
+        <div class="ds-alert-inline" role="status" style="margin-bottom: var(--sp-3); background: var(--c-success-soft); color: var(--c-success);">{{ session('success') }}</div>
     @endif
 
     @if($errors->any())
-        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-            <ul class="mb-0 list-disc pl-4">
-                @foreach($errors->all() as $e)
-                    <li>{{ $e }}</li>
-                @endforeach
-            </ul>
+        <div class="ds-alert-inline" role="alert" style="margin-bottom: var(--sp-3);">
+            @foreach($errors->all() as $e)
+                <div>{{ $e }}</div>
+            @endforeach
         </div>
     @endif
 
-    <div class="bg-white rounded-2xl shadow p-5 mb-5">
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <div class="ds-crumb"><a href="{{ route('students.hub') }}">{{ __('Students') }}</a> / {{ __('Promotion') }}</div>
+            <h1 class="ds-page-header__title">{{ __('Promote Students') }}</h1>
+        </div>
+        @if($students->isNotEmpty())
+            <div class="ds-stat-chips">
+                <span class="ds-stat-chip">{{ __('Loaded') }} <strong>{{ number_format($students->count()) }}</strong></span>
+                <span class="ds-stat-chip ds-stat-chip--danger">{{ __('With fails') }} <strong>{{ number_format($failedCount) }}</strong></span>
+            </div>
+        @endif
+    </header>
+
+    <div class="ds-card">
         <form method="GET" action="{{ route('students.promote') }}" id="promotion-filter-form">
             @if(!empty($filters['subject_settings_applied']))
                 <input type="hidden" name="subject_settings_applied" value="1">
@@ -51,132 +59,74 @@
                     <input type="hidden" name="subject_ids[]" value="{{ $subjectId }}">
                 @endforeach
             @endif
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label for="lifecycle-promote-source-session-id" class="form-label text-sm font-medium text-slate-600">Source Session <span class="text-red-500">*</span></label>
-                    <select id="lifecycle-promote-source-session-id" name="source_session_id" class="form-control form-control-sm" required>
-                        <option value="">Select Session</option>
-                        @foreach($sessions as $session)
-                            <option value="{{ $session->id }}" @selected((string) $sourceSession === (string) $session->id)>{{ $session->name_en }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label for="lifecycle-promote-source-class-id" class="form-label text-sm font-medium text-slate-600">Source Class <span class="text-red-500">*</span></label>
-                    <select id="lifecycle-promote-source-class-id" name="source_class_id" class="form-control form-control-sm" required>
-                        <option value="">Select Class</option>
-                        @foreach($classes as $class)
-                            <option value="{{ $class->id }}" @selected((string) $sourceClass === (string) $class->id)>{{ $class->name_en }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label for="lifecycle-promote-target-session-id" class="form-label text-sm font-medium text-slate-600">Target Session</label>
-                    <select id="lifecycle-promote-target-session-id" name="target_session_id" class="form-control form-control-sm">
-                        <option value="">Select Target Session</option>
-                        @foreach($sessions as $session)
-                            <option value="{{ $session->id }}" @selected((string) $targetSession === (string) $session->id)>{{ $session->name_en }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label for="lifecycle-promote-target-class-id" class="form-label text-sm font-medium text-slate-600">Target Class</label>
-                    <select id="lifecycle-promote-target-class-id" name="target_class_id" class="form-control form-control-sm">
-                        <option value="">Select Target Class</option>
-                        @foreach($classes as $class)
-                            <option value="{{ $class->id }}" @selected((string) $targetClass === (string) $class->id)>{{ $class->name_en }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label for="lifecycle-promote-student-id" class="form-label text-sm font-medium text-slate-600">Student ID</label>
-                    <input id="lifecycle-promote-student-id" type="text" name="student_id" value="{{ $studentId }}" class="form-control form-control-sm" placeholder="CID or numeric ID">
-                </div>
-
-                <div>
-                    <label class="form-label text-sm font-medium text-slate-600">Promotion Mode</label>
-                    <select name="promotion_mode" class="form-control form-control-sm" id="promotion_mode">
-                        @foreach($promotionModes as $value => $label)
-                            <option value="{{ $value }}" @selected((string) $mode === (string) $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div id="fail-threshold-wrap" class="{{ $mode === 'n_subjects_fail' ? '' : 'hidden' }}">
-                    <label for="lifecycle-promote-fail-threshold" class="form-label text-sm font-medium text-slate-600">Fail Threshold</label>
-                    <input id="lifecycle-promote-fail-threshold" type="number" min="1" step="1" name="fail_threshold" value="{{ $failThreshold }}" class="form-control form-control-sm">
-                    <small class="text-slate-500">Example: 2 means failed in 2 or more subjects.</small>
-                </div>
-
-                <div class="md:col-span-3 flex flex-wrap gap-3 items-center justify-between">
-                    <p class="text-slate-500 text-sm mb-0">
-                        Load the cohort from the selected source session/class. Target filters are required before saving promotions.
-                    </p>
-                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg">
-                        <i class="fas fa-search mr-1"></i> Load Students
-                    </button>
+            <div class="ds-section">
+                <div class="ds-form-grid">
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="lifecycle-promote-source-session-id">{{ __('Source Session') }} <b>*</b></label>
+                        <select id="lifecycle-promote-source-session-id" name="source_session_id" class="ds-input" required>
+                            <option value="">{{ __('Select Session') }}</option>
+                            @foreach($sessions as $item)
+                                <option value="{{ $item->id }}" @selected((string) $sourceSession === (string) $item->id)>{{ $item->name_en }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="lifecycle-promote-source-class-id">{{ __('Source Class') }} <b>*</b></label>
+                        <select id="lifecycle-promote-source-class-id" name="source_class_id" class="ds-input" required>
+                            <option value="">{{ __('Select Class') }}</option>
+                            @foreach($classes as $item)
+                                <option value="{{ $item->id }}" @selected((string) $sourceClass === (string) $item->id)>{{ $item->name_en }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="lifecycle-promote-target-session-id">{{ __('Target Session') }}</label>
+                        <select id="lifecycle-promote-target-session-id" name="target_session_id" class="ds-input">
+                            <option value="">{{ __('Select Target Session') }}</option>
+                            @foreach($sessions as $item)
+                                <option value="{{ $item->id }}" @selected((string) $targetSession === (string) $item->id)>{{ $item->name_en }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="lifecycle-promote-target-class-id">{{ __('Target Class') }}</label>
+                        <select id="lifecycle-promote-target-class-id" name="target_class_id" class="ds-input">
+                            <option value="">{{ __('Select Target Class') }}</option>
+                            @foreach($classes as $item)
+                                <option value="{{ $item->id }}" @selected((string) $targetClass === (string) $item->id)>{{ $item->name_en }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="lifecycle-promote-student-id">{{ __('Student ID') }}</label>
+                        <input id="lifecycle-promote-student-id" type="text" name="student_id" value="{{ $studentId }}" class="ds-input" placeholder="{{ __('CID or numeric ID') }}">
+                    </div>
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="promotion_mode">{{ __('Promotion Mode') }}</label>
+                        <select name="promotion_mode" class="ds-input" id="promotion_mode">
+                            @foreach($promotionModes as $value => $label)
+                                <option value="{{ $value }}" @selected((string) $mode === (string) $value)>{{ __($label) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="ds-field {{ $mode === 'n_subjects_fail' ? '' : 'd-none' }}" id="fail-threshold-wrap">
+                        <label class="ds-field__label" for="lifecycle-promote-fail-threshold">{{ __('Fail Threshold') }}</label>
+                        <input id="lifecycle-promote-fail-threshold" type="number" min="1" step="1" name="fail_threshold" value="{{ $failThreshold }}" class="ds-input">
+                        <p class="ds-field__hint">{{ __('2 means failed in 2 or more subjects.') }}</p>
+                    </div>
+                    <div class="ds-field d-flex flex-row flex-wrap align-items-end justify-content-end" style="gap: var(--sp-2); grid-column: -3 / -1;">
                     @if($sourceReady && $availableSubjects->isNotEmpty())
-                        <button type="button" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg" data-toggle="modal" data-target="#meritSubjectSettingsModal">
-                            <i class="fas fa-cog mr-1"></i> Subjects
+                        <button type="button" class="ds-btn ds-btn--secondary" data-toggle="modal" data-target="#meritSubjectSettingsModal">
+                            <i class="fas fa-cog mr-1"></i> {{ __('Subjects') }}
                         </button>
                     @endif
+                    <button type="submit" class="ds-btn ds-btn--primary"><i class="fas fa-search mr-1"></i> {{ __('Load Students') }}</button>
+                    </div>
                 </div>
             </div>
         </form>
-    </div>
 
-    @if($sourceReady && $availableSubjects->isNotEmpty())
-        <div class="modal fade" id="meritSubjectSettingsModal" tabindex="-1" role="dialog" aria-labelledby="meritSubjectSettingsTitle" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-                <div class="modal-content">
-                    <form method="GET" action="{{ route('students.promote') }}">
-                        <div class="modal-header">
-                            <div>
-                                <h5 class="modal-title mb-1" id="meritSubjectSettingsTitle"><i class="fas fa-sliders-h mr-2"></i>Merit List Subjects</h5>
-                                <small class="text-muted">Unchecked subjects will be ignored when calculating merit totals, failures, GPA, and rank.</small>
-                            </div>
-                            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                        </div>
-                        <div class="modal-body">
-                            @foreach(['source_session_id', 'source_class_id', 'target_session_id', 'target_class_id', 'student_id', 'promotion_mode', 'fail_threshold'] as $filterKey)
-                                <input type="hidden" name="{{ $filterKey }}" value="{{ $filters[$filterKey] ?? '' }}">
-                            @endforeach
-                            <input type="hidden" name="subject_settings_applied" value="1">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <strong>Select subjects</strong>
-                                <div class="btn-group btn-group-sm">
-                                    <button type="button" class="btn btn-outline-secondary" id="meritSubjectsSelectAll">All</button>
-                                    <button type="button" class="btn btn-outline-secondary" id="meritSubjectsClearAll">None</button>
-                                </div>
-                            </div>
-                            <div class="row">
-                                @foreach($availableSubjects as $subject)
-                                    <div class="col-md-6 mb-2">
-                                        <label class="d-flex align-items-center mb-0 p-2 border rounded bg-light">
-                                            <input type="checkbox" name="subject_ids[]" value="{{ $subject->id }}" class="mr-2 merit-subject-check"
-                                                @checked(!($filters['subject_settings_applied'] ?? false) || in_array((int) $subject->id, $filters['subject_ids'] ?? [], true))>
-                                            <span>{{ $subject->name }}</span>
-                                        </label>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button>
-                            <button type="submit" class="btn btn-dark"><i class="fas fa-check mr-1"></i>Apply Subjects</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    @endif
-
-    @if($students->isNotEmpty())
-        <div class="bg-white rounded-2xl shadow p-5">
+        @if($students->isNotEmpty())
             <form method="POST" action="{{ route('students.promote.store') }}" id="promotion-store-form">
                 @csrf
 
@@ -188,33 +138,30 @@
                 <input type="hidden" name="promotion_mode" value="{{ $mode }}">
                 <input type="hidden" name="fail_threshold" value="{{ $failThreshold }}">
 
-                <div class="bg-slate-50 rounded-xl p-4 mb-4">
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
-                        <div><span class="text-slate-500">Source Session:</span> <strong>{{ $sessionLookup->get((int) $sourceSession)?->name_en ?? '—' }}</strong></div>
-                        <div><span class="text-slate-500">Source Class:</span> <strong>{{ $classLookup->get((int) $sourceClass)?->name_en ?? '—' }}</strong></div>
-                        <div><span class="text-slate-500">Target Session:</span> <strong>{{ $targetSessionName }}</strong></div>
-                        <div><span class="text-slate-500">Target Class:</span> <strong>{{ $targetClassName }}</strong></div>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-3 mb-0">
-                        Merit and fail modes auto-fill target rolls in display order. Custom mode lets you edit target rolls manually.
-                    </p>
+                <div class="ds-selection">
+                    <span><strong id="selectedCount">{{ $students->count() }}</strong> {{ __('of :total selected', ['total' => $students->count()]) }}</span>
+                    @if($hasTarget)
+                        <span>{{ __('Promoting to') }} <strong>{{ $targetClassName }}, {{ $targetSessionName }}</strong></span>
+                        <label class="ds-check-row ml-auto" style="margin-top: 0; margin-bottom: 0;">
+                            <input type="checkbox" id="targetRollToggle" name="target_roll_enabled" value="1" @checked($rollEnabled)>
+                            {{ __('Enable Target Roll') }}
+                        </label>
+                    @else
+                        <span>{{ __('Select a target session and class to set rolls and promote.') }}</span>
+                    @endif
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="table table-sm table-bordered align-middle">
-                        <thead class="bg-slate-100">
+                <div class="ds-table-wrap">
+                    <table class="ds-table ds-table--compact">
+                        <thead>
                             <tr>
-                                <th class="text-center" style="width: 48px"><input type="checkbox" id="selectAll"></th>
-                                <th>CID</th>
-                                <th>Name</th>
-                                <th>Source Roll</th>
-                                <th>Merit Rank</th>
-                                <th>Fail Count</th>
-                                <th>Source Status</th>
-                                <th>Section</th>
-                                <th>Group</th>
-                                <th>Target Class</th>
-                                <th>Target Roll</th>
+                                <th class="ds-check"><input type="checkbox" id="selectAll" aria-label="{{ __('Select all students') }}" checked></th>
+                                <th data-stack-title>{{ __('Student') }}</th>
+                                <th class="ds-num">{{ __('Source Roll') }}</th>
+                                <th class="ds-num">{{ __('Merit Rank') }}</th>
+                                <th class="ds-num">{{ __('Fail Count') }}</th>
+                                <th>{{ __('Source Status') }}</th>
+                                <th>{{ __('Target Roll') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -223,50 +170,39 @@
                                     $student = data_get($row, 'student');
                                     $academicInfo = data_get($row, 'academic_info');
                                     $targetRoll = data_get($row, 'target_roll');
-                                    $isCustomMode = $mode === 'custom';
-                                    $hasTarget = filled($targetSession) && filled($targetClass);
+                                    $name = data_get($student, 'full_name_en', '—');
+                                    $placement = collect([data_get($academicInfo, 'section.name_en'), data_get($academicInfo, 'group.name_en')])->filter()->implode(' · ');
+                                    $failed = (int) data_get($row, 'failed_subjects', 0);
+                                    $status = data_get($row, 'source_fail_status', '—');
+                                    $rank = data_get($row, 'source_rank');
+                                    $selected = session()->hasOldInput() ? (bool) old('promotions.' . $index . '.selected') : true;
                                 @endphp
-                                <tr>
-                                    <td class="text-center">
-                                        <input type="checkbox" name="promotions[{{ $index }}][selected]" value="1" class="row-check" checked>
+                                <tr class="promotion-row" data-bucket="{{ data_get($row, 'target_section_id') }}:{{ data_get($row, 'target_group_id') }}">
+                                    <td class="ds-check">
+                                        <input type="checkbox" name="promotions[{{ $index }}][selected]" value="1" class="row-check" aria-label="{{ __('Select :name', ['name' => $name]) }}" @checked($selected)>
                                         <input type="hidden" name="promotions[{{ $index }}][source_academic_information_id]" value="{{ data_get($academicInfo, 'id') }}">
                                         <input type="hidden" name="promotions[{{ $index }}][student_id]" value="{{ data_get($student, 'id') }}">
                                         <input type="hidden" name="promotions[{{ $index }}][target_section_id]" value="{{ data_get($row, 'target_section_id') }}">
                                         <input type="hidden" name="promotions[{{ $index }}][target_group_id]" value="{{ data_get($row, 'target_group_id') }}">
-                                        <input type="hidden" name="promotions[{{ $index }}][target_roll]" value="{{ $targetRoll }}">
                                     </td>
-                                    <td>{{ data_get($student, 'student_cid', '—') }}</td>
-                                    <td>{{ data_get($student, 'full_name_en', '—') }}</td>
-                                    <td>{{ data_get($academicInfo, 'roll', '—') }}</td>
-                                    <td>{{ data_get($row, 'source_rank', '—') }}</td>
-                                    <td>{{ data_get($row, 'failed_subjects', 0) }}</td>
-                                    <td>{{ data_get($row, 'source_fail_status', '—') }}</td>
-                                    <td>{{ data_get($academicInfo, 'section.name_en', '—') }}</td>
-                                    <td>{{ data_get($academicInfo, 'group.name_en', '—') }}</td>
-                                    <td>{{ $targetClassName }}</td>
-                                    <td style="min-width: 160px">
+                                    <td>
+                                        <strong>{{ $name }}</strong>
+                                        <span class="ds-sub">{{ collect([data_get($student, 'student_cid'), $placement])->filter()->implode(' · ') }}</span>
+                                    </td>
+                                    <td class="ds-num">{{ data_get($academicInfo, 'roll', '—') }}</td>
+                                    <td class="ds-num">@if($rank)<span class="ds-rank {{ $rank <= 3 ? 'ds-rank--top' : '' }}">{{ $rank }}</span>@else — @endif</td>
+                                    <td class="ds-num">{{ $failed }}</td>
+                                    <td><span class="ds-tag {{ $failed > 0 ? 'ds-tag--danger' : ($status === 'Passed' ? 'ds-tag--success' : '') }}">{{ __($status) }}</span></td>
+                                    <td>
                                         @if($hasTarget)
-                                            @if($isCustomMode)
-                                                <input type="number"
-                                                       min="1"
-                                                       step="1"
-                                                       name="promotions[{{ $index }}][target_roll]"
-                                                       value="{{ old('promotions.' . $index . '.target_roll', $targetRoll) }}"
-                                                       class="form-control form-control-sm">
-                                            @else
-                                                <input type="number"
-                                                       min="1"
-                                                       step="1"
-                                                       name="promotions[{{ $index }}][target_roll]"
-                                                       value="{{ old('promotions.' . $index . '.target_roll', $targetRoll) }}"
-                                                       class="form-control form-control-sm bg-slate-100"
-                                                       readonly>
-                                            @endif
+                                            <input type="number" min="1" step="1"
+                                                   name="promotions[{{ $index }}][target_roll]"
+                                                   value="{{ old('promotions.' . $index . '.target_roll', $targetRoll) }}"
+                                                   class="ds-input target-roll" style="width: 90px; min-height: 32px;"
+                                                   aria-label="{{ __('Target roll for :name', ['name' => $name]) }}"
+                                                   @readonly(! $rollEnabled)>
                                         @else
-                                            <input type="text"
-                                                   class="form-control form-control-sm bg-slate-100"
-                                                   value="Select target session/class"
-                                                   readonly>
+                                            <span class="ds-muted">—</span>
                                         @endif
                                     </td>
                                 </tr>
@@ -275,54 +211,168 @@
                     </table>
                 </div>
 
-                <div class="mt-4 flex flex-wrap gap-3 items-center justify-between">
-                    <div class="text-sm text-slate-500">
-                        <span class="font-medium">{{ $students->count() }}</span> student(s) loaded.
+                @if($existingStudents->isNotEmpty())
+                    <div class="ds-selection">
+                        <span><strong>{{ __('Already in :class', ['class' => $targetClassName]) }}</strong> · {{ __('These students move to the rolls after the promoted ones.') }}</span>
                     </div>
-                    <button type="submit"
-                            class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg font-medium {{ $targetReady ? '' : 'opacity-60 cursor-not-allowed' }}"
-                            @disabled(! $targetReady)>
-                        <i class="fas fa-arrow-up mr-1"></i> Promote Selected
+                    <div class="ds-table-wrap">
+                        <table class="ds-table ds-table--compact">
+                            <thead>
+                                <tr>
+                                    <th data-stack-title>{{ __('Student') }}</th>
+                                    <th class="ds-num">{{ __('Current Roll') }}</th>
+                                    <th class="ds-num">{{ __('New Roll') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($existingStudents as $existing)
+                                    @php $info = $existing['academic_info']; @endphp
+                                    <tr>
+                                        <td>
+                                            <strong>{{ $info->student?->full_name_en ?? '—' }}</strong>
+                                            <span class="ds-sub">{{ collect([$info->student?->student_cid, $info->section?->name_en, $info->group?->name_en])->filter()->implode(' · ') }}</span>
+                                        </td>
+                                        <td class="ds-num">{{ $info->roll ?: '—' }}</td>
+                                        <td class="ds-num"><strong class="existing-roll" data-bucket="{{ $existing['bucket'] }}">{{ $existing['new_roll'] }}</strong></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+
+                <div class="ds-pager-row d-flex justify-content-end">
+                    <button type="submit" class="ds-btn ds-btn--primary" @disabled(! $targetReady)>
+                        <i class="fas fa-arrow-up mr-1"></i> {{ __('Promote Selected') }}
                     </button>
                 </div>
             </form>
-        </div>
-    @elseif($sourceReady)
-        <div class="bg-white rounded-2xl shadow p-8 text-center text-slate-400">
-            <i class="fas fa-users text-4xl mb-3 opacity-40"></i>
-            <p>No active students found for the selected source filters.</p>
+        @elseif($sourceReady)
+            <div class="ds-table__empty">{{ __('No active students found for the selected source filters.') }}</div>
+        @else
+            <div class="ds-table__empty">{{ __('Choose a source session and class, then load students.') }}</div>
+        @endif
+    </div>
+
+    @if($sourceReady && $availableSubjects->isNotEmpty())
+        @php
+            $subjectChecked = fn ($subject) => !($filters['subject_settings_applied'] ?? false) || in_array((int) $subject->id, $filters['subject_ids'] ?? [], true);
+        @endphp
+        <div class="modal fade" id="meritSubjectSettingsModal" tabindex="-1" role="dialog" aria-labelledby="meritSubjectSettingsTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+                <form method="GET" action="{{ route('students.promote') }}" class="modal-content ds-card">
+                    <div class="ds-card__header">
+                        <div>
+                            <h2 class="ds-card__title" id="meritSubjectSettingsTitle">{{ __('Merit List Subjects') }}</h2>
+                            <span class="ds-sub">{{ __('Unticked subjects are left out of totals, fails, GPA and rank.') }}</span>
+                        </div>
+                        <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
+                    </div>
+
+                    @foreach(['source_session_id', 'source_class_id', 'target_session_id', 'target_class_id', 'student_id', 'promotion_mode', 'fail_threshold'] as $filterKey)
+                        <input type="hidden" name="{{ $filterKey }}" value="{{ $filters[$filterKey] ?? '' }}">
+                    @endforeach
+                    <input type="hidden" name="subject_settings_applied" value="1">
+
+                    <div class="ds-selection" style="justify-content: space-between;">
+                        <span><strong id="meritSubjectCount">{{ $availableSubjects->filter($subjectChecked)->count() }}</strong> {{ __('of :total subjects selected', ['total' => $availableSubjects->count()]) }}</span>
+                        <span>
+                            <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" id="meritSubjectsSelectAll">{{ __('Select all') }}</button>
+                            <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" id="meritSubjectsClearAll">{{ __('Clear') }}</button>
+                        </span>
+                    </div>
+
+                    <div class="modal-body ds-choice-grid">
+                        @foreach($availableSubjects as $subject)
+                            <label class="ds-check-row">
+                                <input type="checkbox" name="subject_ids[]" value="{{ $subject->id }}" class="merit-subject-check" @checked($subjectChecked($subject))>
+                                <span>{{ $subject->name }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+
+                    <div class="ds-card__footer d-flex justify-content-end" style="gap: var(--sp-2);">
+                        <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
+                        <button type="submit" class="ds-btn ds-btn--primary">{{ __('Apply Subjects') }}</button>
+                    </div>
+                </form>
+            </div>
         </div>
     @endif
 </div>
 @endsection
 
-<script>
-document.getElementById('meritSubjectsSelectAll')?.addEventListener('click', () => {
-    document.querySelectorAll('.merit-subject-check').forEach((input) => input.checked = true);
-});
-document.getElementById('meritSubjectsClearAll')?.addEventListener('click', () => {
-    document.querySelectorAll('.merit-subject-check').forEach((input) => input.checked = false);
-});
-</script>
-
 @section('scripts')
 <script>
 (function () {
     const selectAll = document.getElementById('selectAll');
-    const mode = document.getElementById('promotion_mode');
-    const thresholdWrap = document.getElementById('fail-threshold-wrap');
+    const rowChecks = document.querySelectorAll('.row-check');
+    const selectedCount = document.getElementById('selectedCount');
+    const rollToggle = document.getElementById('targetRollToggle');
 
-    selectAll?.addEventListener('change', function () {
-        document.querySelectorAll('.row-check').forEach(cb => cb.checked = this.checked);
-    });
-
-    const toggleThreshold = () => {
-        if (!mode || !thresholdWrap) return;
-        thresholdWrap.classList.toggle('hidden', mode.value !== 'n_subjects_fail');
+    const updateCount = () => {
+        const checked = document.querySelectorAll('.row-check:checked').length;
+        if (selectedCount) selectedCount.textContent = checked;
+        if (selectAll) {
+            selectAll.checked = checked === rowChecks.length;
+            selectAll.indeterminate = checked > 0 && checked < rowChecks.length;
+        }
     };
 
-    mode?.addEventListener('change', toggleThreshold);
-    toggleThreshold();
+    // Ticked students take rolls 1, 2, 3… (unless rolls are typed by hand); existing students follow them.
+    const updateRolls = () => {
+        const last = {};
+        document.querySelectorAll('.promotion-row').forEach(row => {
+            const input = row.querySelector('.target-roll');
+            if (!input) return;
+            const bucket = row.dataset.bucket;
+            const selected = row.querySelector('.row-check').checked;
+            if (!rollToggle?.checked) input.value = selected ? (last[bucket] || 0) + 1 : '';
+            if (selected) last[bucket] = Math.max(last[bucket] || 0, Number(input.value) || 0);
+        });
+        document.querySelectorAll('.existing-roll').forEach(cell => {
+            const bucket = cell.dataset.bucket;
+            last[bucket] = (last[bucket] || 0) + 1;
+            cell.textContent = last[bucket];
+        });
+    };
+    const refresh = () => {
+        updateCount();
+        updateRolls();
+    };
+
+    selectAll?.addEventListener('change', function () {
+        rowChecks.forEach(cb => cb.checked = this.checked);
+        refresh();
+    });
+    rowChecks.forEach(cb => cb.addEventListener('change', refresh));
+    document.querySelectorAll('.target-roll').forEach(input => input.addEventListener('input', updateRolls));
+    refresh();
+
+    // Disabled rolls are read-only rather than disabled, so they are still submitted.
+    rollToggle?.addEventListener('change', function () {
+        document.querySelectorAll('.target-roll').forEach(input => input.readOnly = !this.checked);
+        updateRolls();
+    });
+
+    // Bound with jQuery because Select2 does not fire native change events.
+    $('#promotion_mode').on('change', function () {
+        $('#fail-threshold-wrap').toggleClass('d-none', this.value !== 'n_subjects_fail');
+    });
+
+    const subjectChecks = document.querySelectorAll('.merit-subject-check');
+    const updateSubjectCount = () => {
+        const count = document.getElementById('meritSubjectCount');
+        if (count) count.textContent = document.querySelectorAll('.merit-subject-check:checked').length;
+    };
+    const setSubjects = checked => {
+        subjectChecks.forEach(input => input.checked = checked);
+        updateSubjectCount();
+    };
+
+    subjectChecks.forEach(input => input.addEventListener('change', updateSubjectCount));
+    document.getElementById('meritSubjectsSelectAll')?.addEventListener('click', () => setSubjects(true));
+    document.getElementById('meritSubjectsClearAll')?.addEventListener('click', () => setSubjects(false));
 })();
 </script>
 @endsection

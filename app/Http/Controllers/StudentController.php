@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AuditRecorder;
 use App\Rules\MaxImageSize;
 use App\Support\ImageCompressor;
 use Illuminate\Http\UploadedFile;
@@ -133,7 +134,8 @@ class StudentController extends Controller
             'academicInformations.academicSession',
             'academicInformations.schoolClass',
             'academicInformations.section',
-            'academicInformations.group'
+            'academicInformations.group',
+            'academicInformations.nextRecords',
         ]);
 
         // Default to active students unless the filter explicitly asks for a status.
@@ -148,21 +150,24 @@ class StudentController extends Controller
             $query->whereHas('academicInformations', fn ($q) => $q->where('academic_session_id', $sessionId));
         }
 
+        // Class, section and group mean the ones held in the chosen session, not in any year.
+        $inSession = fn ($q) => $sessionId ? $q->where('academic_session_id', $sessionId) : $q;
+
         if ($request->filled('school_class_id')) {
-            $query->whereHas('academicInformations', function($q) use ($request) {
-                $q->where('school_class_id', $request->school_class_id);
+            $query->whereHas('academicInformations', function($q) use ($request, $inSession) {
+                $inSession($q)->where('school_class_id', $request->school_class_id);
             });
         }
 
         if ($request->filled('section_id')) {
-            $query->whereHas('academicInformations', function($q) use ($request) {
-                $q->where('section_id', $request->section_id);
+            $query->whereHas('academicInformations', function($q) use ($request, $inSession) {
+                $inSession($q)->where('section_id', $request->section_id);
             });
         }
 
         if ($request->filled('group_id')) {
-            $query->whereHas('academicInformations', function($q) use ($request) {
-                $q->where('group_id', $request->group_id);
+            $query->whereHas('academicInformations', function($q) use ($request, $inSession) {
+                $inSession($q)->where('group_id', $request->group_id);
             });
         }
 
@@ -253,14 +258,22 @@ class StudentController extends Controller
 
     private function applyStudentOrdering($query, Request $request)
     {
-        $query->with(['academicInformations' => function ($q) {
-            $q->orderByRaw('CAST(roll AS UNSIGNED) ASC');
+        $sessionId = $this->sessionFilterId($request);
+
+        // The list reads ->last(), so that must be the chosen session's enrolment, or else the newest.
+        $query->with(['academicInformations' => function ($q) use ($sessionId) {
+            $q->when($sessionId, fn ($q) => $q->where('academic_session_id', $sessionId))
+                ->orderBy('academic_session_id')
+                ->orderBy('id');
         }]);
 
+        $inSession = $sessionId ? ' AND academic_session_id = ' . (int) $sessionId : '';
+        $latest = fn (string $column) => "COALESCE((SELECT {$column} FROM student_academic_information WHERE student_id = students.id{$inSession} ORDER BY academic_session_id DESC, id DESC LIMIT 1), 999999999) ASC";
+
         return $query
-            ->orderByRaw("COALESCE((SELECT school_class_id FROM student_academic_information WHERE student_id = students.id ORDER BY id DESC LIMIT 1), 999999) ASC")
-            ->orderByRaw("COALESCE((SELECT section_id FROM student_academic_information WHERE student_id = students.id ORDER BY id DESC LIMIT 1), 999999) ASC")
-            ->orderByRaw("COALESCE((SELECT CAST(roll AS UNSIGNED) FROM student_academic_information WHERE student_id = students.id ORDER BY id DESC LIMIT 1), 999999999) ASC")
+            ->orderByRaw($latest('school_class_id'))
+            ->orderByRaw($latest('section_id'))
+            ->orderByRaw($latest('CAST(roll AS UNSIGNED)'))
             ->orderBy('full_name_en', 'asc');
     }
 
@@ -349,7 +362,7 @@ class StudentController extends Controller
                 // ====== Create Student ======
                 $validated['student']['student_cid'] = Student::generateNextCid();
                 $student = Student::create($validated['student']);
-                $student->disabilityTypes()->sync($validated['disability_type_ids']);
+                app(AuditRecorder::class)->sync($student->disabilityTypes(), $validated['disability_type_ids']);
                 app(StudentMobileAccountService::class)->createOrReset($student);
 
                 // ====== Document scans (private disk; they need the student's id) ======
@@ -486,7 +499,7 @@ class StudentController extends Controller
 
                 // ====== Update Student ======
                 $student->update($validated['student']);
-                $student->disabilityTypes()->sync($validated['disability_type_ids']);
+                app(AuditRecorder::class)->sync($student->disabilityTypes(), $validated['disability_type_ids']);
 
                 // ====== Update the enrolment the edit form shows (the latest one) ======
                 $academicFields = [
@@ -608,7 +621,7 @@ class StudentController extends Controller
             ->whereHas('feeSet', fn ($q) => $q
                 ->where('academic_session_id', $enrolment->academic_session_id)
                 ->where('school_class_id', $enrolment->school_class_id))
-            ->update(['is_active' => false]);
+            ->auditedUpdate(['is_active' => false]);
     }
 
     protected function applyFeeSetsToStudentWithDueDates($student, $classId, $sessionId, $groupId = null)
@@ -629,7 +642,7 @@ class StudentController extends Controller
             if ($applicableAmount <= 0) continue;
 
             // Generate due dates
-            $dueDates = $this->generateDueDates($feeSet->frequency, [], null, $feeSet->due_date);
+            $dueDates = $this->generateDueDates($feeSet->frequency, [], AcademicSession::yearFor($sessionId), $feeSet->due_date);
 
             foreach ($dueDates as $dueDate) {
                 Fee::create([
@@ -861,8 +874,8 @@ class StudentController extends Controller
         $photo = $student->image;
 
         DB::transaction(function () use ($student) {
-            $student->academicInformations()->delete();
-            User::where('student_id', $student->id)->delete();
+            $student->academicInformations()->auditedDelete();
+            User::where('student_id', $student->id)->auditedDelete();
             $student->delete();
         });
 

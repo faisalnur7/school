@@ -115,7 +115,7 @@ class FeeSetController extends Controller
             ->when($feeSet->group_id, fn ($query) => $query->where('group_id', $feeSet->group_id))
             ->get();
         $items = $feeSet->items()->with('category')->get();
-        $dueDates = $this->generateDueDates($feeSet->frequency, $feeSet->month, $feeSet->due_date);
+        $dueDates = $this->generateDueDates($feeSet);
         $entryCounts = StudentAcademicInformation::whereIn('student_id', $academicInfos->pluck('student_id'))
             ->selectRaw('student_id, COUNT(*) as cnt')
             ->groupBy('student_id')
@@ -210,7 +210,7 @@ class FeeSetController extends Controller
                                     ->get();
 
                 $items      = $feeSet->items()->with('category')->get();
-                $dueDates   = $this->generateDueDates($feeSet->frequency, $feeSet->month, $feeSet->due_date);
+                $dueDates   = $this->generateDueDates($feeSet);
 
                 // Count academic infos per student to determine new/old
                 $entryCounts = StudentAcademicInformation::whereIn('student_id', $academicInfos->pluck('student_id'))
@@ -321,7 +321,7 @@ class FeeSetController extends Controller
             /* ============================
             2️⃣ Replace Fee Set Items
             ============================ */
-            $feeSet->items()->delete();
+            $feeSet->items()->auditedDelete();
 
             foreach ($request->fee_category_id as $index => $categoryId) {
                 FeeSetItem::create([
@@ -343,7 +343,7 @@ class FeeSetController extends Controller
                                     ->get();
 
                 $items    = $feeSet->items()->with('category')->get();
-                $dueDates = $this->generateDueDates($feeSet->frequency, $feeSet->month, $feeSet->due_date);
+                $dueDates = $this->generateDueDates($feeSet);
 
                 // Count academic infos per student to determine new/old
                 $entryCounts = StudentAcademicInformation::whereIn('student_id', $academicInfos->pluck('student_id'))
@@ -388,8 +388,8 @@ class FeeSetController extends Controller
 
             $feeSet = FeeSet::findOrFail($id);
             abort_if($feeSet->scope === 'individual', 404);
-            Fee::where('fee_set_id', $feeSet->id)->delete();
-            $feeSet->items()->delete();
+            Fee::where('fee_set_id', $feeSet->id)->auditedDelete();
+            $feeSet->items()->auditedDelete();
             $feeSet->delete();
         });
 
@@ -404,9 +404,10 @@ class FeeSetController extends Controller
      * yearly: 1 due date (stored due_date, fallback Dec 31)
      * others: 1 due date (specific month of academic year, end of month)
      */
-    private function generateDueDates($frequency, $month = null, $dueDate = null)
+    private function generateDueDates(FeeSet $feeSet)
     {
-        $currentYear = now()->year;
+        [$frequency, $month, $dueDate] = [$feeSet->frequency, $feeSet->month, $feeSet->due_date];
+        $currentYear = AcademicSession::yearFor($feeSet->academic_session_id);
         $dates = [];
 
         switch ($frequency) {

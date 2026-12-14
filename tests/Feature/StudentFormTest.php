@@ -52,6 +52,12 @@ class StudentFormTest extends TestCase
         return $student;
     }
 
+    public function test_parents_section_asks_for_the_mother_before_the_father(): void
+    {
+        $this->actingAs($this->user)->get(route('students.admission'))->assertOk()
+            ->assertSeeInOrder(['id="motherHeading"', 'name="mother_name"', 'id="fatherHeading"', 'name="father_name"'], false);
+    }
+
     public function test_admission_form_posts_to_the_admission_route_and_has_every_upload(): void
     {
         $response = $this->actingAs($this->user)->get(route('students.admission'))->assertOk();

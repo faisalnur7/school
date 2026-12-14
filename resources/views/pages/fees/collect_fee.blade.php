@@ -5152,26 +5152,24 @@
 
         <div class="modal fade student-search-modal" id="studentSearchModal" tabindex="-1" role="dialog" aria-labelledby="studentSearchModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
-                <div class="modal-content">
-                    <div class="modal-header">
+                <div class="modal-content ds-card">
+                    <div class="ds-card__header">
                         <div>
-                            <h5 class="modal-title mb-0" id="studentSearchModalLabel">{{ __('Search student') }}</h5>
-                            <small class="text-muted">{{ __('Filter students and pick one to collect payment.') }}</small>
+                            <h2 class="ds-card__title" id="studentSearchModalLabel">{{ __('Search student') }}</h2>
+                            <small class="ds-muted">{{ __('Filter students and pick one to collect payment.') }}</small>
                         </div>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
+                        <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                     </div>
-                    <div class="modal-body">
+                    <div class="modal-body ds-section">
                         <form id="studentSearchForm">
                             <div class="row g-3 align-items-end">
                                 <div class="col-md-2">
-                                    <label for="fees-collect-fee-student-id" class="form-label fcp-field-label">{{ __('Student ID') }}</label>
-                                    <input id="fees-collect-fee-student-id" type="text" name="student_id" class="form-control" placeholder="{{ __('Student ID') }}">
+                                    <label for="fees-collect-fee-student-id" class="ds-field__label">{{ __('Student ID') }}</label>
+                                    <input id="fees-collect-fee-student-id" type="text" name="student_id" class="ds-input" placeholder="{{ __('Student ID') }}">
                                 </div>
                                 <div class="col-md-2">
-                                    <label for="fees-collect-fee-academic-session-id" class="form-label fcp-field-label">{{ __('Session') }}</label>
-                                    <select id="fees-collect-fee-academic-session-id" name="academic_session_id" class="form-control">
+                                    <label for="fees-collect-fee-academic-session-id" class="ds-field__label">{{ __('Session') }}</label>
+                                    <select id="fees-collect-fee-academic-session-id" name="academic_session_id" class="ds-input">
                                         <option value="">{{ __('All') }}</option>
                                         @foreach($sessions ?? collect() as $session)
                                             <option value="{{ $session->id }}">{{ $session->name_en }}</option>
@@ -5179,8 +5177,8 @@
                                     </select>
                                 </div>
                                 <div class="col-md-2">
-                                    <label for="studentSearchClass" class="form-label fcp-field-label">{{ __('Class') }}</label>
-                                    <select name="school_class_id" id="studentSearchClass" class="form-control">
+                                    <label for="studentSearchClass" class="ds-field__label">{{ __('Class') }}</label>
+                                    <select name="school_class_id" id="studentSearchClass" class="ds-input">
                                         <option value="">{{ __('All') }}</option>
                                         @foreach($classes ?? collect() as $class)
                                             <option value="{{ $class->id }}">{{ $class->name_en }}</option>
@@ -5188,14 +5186,14 @@
                                     </select>
                                 </div>
                                 <div class="col-md-2">
-                                    <label for="studentSearchSection" class="form-label fcp-field-label">{{ __('Section') }}</label>
-                                    <select name="section_id" id="studentSearchSection" class="form-control" disabled>
+                                    <label for="studentSearchSection" class="ds-field__label">{{ __('Section') }}</label>
+                                    <select name="section_id" id="studentSearchSection" class="ds-input" disabled>
                                         <option value="">{{ __('All') }}</option>
                                     </select>
                                 </div>
                                 <div class="col-md-2">
-                                    <label for="fees-collect-fee-group-id" class="form-label fcp-field-label">{{ __('Group') }}</label>
-                                    <select id="fees-collect-fee-group-id" name="group_id" class="form-control">
+                                    <label for="fees-collect-fee-group-id" class="ds-field__label">{{ __('Group') }}</label>
+                                    <select id="fees-collect-fee-group-id" name="group_id" class="ds-input">
                                         <option value="">{{ __('All') }}</option>
                                         @foreach($groups ?? collect() as $group)
                                             <option value="{{ $group->id }}">{{ $group->name_en }}</option>
@@ -5211,7 +5209,7 @@
                         </form>
 
                         <div class="student-search-results mt-4" id="studentSearchResults">
-                            <div class="text-center text-muted py-4">
+                            <div class="text-center ds-muted py-4">
                                 <i class="fas fa-search fa-2x mb-2" aria-hidden="true"></i>
                                 <p class="mb-0">{{ __('Use the filters above to search for a student.') }}</p>
                             </div>
@@ -5229,9 +5227,7 @@
                             <h5 class="modal-title mb-0" id="mobileSelectionTitle">{{ __('Select items') }}</h5>
                             <div class="mobile-selection-category" id="mobileSelectionCategory">{{ __('Items') }}</div>
                         </div>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
+                        <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
@@ -5244,7 +5240,7 @@
                             <span class="selection-count">{{ __(':count selected', ['count' => 0]) }}</span>
                             <span class="selection-total">৳ 0.00</span>
                         </div>
-                        <button type="button" class="btn btn-primary selection-action" id="mobileSelectionAddBtn" disabled>
+                        <button type="button" class="ds-btn ds-btn--primary selection-action" id="mobileSelectionAddBtn" disabled>
                             {{ __('Add to cart') }}
                         </button>
                     </div>
@@ -5675,14 +5671,14 @@
 
                                     <div class="payment-meta-row">
                                         <div class="mb-3">
-                                            <label for="paymentDate" class="form-label fcp-field-label">{{ __('Payment date') }}</label>
+                                            <label for="paymentDate" class="ds-field__label">{{ __('Payment date') }}</label>
                                             <input type="date" id="paymentDate" name="payment_date"
                                                 value="{{ old('payment_date', now()->toDateString()) }}"
                                                 class="form-control" required
                                                 style="font-size:13px;border-radius:8px;border:1px solid #e2e8f0">
                                         </div>
                                         <div class="mb-3">
-                                            <label for="paymentMethod" class="form-label fcp-field-label">{{ __('Method') }}</label>
+                                            <label for="paymentMethod" class="ds-field__label">{{ __('Method') }}</label>
                                             <select id="paymentMethod" name="payment_method" class="form-control"
                                                 style="font-size:13px;border-radius:8px;border:1px solid #e2e8f0">
                                                 <option value="Cash">{{ __('Cash') }}</option>
@@ -5694,7 +5690,7 @@
                                     </div>
 
                                     <div class="mb-3">
-                                        <label for="descriptionInput" class="form-label fcp-field-label">{{ __('Note') }}</label>
+                                        <label for="descriptionInput" class="ds-field__label">{{ __('Note') }}</label>
                                         <input type="text" name="description" id="descriptionInput" class="form-control"
                                             placeholder="{{ __('Optional') }}" value="{{ old('description') }}"
                                             style="font-size:13px;border-radius:8px;border:1px solid #e2e8f0">
@@ -5923,17 +5919,17 @@
             @if ($student)
             <div class="modal fade" id="addIndividualFeeModal" tabindex="-1" role="dialog" aria-labelledby="addIndividualFeeModalLabel" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered" role="document">
-                    <div class="modal-content">
+                    <div class="modal-content ds-card">
                         <form method="POST" action="{{ route('fees.individual.store', $student) }}">
                             @csrf
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="addIndividualFeeModalLabel">{{ __('Add individual fee') }}</h5>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}"><span aria-hidden="true">&times;</span></button>
+                            <div class="ds-card__header">
+                                <h2 class="ds-card__title" id="addIndividualFeeModalLabel">{{ __('Add individual fee') }}</h2>
+                                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                             </div>
-                            <div class="modal-body">
-                                <div class="form-group">
-                                    <label for="individualFeeCategory">{{ __('Fee category') }}</label>
-                                    <select class="form-control" id="individualFeeCategory" name="fee_category_id" required>
+                            <div class="modal-body ds-section">
+                                <div class="ds-field">
+                                    <label class="ds-field__label" for="individualFeeCategory">{{ __('Fee category') }}</label>
+                                    <select class="ds-input" id="individualFeeCategory" name="fee_category_id" required>
                                         <option value="">{{ __('Select category') }}</option>
                                         @foreach (($feeCategories ?? collect()) as $category)
                                             <option value="{{ $category->id }}" {{ old('fee_category_id') == $category->id ? 'selected' : '' }}>
@@ -5942,9 +5938,9 @@
                                         @endforeach
                                     </select>
                                 </div>
-                                <div class="form-group">
-                                    <label for="individualFeeName">{{ __('Fee name') }}</label>
-                                    <input type="text" class="form-control" id="individualFeeName" name="name" value="{{ old('name') }}" required maxlength="255">
+                                <div class="ds-field">
+                                    <label class="ds-field__label" for="individualFeeName">{{ __('Fee name') }}</label>
+                                    <input type="text" class="ds-input" id="individualFeeName" name="name" value="{{ old('name') }}" required maxlength="255">
                                 </div>
                                 @php
                                     // Every session, newest first, with the student's current session picked.
@@ -5952,9 +5948,9 @@
                                     $individualFeeSessionId = old('academic_session_id', $currentSessionId);
                                     $individualFeeSessionError = isset($errors) ? $errors->first('academic_session_id') : null;
                                 @endphp
-                                <div class="form-group">
-                                    <label for="individualFeeSession">{{ __('Session') }}</label>
-                                    <select class="form-control {{ $individualFeeSessionError ? 'is-invalid' : '' }}" id="individualFeeSession" name="academic_session_id" required>
+                                <div class="ds-field">
+                                    <label class="ds-field__label" for="individualFeeSession">{{ __('Session') }}</label>
+                                    <select class="ds-input {{ $individualFeeSessionError ? 'is-invalid' : '' }}" id="individualFeeSession" name="academic_session_id" required>
                                         @foreach ($individualFeeSessions as $feeSession)
                                             <option value="{{ $feeSession->id }}" {{ (int) $individualFeeSessionId === (int) $feeSession->id ? 'selected' : '' }}>
                                                 {{ $feeSession->name_en }}{{ (int) $feeSession->id === (int) $currentSessionId ? ' ' . __('(current)') : '' }}
@@ -5965,28 +5961,28 @@
                                         <div class="invalid-feedback d-block">{{ $individualFeeSessionError }}</div>
                                     @endif
                                 </div>
-                                <div class="form-group">
-                                    <label for="individualFeeMonth">{{ __('Month') }}</label>
-                                    <select class="form-control" id="individualFeeMonth" name="month" required>
+                                <div class="ds-field">
+                                    <label class="ds-field__label" for="individualFeeMonth">{{ __('Month') }}</label>
+                                    <select class="ds-input" id="individualFeeMonth" name="month" required>
                                         <option value="">{{ __('Select month') }}</option>
                                         @foreach (range(1, 12) as $month)
                                             <option value="{{ $month }}" {{ old('month') == $month ? 'selected' : '' }}>{{ __(date('F', mktime(0, 0, 0, $month, 1))) }}</option>
                                         @endforeach
                                     </select>
-                                    <small class="form-text text-muted">{{ __('Charged once, due at the end of this month in the session\'s year.') }}</small>
+                                    <small class="ds-field__hint">{{ __('Charged once, due at the end of this month in the session\'s year.') }}</small>
                                 </div>
-                                <div class="form-group">
-                                    <label for="individualFeeAmount">{{ __('Amount (৳)') }}</label>
-                                    <input type="number" class="form-control" id="individualFeeAmount" name="amount" value="{{ old('amount') }}" min="0" step="0.01" required>
+                                <div class="ds-field">
+                                    <label class="ds-field__label" for="individualFeeAmount">{{ __('Amount (৳)') }}</label>
+                                    <input type="number" class="ds-input" id="individualFeeAmount" name="amount" value="{{ old('amount') }}" min="0" step="0.01" required>
                                 </div>
-                                <div class="form-group mb-0">
-                                    <label for="individualFeeDescription">{{ __('Description') }}</label>
-                                    <textarea class="form-control" id="individualFeeDescription" name="description" rows="3" maxlength="1000">{{ old('description') }}</textarea>
+                                <div class="ds-field">
+                                    <label class="ds-field__label" for="individualFeeDescription">{{ __('Description') }}</label>
+                                    <textarea class="ds-input" id="individualFeeDescription" name="description" rows="3" maxlength="1000">{{ old('description') }}</textarea>
                                 </div>
                             </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
-                                <button type="submit" class="btn btn-primary">{{ __('Add fee') }}</button>
+                            <div class="ds-card__footer ds-modal-footer">
+                                <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
+                                <button type="submit" class="ds-btn ds-btn--primary">{{ __('Add fee') }}</button>
                             </div>
                         </form>
                     </div>
@@ -5996,25 +5992,23 @@
 
             <div class="modal fade" id="editAssignedFeeModal" tabindex="-1" role="dialog" aria-labelledby="editAssignedFeeModalLabel" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered" role="document">
-                    <div class="modal-content">
+                    <div class="modal-content ds-card">
                         <form method="POST" id="editAssignedFeeForm">
                             @csrf
                             <input type="hidden" name="return_to_collect" value="1">
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="editAssignedFeeModalLabel">{{ __('Edit amount') }}</h5>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
+                            <div class="ds-card__header">
+                                <h2 class="ds-card__title" id="editAssignedFeeModalLabel">{{ __('Edit amount') }}</h2>
+                                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                             </div>
-                            <div class="modal-body">
-                                <div class="form-group mb-0">
-                                    <label for="editAssignedFeeAmount">{{ __('Amount (৳)') }}</label>
-                                    <input type="number" class="form-control" id="editAssignedFeeAmount" name="amount" min="0" step="0.01" required>
+                            <div class="modal-body ds-section">
+                                <div class="ds-field">
+                                    <label class="ds-field__label" for="editAssignedFeeAmount">{{ __('Amount (৳)') }}</label>
+                                    <input type="number" class="ds-input" id="editAssignedFeeAmount" name="amount" min="0" step="0.01" required>
                                 </div>
                             </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
-                                <button type="submit" class="btn btn-primary">{{ __('Save amount') }}</button>
+                            <div class="ds-card__footer ds-modal-footer">
+                                <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
+                                <button type="submit" class="ds-btn ds-btn--primary">{{ __('Save amount') }}</button>
                             </div>
                         </form>
                     </div>
@@ -6024,21 +6018,19 @@
             @foreach ($assignedFees as $fee)
                 <div class="modal fade" id="feeAmountHistoryModal{{ $fee->id }}" tabindex="-1" role="dialog" aria-labelledby="feeAmountHistoryModalLabel{{ $fee->id }}" aria-hidden="true">
                     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="feeAmountHistoryModalLabel{{ $fee->id }}">
+                        <div class="modal-content ds-card">
+                            <div class="ds-card__header">
+                                <h2 class="ds-card__title" id="feeAmountHistoryModalLabel{{ $fee->id }}">
                                     {{ __('Amount history: :name', ['name' => $fee->feeSet->name ?? __('Fee')]) }}
-                                </h5>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
+                                </h2>
+                                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                             </div>
-                            <div class="modal-body">
+                            <div class="modal-body ds-section">
                                 @if ($fee->amountHistories->isEmpty())
-                                    <div class="text-center text-muted py-4">{{ __('No amount changes recorded for this fee.') }}</div>
+                                    <div class="text-center ds-muted py-4">{{ __('No amount changes recorded for this fee.') }}</div>
                                 @else
-                                    <div class="table-responsive">
-                                        <table class="table table-sm table-bordered mb-0">
+                                    <div class="ds-table-wrap">
+                                        <table class="ds-table ds-table--compact">
                                             <thead>
                                                 <tr>
                                                     <th>{{ __('Previous amount') }}</th>

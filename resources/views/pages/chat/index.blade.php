@@ -515,26 +515,26 @@
 
 <div class="modal fade" id="chatGroupModal" tabindex="-1" role="dialog" aria-labelledby="chatGroupModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content chat-group">
-            <div class="modal-header">
-                <h5 class="modal-title" id="chatGroupModalLabel">{{ __('Group') }}</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}"><span aria-hidden="true">&times;</span></button>
+        <div class="modal-content ds-card chat-group">
+            <div class="ds-card__header">
+                <h2 class="ds-card__title" id="chatGroupModalLabel">{{ __('Group') }}</h2>
+                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
-            <div class="modal-body">
-                <form class="form-group" data-chat-group-rename data-chat-group-admin>
-                    <label for="chatGroupName">{{ __('Group name') }}</label>
-                    <div class="input-group">
-                        <input type="text" id="chatGroupName" name="name" class="form-control" maxlength="120" required data-chat-group-name>
-                        <div class="input-group-append"><button type="submit" class="ds-btn ds-btn--secondary">{{ __('Save') }}</button></div>
+            <div class="modal-body ds-section">
+                <form class="ds-field" data-chat-group-rename data-chat-group-admin>
+                    <label class="ds-field__label" for="chatGroupName">{{ __('Group name') }}</label>
+                    <div class="d-flex" style="gap: var(--sp-2);">
+                        <input type="text" id="chatGroupName" name="name" class="ds-input" maxlength="120" required data-chat-group-name>
+                        <button type="submit" class="ds-btn ds-btn--secondary">{{ __('Save') }}</button>
                     </div>
                 </form>
-                <div class="form-group">
-                    <label>{{ __('Members') }}</label>
+                <div class="ds-field">
+                    <label class="ds-field__label">{{ __('Members') }}</label>
                     <div class="chat-group__list" data-chat-group-members></div>
                 </div>
-                <form class="form-group mb-0" data-chat-group-add data-chat-group-admin>
-                    <label for="chatGroupFilter">{{ __('Add people') }}</label>
-                    <input type="search" id="chatGroupFilter" class="form-control mb-2" placeholder="{{ __('Search users') }}" autocomplete="off" data-chat-group-filter>
+                <form class="ds-field" data-chat-group-add data-chat-group-admin>
+                    <label class="ds-field__label" for="chatGroupFilter">{{ __('Add people') }}</label>
+                    <input type="search" id="chatGroupFilter" class="ds-input mb-2" placeholder="{{ __('Search users') }}" autocomplete="off" data-chat-group-filter>
                     <div class="chat-group__list mb-2">
                         @foreach($users as $user)
                             <label class="chat-group__row" data-chat-group-candidate="{{ $user->id }}" data-search-text="{{ strtolower(trim($user->name . ' ' . $user->email . ' ' . ($user->employee?->phone ?? ''))) }}">
@@ -546,7 +546,7 @@
                     <button type="submit" class="ds-btn ds-btn--primary ds-btn--sm">{{ __('Add to group') }}</button>
                 </form>
             </div>
-            <div class="modal-footer">
+            <div class="ds-card__footer ds-modal-footer">
                 <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-chat-group-leave>{{ __('Leave group') }}</button>
             </div>
         </div>

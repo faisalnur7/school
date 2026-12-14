@@ -70,28 +70,28 @@
                             {{-- Edit Modal --}}
                             <div class="modal fade" id="editProfession{{ $profession->id }}" tabindex="-1">
                                 <div class="modal-dialog">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h5 class="modal-title">Edit Profession</h5>
-                                            <button type="button" class="close" data-dismiss="modal">&times;</button>
+                                    <div class="modal-content ds-card">
+                                        <div class="ds-card__header">
+                                            <h2 class="ds-card__title">Edit Profession</h2>
+                                            <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                                         </div>
                                         <form method="POST" action="{{ route('professions.update', $profession) }}">
                                             @csrf @method('PUT')
-                                            <div class="modal-body">
-                                                <div class="form-group">
-                                                    <label>Name <span class="text-danger">*</span></label>
-                                                    <input type="text" name="name" class="form-control"
+                                            <div class="modal-body ds-section">
+                                                <div class="ds-field">
+                                                    <label class="ds-field__label">Name <b>*</b></label>
+                                                    <input type="text" name="name" class="ds-input"
                                                            value="{{ $profession->name }}" required>
                                                 </div>
-                                                <div class="form-group">
-                                                    <label>Bangla Name <span class="text-danger">*</span></label>
-                                                    <input type="text" name="bn_name" class="form-control"
+                                                <div class="ds-field">
+                                                    <label class="ds-field__label">Bangla Name <b>*</b></label>
+                                                    <input type="text" name="bn_name" class="ds-input"
                                                            value="{{ $profession->bn_name }}" required>
                                                 </div>
                                             </div>
-                                            <div class="modal-footer">
-                                                <button class="btn btn-success">Update</button>
-                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                                            <div class="ds-card__footer ds-modal-footer">
+                                                <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="ds-btn ds-btn--primary">Update</button>
                                             </div>
                                         </form>
                                     </div>

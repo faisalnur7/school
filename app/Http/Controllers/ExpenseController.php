@@ -217,7 +217,7 @@ class ExpenseController extends Controller
 
         Transaction::where('transactionable_type', Expense::class)
             ->where('transactionable_id', $expense->id)
-            ->delete();
+            ->auditedDelete();
 
         $expense->delete();
 

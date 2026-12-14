@@ -91,7 +91,7 @@ class AdmissionFormIncomeService
 
         Transaction::where('transactionable_type', Income::class)
             ->where('transactionable_id', $income->id)
-            ->delete();
+            ->auditedDelete();
 
         $income->delete();
     }

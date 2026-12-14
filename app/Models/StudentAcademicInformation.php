@@ -118,6 +118,27 @@ class StudentAcademicInformation extends Model
     }
 
     /**
+     * The student list's label for this enrolment: 'Checked out' only for students who left,
+     * 'Promoted' or 'Retained' for a year that has been followed by the next one.
+     */
+    public function listStatus(Student $student): ?string
+    {
+        if (! $student->status || ($this->academic_status && $this->academic_status !== 'active')) {
+            return 'Checked out';
+        }
+
+        if ($this->is_current !== false) {
+            return null;
+        }
+
+        return match ($this->nextRecords->sortByDesc('id')->first()?->promotion_status) {
+            'promoted' => 'Promoted',
+            'retained' => 'Retained',
+            default => null,
+        };
+    }
+
+    /**
      * Get the next available roll number for a given academic session, class, section, and group.
      * Roll is calculated as: count of existing records + 1.
      */

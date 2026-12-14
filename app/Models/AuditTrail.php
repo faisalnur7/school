@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
 
 class AuditTrail extends Model
@@ -14,6 +15,8 @@ class AuditTrail extends Model
     protected $fillable = [
         'user_id',
         'action_name',
+        'event',
+        'module',
         'important_description',
         'username',
         'action_date',
@@ -35,6 +38,11 @@ class AuditTrail extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function changes(): HasMany
+    {
+        return $this->hasMany(AuditChange::class)->orderBy('id');
+    }
+
     public static function record(
         string $actionName,
         string $importantDescription,
@@ -52,6 +60,8 @@ class AuditTrail extends Model
             'action_date' => $now->toDateString(),
             'action_time' => $now->format('H:i:s'),
         ], Arr::only($context, [
+            'event',
+            'module',
             'route_name',
             'http_method',
             'ip_address',

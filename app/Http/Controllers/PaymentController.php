@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AuditRecorder;
 use Carbon\Carbon;
 use App\Models\AccountTransaction;
 use Illuminate\Http\Request;
@@ -384,7 +385,7 @@ class PaymentController extends Controller
         Transaction::withTrashed()
             ->where('transactionable_type', Payment::class)
             ->where('transactionable_id', $payment->id)
-            ->update(['transaction_date' => $paymentDate]);
+            ->auditedUpdate(['transaction_date' => $paymentDate]);
 
         Income::withTrashed()
             ->whereIn('reference_no', $references)
@@ -397,7 +398,7 @@ class PaymentController extends Controller
         JournalEntry::withTrashed()
             ->where('source_type', Payment::class)
             ->where('source_id', $payment->id)
-            ->update(['date' => $paymentDate]);
+            ->auditedUpdate(['date' => $paymentDate]);
     }
 
     public function destroy(Payment $payment)
@@ -439,7 +440,7 @@ class PaymentController extends Controller
                 if ($inventoryItem && filled($receiptNo)) {
                     StockMovement::where('inventory_item_id', $inventoryItem->id)
                         ->where('note', 'like', '%' . $receiptNo . '%')
-                        ->delete();
+                        ->auditedDelete();
                 }
             }
 
@@ -640,6 +641,9 @@ class PaymentController extends Controller
                 }
             })
             ->get();
+
+        // Events are off below, so note the deleted incomes first.
+        $incomes->each(fn ($income) => app(AuditRecorder::class)->record('deleted', $income));
 
         Income::withoutEvents(function () use ($incomes) {
             foreach ($incomes as $income) {

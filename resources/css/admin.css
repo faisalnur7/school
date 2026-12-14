@@ -3760,6 +3760,20 @@ html[data-theme='dark'] .ds-meter { background: var(--c-border); }
 .ds-table .ds-check { width: 36px; padding-right: 0; }
 .ds-table .ds-check input { width: 16px; height: 16px; vertical-align: middle; accent-color: var(--c-primary); cursor: pointer; }
 
+/* Dialogs: <div class="modal-content ds-card">, ds-card__header, .modal-body.ds-section, ds-card__footer.ds-modal-footer. */
+.modal-content.ds-card .modal-body.ds-section { border-bottom: 0; }
+.modal-content.ds-card .modal-body .ds-field { margin: 0 0 var(--sp-3); }
+.modal-content.ds-card .modal-body > .ds-field:last-child,
+.modal-content.ds-card .modal-body > .row:last-child .ds-field,
+.modal-content.ds-card .modal-body .ds-form-grid .ds-field { margin-bottom: 0; }
+.ds-modal-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); }
+.ds-modal-footer > .ds-modal-footer__start { margin-right: auto; }
+/* Checkbox tiles, e.g. picking subjects in a dialog. */
+.ds-choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--sp-2); align-content: start; }
+.ds-choice-grid .ds-check-row { min-height: 40px; margin: 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-sm); font-weight: var(--fw-medium); }
+.ds-choice-grid .ds-check-row:hover { border-color: var(--c-primary); }
+.ds-choice-grid .ds-check-row:has(input:checked) { border-color: var(--c-primary); background: var(--c-primary-soft); }
+.ds-table .ds-input[readonly] { background: var(--c-surface-muted); color: var(--c-text-muted); cursor: not-allowed; }
 .ds-table--compact th { padding: 8px var(--sp-3); }
 .ds-table--compact td { padding: 7px var(--sp-3); vertical-align: middle; font-size: var(--fs-sm); }
 .ds-table .ds-actions { text-align: right; white-space: nowrap; }

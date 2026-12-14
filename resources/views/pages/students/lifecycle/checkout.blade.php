@@ -1,65 +1,47 @@
 @extends('layouts.master')
 
 @section('contents')
-<div class="container-fluid">
-    <div class="bg-gradient-to-br from-red-600 to-red-800 rounded-2xl p-8 mb-6 flex items-center gap-5">
-        <i class="fas fa-sign-out-alt text-white text-5xl opacity-80"></i>
-        <div>
-            <h3 class="text-white text-3xl font-bold m-0">Student Checkout</h3>
-            <p class="text-red-200 text-sm mt-1 mb-0">Transfer, graduate, withdraw, expel, or mark a student as a dropout</p>
-        </div>
-    </div>
-
+{{-- Compact page: see docs/design/compact-admin-ui.md --}}
+<div class="container-fluid py-3">
     @if(session('success'))
-    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-xl mb-4 flex items-center gap-2">
-        <i class="fas fa-check-circle"></i> {{ session('success') }}
-    </div>
+        <div class="ds-alert-inline" role="status" style="margin-bottom: var(--sp-3); background: var(--c-success-soft); color: var(--c-success);">{{ session('success') }}</div>
     @endif
 
-    {{-- Filter --}}
-    <div class="bg-white rounded-2xl shadow p-5 mb-5">
-        <form method="GET" action="{{ route('students.checkout') }}">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                <div>
-                    <label for="lifecycle-checkout-academic-session-id" class="form-label text-sm font-medium text-slate-600">Session</label>
-                    <select id="lifecycle-checkout-academic-session-id" name="academic_session_id" class="form-control form-control-sm">
-                        <option value="">Select Session</option>
-                        @foreach($sessions as $s)
-                        <option value="{{ $s->id }}" @selected(request('academic_session_id') == $s->id)>{{ $s->name_en }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label for="lifecycle-checkout-school-class-id" class="form-label text-sm font-medium text-slate-600">Class</label>
-                    <select id="lifecycle-checkout-school-class-id" name="school_class_id" class="form-control form-control-sm">
-                        <option value="">Select Class</option>
-                        @foreach($classes as $c)
-                        <option value="{{ $c->id }}" @selected(request('school_class_id') == $c->id)>{{ $c->name_en }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label for="lifecycle-checkout-student-cid" class="form-label text-sm font-medium text-slate-600">Student ID</label>
-                    <input id="lifecycle-checkout-student-cid"
-                        type="text"
-                        name="student_cid"
-                        value="{{ request('student_cid') }}"
-                        class="form-control form-control-sm"
-                        placeholder="Enter Student ID">
-                </div>
-                <div>
-                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg w-full font-medium text-nowrap">
-                        <i class="fas fa-search mr-1"></i> Load Students
-                    </button>
-                </div>
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <div class="ds-crumb"><a href="{{ route('students.hub') }}">{{ __('Students') }}</a> / {{ __('Checkout') }}</div>
+            <h1 class="ds-page-header__title">{{ __('Student Checkout') }}</h1>
+        </div>
+        @if($students->isNotEmpty())
+            <div class="ds-stat-chips">
+                <span class="ds-stat-chip">{{ __('Students') }} <strong>{{ number_format($students->count()) }}</strong></span>
+                <span class="ds-stat-chip ds-stat-chip--danger">{{ __('With dues') }} <strong>{{ number_format($students->filter(fn ($r) => $r->totalDue > 0)->count()) }}</strong></span>
             </div>
+        @endif
+    </header>
+
+    <div class="ds-card">
+        <form method="GET" action="{{ route('students.checkout') }}" class="ds-toolbar">
+            <select id="lifecycle-checkout-academic-session-id" name="academic_session_id" class="ds-input" aria-label="{{ __('Session') }}">
+                <option value="">{{ __('Select Session') }}</option>
+                @foreach($sessions as $s)
+                    <option value="{{ $s->id }}" @selected(request('academic_session_id') == $s->id)>{{ $s->name_en }}</option>
+                @endforeach
+            </select>
+            <select id="lifecycle-checkout-school-class-id" name="school_class_id" class="ds-input" aria-label="{{ __('Class') }}">
+                <option value="">{{ __('Select Class') }}</option>
+                @foreach($classes as $c)
+                    <option value="{{ $c->id }}" @selected(request('school_class_id') == $c->id)>{{ $c->name_en }}</option>
+                @endforeach
+            </select>
+            <input id="lifecycle-checkout-student-cid" type="search" name="student_cid" value="{{ request('student_cid') }}" class="ds-input ds-toolbar__grow" aria-label="{{ __('Student ID') }}" placeholder="{{ __('Or enter a Student ID') }}">
+            <button type="submit" class="ds-btn ds-btn--primary"><i class="fas fa-search mr-1" aria-hidden="true"></i> {{ __('Load Students') }}</button>
         </form>
-    </div>
 
     @if($errors->any() && ! $students->contains('id', (int) old('_rec_id')))
-    <div class="bg-red-100 border border-red-300 text-red-700 px-4 py-3 rounded-xl mb-4 text-sm">
-        @foreach($errors->all() as $e)<p class="mb-0">{{ $e }}</p>@endforeach
-    </div>
+        <div class="ds-alert-inline" role="alert" style="margin: var(--sp-3);">
+            @foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach
+        </div>
     @endif
 
     @php
@@ -70,56 +52,43 @@
     @endphp
 
     @if($students->isNotEmpty())
-    <div class="space-y-4">
+    <div>
         @foreach($students as $rec)
         @php $hasDues = $rec->totalDue > 0; @endphp
-        <div class="bg-white rounded-2xl shadow overflow-hidden border {{ $hasDues ? 'border-red-200' : 'border-transparent' }}">
+        <div style="border-bottom: 1px solid var(--c-border);">
             {{-- Student Row --}}
-            <div class="flex items-center justify-between p-4 gap-4 flex-wrap">
-                <div class="flex items-center gap-4">
-                    <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold text-sm flex-shrink-0">
-                        {{ strtoupper(substr($rec->student->full_name_en, 0, 2)) }}
-                    </div>
-                    <div>
-                        <p class="font-semibold text-slate-800 mb-0">{{ $rec->student->full_name_en }}</p>
-                        <p class="text-xs text-slate-400 mb-0">CID: {{ $rec->student->student_cid }} &bull; Roll: {{ $rec->roll }} &bull; Section: {{ $rec->section->name_en ?? '—' }}</p>
-                    </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: var(--sp-3); padding: 7px var(--sp-3);">
+                <div class="ds-person">
+                    <span class="ds-avatar">{{ mb_strtoupper(mb_substr($rec->student->full_name_en, 0, 1)) }}</span>
+                    <span><span class="ds-person__name">{{ $rec->student->full_name_en }}</span><span class="ds-sub">{{ $rec->student->student_cid }} · {{ __('Roll') }} {{ $rec->roll }} · {{ $rec->section->name_en ?? '—' }}</span></span>
                 </div>
-                <div class="flex items-center gap-3 flex-wrap">
+                <div class="d-flex flex-wrap align-items-center" style="gap: var(--sp-2);">
                     @if($hasDues)
-                    <span class="inline-flex items-center gap-1 bg-red-100 text-red-700 text-xs font-semibold px-3 py-1 rounded-full">
-                        <i class="fas fa-exclamation-triangle"></i>
-                        Due: ৳{{ number_format($rec->totalDue, 2) }}
-                    </span>
-                    <a href="{{ route('fees.collect_payment', ['student_id' => $rec->student_id]) }}" class="btn btn-sm btn-warning">
-                        <i class="fas fa-money-bill mr-1"></i> Pay Fees
-                    </a>
+                        <span class="ds-tag ds-tag--danger">{{ __('Due') }} ৳{{ number_format($rec->totalDue, 2) }}</span>
+                        <a href="{{ route('fees.collect_payment', ['student_id' => $rec->student_id]) }}" class="ds-btn ds-btn--secondary ds-btn--sm">{{ __('Collect fee') }}</a>
                     @else
-                    <span class="inline-flex items-center gap-1 bg-green-100 text-green-700 text-xs font-semibold px-3 py-1 rounded-full">
-                        <i class="fas fa-check-circle"></i> No Dues
-                    </span>
+                        <span class="ds-tag ds-tag--success">{{ __('No dues') }}</span>
                     @endif
-                    <button type="button"
-                        class="btn btn-sm btn-danger"
-                        onclick="toggleCheckout({{ $rec->id }})">
-                        <i class="fas fa-sign-out-alt mr-1"></i> Checkout
+                    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" aria-controls="checkout-{{ $rec->id }}" onclick="toggleCheckout({{ $rec->id }})">
+                        <i class="fas fa-sign-out-alt mr-1" aria-hidden="true"></i> {{ __('Check out') }}
                     </button>
                 </div>
             </div>
 
             {{-- Pending Fees Detail --}}
+            {{-- Pending fees stay folded so the list stays short. --}}
             @if($hasDues)
-            <div class="border-t border-red-100 bg-red-50 px-4 py-3">
-                <p class="text-xs font-semibold text-red-700 mb-2"><i class="fas fa-list mr-1"></i> Pending Fees (must be cleared before checkout)</p>
+            <details class="px-3 pb-2" @if($openFormFor == $rec->id) open @endif>
+                <summary class="ds-muted" style="cursor: pointer; font-size: var(--fs-xs);">{{ __(':count pending fee(s), to clear before checkout', ['count' => $rec->pendingFees->count()]) }}</summary>
                 <div class="overflow-x-auto">
-                    <table class="table table-sm mb-0 text-xs">
+                    <table class="ds-table ds-table--compact" data-no-stack>
                         <thead>
-                            <tr class="bg-red-100">
+                            <tr>
                                 <th>Fee</th>
                                 <th>Due Date</th>
-                                <th class="text-right">Amount</th>
-                                <th class="text-right">Paid</th>
-                                <th class="text-right">Balance</th>
+                                <th class="ds-num">Amount</th>
+                                <th class="ds-num">Paid</th>
+                                <th class="ds-num">Balance</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -128,41 +97,41 @@
                             <tr>
                                 <td>{{ $fee->feeSet->name ?? '—' }}</td>
                                 <td>{{ $fee->due_date ? $fee->due_date->format('d M Y') : '—' }}</td>
-                                <td class="text-right">৳{{ number_format($fee->amount, 2) }}</td>
-                                <td class="text-right">৳{{ number_format($fee->paid_amount ?? 0, 2) }}</td>
-                                <td class="text-right font-semibold text-red-600">৳{{ number_format($balance, 2) }}</td>
+                                <td class="ds-num">৳{{ number_format($fee->amount, 2) }}</td>
+                                <td class="ds-num">৳{{ number_format($fee->paid_amount ?? 0, 2) }}</td>
+                                <td class="ds-num ds-out">৳{{ number_format($balance, 2) }}</td>
                             </tr>
                             @endforeach
                         </tbody>
                         <tfoot>
-                            <tr class="bg-red-100 font-bold">
-                                <td colspan="4" class="text-right">Total Due</td>
-                                <td class="text-right text-red-700">৳{{ number_format($rec->totalDue, 2) }}</td>
+                            <tr>
+                                <td colspan="4" class="ds-num">Total Due</td>
+                                <td class="ds-num ds-out">৳{{ number_format($rec->totalDue, 2) }}</td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
-            </div>
+            </details>
             @endif
 
-            <div id="checkout-{{ $rec->id }}" class="{{ $openFormFor == $rec->id ? '' : 'hidden' }} border-t border-slate-100 bg-slate-50 px-4 py-4 js-checkout-form" data-rec="{{ $rec->id }}">
+            <div id="checkout-{{ $rec->id }}" class="{{ $openFormFor == $rec->id ? '' : 'd-none' }} ds-section js-checkout-form" style="background: var(--c-surface-muted);" data-rec="{{ $rec->id }}">
                 <form method="POST" action="{{ route('students.checkout.store', $rec->id) }}">
                     @csrf
                     @if($errors->any() && old('_rec_id') == $rec->id)
-                    <div class="bg-red-100 border border-red-300 text-red-700 px-3 py-2 rounded mb-3 text-sm">
+                    <div class="ds-alert-inline mb-3" role="alert">
                         @foreach($errors->all() as $e)<p class="mb-0">{{ $e }}</p>@endforeach
                     </div>
                     @endif
                     <input type="hidden" name="_rec_id" value="{{ $rec->id }}">
                     @if($hasDues)
-                    <div class="bg-yellow-50 border border-yellow-300 text-yellow-800 px-3 py-2 rounded mb-3 text-sm js-not-dropout">
+                    <div class="ds-alert-inline mb-3 js-not-dropout">
                         This student has pending dues (৳{{ number_format($rec->totalDue, 2) }}). To continue checkout now, enable Immediate Checkout below. Remaining unpaid fees will be unassigned.
                     </div>
                     @endif
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    <div class="ds-form-grid">
                         <div>
-                            <label class="form-label text-xs font-semibold">Checkout Type <span class="text-red-500">*</span></label>
-                            <select name="checkout_type" class="form-control form-control-sm js-checkout-type" required>
+                            <label class="ds-field__label">Checkout Type <span class="ds-out">*</span></label>
+                            <select name="checkout_type" class="ds-input js-checkout-type" required>
                                 <option value="">Select Type</option>
                                 @foreach(['transferred' => 'Transferred', 'graduated' => 'Graduated', 'withdrawn' => 'Withdrawn', 'expelled' => 'Expelled', 'dropout' => 'Dropout (not attending)'] as $value => $label)
                                 <option value="{{ $value }}" @selected($openFormFor == $rec->id && $presetType === $value)>{{ $label }}</option>
@@ -170,17 +139,17 @@
                             </select>
                         </div>
                         <div>
-                            <label class="form-label text-xs font-semibold"><span class="js-date-label">Checkout Date</span> <span class="text-red-500">*</span></label>
-                            <input type="date" name="checkout_date" value="{{ old('_rec_id') == $rec->id ? old('checkout_date', date('Y-m-d')) : date('Y-m-d') }}" class="form-control form-control-sm js-checkout-date" required>
+                            <label class="ds-field__label"><span class="js-date-label">Checkout Date</span> <span class="ds-out">*</span></label>
+                            <input type="date" name="checkout_date" value="{{ old('_rec_id') == $rec->id ? old('checkout_date', date('Y-m-d')) : date('Y-m-d') }}" class="ds-input js-checkout-date" required>
                         </div>
-                        <div class="js-dropout-only hidden">
-                            <label class="form-label text-xs font-semibold" for="last-attended-{{ $rec->id }}">Last day attended</label>
-                            <input id="last-attended-{{ $rec->id }}" type="date" name="last_attended_date" value="{{ old('_rec_id') == $rec->id ? old('last_attended_date') : '' }}" class="form-control form-control-sm">
+                        <div class="js-dropout-only d-none">
+                            <label class="ds-field__label" for="last-attended-{{ $rec->id }}">Last day attended</label>
+                            <input id="last-attended-{{ $rec->id }}" type="date" name="last_attended_date" value="{{ old('_rec_id') == $rec->id ? old('last_attended_date') : '' }}" class="ds-input">
                         </div>
                     </div>
-                    <div class="js-dropout-only hidden mt-3">
-                        <label class="form-label text-xs font-semibold" for="dropout-reason-{{ $rec->id }}">{{ __('Dropout reason') }} <span class="text-red-500">*</span></label>
-                        <select id="dropout-reason-{{ $rec->id }}" name="dropout_reason_id" class="form-control form-control-sm js-dropout-reason">
+                    <div class="js-dropout-only d-none mt-3">
+                        <label class="ds-field__label" for="dropout-reason-{{ $rec->id }}">{{ __('Dropout reason') }} <span class="ds-out">*</span></label>
+                        <select id="dropout-reason-{{ $rec->id }}" name="dropout_reason_id" class="ds-input js-dropout-reason">
                             <option value="">{{ __('Select reason') }}</option>
                             @foreach($dropoutReasons as $dropoutReason)
                             <option value="{{ $dropoutReason->id }}" @selected(old('_rec_id') == $rec->id && (string) old('dropout_reason_id') === (string) $dropoutReason->id)>{{ $dropoutReason->label() }}</option>
@@ -188,47 +157,47 @@
                         </select>
                     </div>
                     <div class="mt-3">
-                        <label class="form-label text-xs font-semibold" for="notes-{{ $rec->id }}"><span class="js-notes-label">Notes</span></label>
-                        <input id="notes-{{ $rec->id }}" type="text" name="notes" maxlength="1000" value="{{ old('_rec_id') == $rec->id ? old('notes') : '' }}" class="form-control form-control-sm js-checkout-notes" placeholder="Optional notes">
+                        <label class="ds-field__label" for="notes-{{ $rec->id }}"><span class="js-notes-label">Notes</span></label>
+                        <input id="notes-{{ $rec->id }}" type="text" name="notes" maxlength="1000" value="{{ old('_rec_id') == $rec->id ? old('notes') : '' }}" class="ds-input js-checkout-notes" placeholder="Optional notes">
                     </div>
-                    <div class="js-dropout-only hidden mt-3">
+                    <div class="js-dropout-only d-none mt-3">
                         @if($rec->pendingFees->isNotEmpty())
-                        <p class="text-xs font-semibold text-slate-600 mb-1">What happens to the unpaid fees</p>
+                        <p class="ds-section__title mb-1">What happens to the unpaid fees</p>
                         <div class="overflow-x-auto">
-                            <table class="table table-sm mb-0 text-xs bg-white">
-                                <thead><tr class="bg-slate-100"><th>Fee</th><th>Due Date</th><th class="text-right">Balance</th><th>After dropout</th></tr></thead>
+                            <table class="ds-table ds-table--compact" data-no-stack>
+                                <thead><tr><th>Fee</th><th>Due Date</th><th class="ds-num">Balance</th><th>After dropout</th></tr></thead>
                                 <tbody>
                                     @foreach($rec->pendingFees as $fee)
                                     @php $balance = max(0, $fee->amount - ($fee->scholarship_discount ?? 0) - ($fee->paid_amount ?? 0)); @endphp
                                     <tr class="js-fee-row" data-due="{{ $fee->due_date?->format('Y-m-d') }}" data-partly-paid="{{ (float) ($fee->paid_amount ?? 0) > 0 ? 1 : 0 }}" data-balance="{{ $balance }}">
                                         <td>{{ $fee->feeSet->name ?? '—' }}</td>
                                         <td>{{ $fee->due_date ? $fee->due_date->format('d M Y') : '—' }}</td>
-                                        <td class="text-right">৳{{ number_format($balance, 2) }}</td>
+                                        <td class="ds-num">৳{{ number_format($balance, 2) }}</td>
                                         <td class="js-fee-fate"></td>
                                     </tr>
                                     @endforeach
                                 </tbody>
                             </table>
                         </div>
-                        <p class="text-xs text-slate-600 mt-2 mb-0">Still owed: <strong>৳<span class="js-owed">0.00</span></strong> · Switched off: <strong>৳<span class="js-off">0.00</span></strong>. Switched-off fees come back on if the student is restored.</p>
+                        <p class="ds-sub mt-2 mb-0">Still owed: <strong>৳<span class="js-owed">0.00</span></strong> · Switched off: <strong>৳<span class="js-off">0.00</span></strong>. Switched-off fees come back on if the student is restored.</p>
                         @else
-                        <p class="text-xs text-slate-600 mb-0">No unpaid fees. Nothing changes in fees.</p>
+                        <p class="ds-sub mb-0">No unpaid fees. Nothing changes in fees.</p>
                         @endif
                     </div>
                     @if($hasDues)
                     <div class="mt-3 js-not-dropout">
-                        <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                        <label class="ds-check-row">
                             <input type="checkbox" name="immediate_checkout" value="1">
                             <span>Immediate Checkout (unassign all remaining unpaid fees)</span>
                         </label>
                     </div>
                     @endif
-                    <div class="flex gap-2 mt-3">
-                        <button type="submit" class="btn btn-sm btn-danger"
+                    <div class="d-flex justify-content-end mt-3" style="gap: var(--sp-2);">
+                        <button type="submit" class="ds-btn ds-btn--primary ds-btn--sm"
                             data-confirm="{{ __('Check out :name?', ['name' => $rec->student->full_name_en]) }}" data-confirm-action="{{ __('Check out student') }}" data-confirm-cancel="{{ __('Not now') }}">
                             <i class="fas fa-check mr-1"></i> <span class="js-confirm-label">Confirm Checkout</span>
                         </button>
-                        <button type="button" class="btn btn-sm btn-secondary" onclick="toggleCheckout({{ $rec->id }})">Cancel</button>
+                        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" onclick="toggleCheckout({{ $rec->id }})">Cancel</button>
                     </div>
                 </form>
             </div>
@@ -237,11 +206,11 @@
     </div>
 
     @elseif(request()->hasAny(['academic_session_id', 'school_class_id', 'student_cid']))
-    <div class="bg-white rounded-2xl shadow p-8 text-center text-slate-400">
-        <i class="fas fa-users text-4xl mb-3 opacity-40"></i>
-        <p>No active students found for the selected filters.</p>
-    </div>
+        <div class="ds-table__empty">{{ __('No active students found for the selected filters.') }}</div>
+    @else
+        <div class="ds-table__empty">{{ __('Choose a session and class, or enter a Student ID. Then transfer, graduate, withdraw, expel or mark as dropout.') }}</div>
     @endif
+    </div>
 </div>
 @endsection
 
@@ -249,7 +218,7 @@
 <script>
 function toggleCheckout(id) {
     const row = document.getElementById('checkout-' + id);
-    row.classList.toggle('hidden');
+    row.classList.toggle('d-none');
 }
 
 // Dropout shows its own fields and a preview of which unpaid fees stay owed and which are switched off.
@@ -257,8 +226,8 @@ function toggleCheckout(id) {
     const money = (n) => n.toFixed(2);
     function refresh(form) {
         const isDropout = form.querySelector('.js-checkout-type').value === 'dropout';
-        form.querySelectorAll('.js-dropout-only').forEach((el) => el.classList.toggle('hidden', !isDropout));
-        form.querySelectorAll('.js-not-dropout').forEach((el) => el.classList.toggle('hidden', isDropout));
+        form.querySelectorAll('.js-dropout-only').forEach((el) => el.classList.toggle('d-none', !isDropout));
+        form.querySelectorAll('.js-not-dropout').forEach((el) => el.classList.toggle('d-none', isDropout));
         form.querySelector('.js-date-label').textContent = isDropout ? 'Dropout Date' : 'Checkout Date';
         form.querySelector('.js-notes-label').textContent = isDropout ? @json(__('Note (optional)')) : 'Notes';
         const reason = form.querySelector('.js-dropout-reason');
@@ -275,7 +244,7 @@ function toggleCheckout(id) {
             const balance = parseFloat(row.dataset.balance) || 0;
             const switchedOff = row.dataset.due && date && row.dataset.due > date && row.dataset.partlyPaid !== '1';
             row.querySelector('.js-fee-fate').textContent = switchedOff ? 'Switched off' : (row.dataset.partlyPaid === '1' && row.dataset.due > date ? 'Stays (partly paid)' : 'Stays as due');
-            row.classList.toggle('text-slate-400', switchedOff);
+            row.classList.toggle('ds-muted', switchedOff);
             if (switchedOff) off += balance; else owed += balance;
         });
         const owedEl = form.querySelector('.js-owed'), offEl = form.querySelector('.js-off');

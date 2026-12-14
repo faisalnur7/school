@@ -8,10 +8,19 @@
 <div class="container-fluid">
 
     @unless($settingsOnly)
-    <div class="card no-print id-card-filter-shell">
-        <div class="card-header">
-            <h3 class="card-title mb-0 text-white text-lg">{{ $employeeMode ? 'Generate Employee ID Cards' : 'Generate ID Cards' }}</h3>
+    <header class="ds-page-header no-print" style="margin: var(--sp-3) 0;">
+        <div>
+            <div class="ds-crumb">
+                @if($employeeMode)
+                    {{ __('HR') }} / {{ __('ID Cards') }}
+                @else
+                    <a href="{{ route('students.hub') }}">{{ __('Students') }}</a> / {{ __('ID Cards') }}
+                @endif
+            </div>
+            <h1 class="ds-page-header__title">{{ $employeeMode ? __('Generate Employee ID Cards') : __('Generate ID Cards') }}</h1>
         </div>
+    </header>
+    <div class="card no-print id-card-filter-shell">
         <div class="card-body pb-2 id-card-filter-body">
             <div class="id-card-filter-panel">
             <form method="GET" action="{{ $employeeMode ? route('hr.employee-id-cards') : route('students.id-cards') }}" id="filterForm">
@@ -112,20 +121,20 @@
                 <div class="id-card-filter-actions-row">
                     <div class="d-flex flex-wrap justify-content-end id-card-filter-actions-inner">
                         <a href="{{ route($employeeMode ? 'hr.employee-id-cards.settings.edit' : 'students.id-cards.settings.edit', request()->query()) }}" class="btn btn-outline-primary btn-sm id-card-filter-btn" title="Card settings">
-                            <i class="fas fa-sliders-h"></i>
+                            <i class="fas fa-sliders-h mr-1" aria-hidden="true"></i> {{ __('Settings') }}
                         </a>
                         <button type="submit" class="btn btn-primary btn-sm id-card-filter-btn" title="Generate">
-                            <i class="fas fa-id-card"></i>
+                            <i class="fas fa-id-card mr-1" aria-hidden="true"></i> {{ __('Generate') }}
                         </button>
                         <a href="{{ $employeeMode ? route('hr.employee-id-cards') : route('students.id-cards') }}" class="btn btn-secondary btn-sm id-card-filter-btn" title="Reset">
-                            <i class="fas fa-times"></i>
+                            <i class="fas fa-times mr-1" aria-hidden="true"></i> {{ __('Reset') }}
                         </a>
                         @if(($employeeMode ? $employees : $students)->isNotEmpty())
                             <button type="button" class="btn btn-success btn-sm id-card-filter-btn" onclick="window.print()" title="Print">
-                                <i class="fas fa-print"></i>
+                                <i class="fas fa-print mr-1" aria-hidden="true"></i> {{ __('Print') }}
                             </button>
                             <a href="{{ route($employeeMode ? 'hr.employee-id-cards.pdf' : 'students.id-cards.pdf', request()->query()) }}" class="btn btn-outline-secondary btn-sm id-card-filter-btn" title="PDF">
-                                <i class="fas fa-file-pdf"></i>
+                                <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i> {{ __('PDF') }}
                             </a>
                         @endif
                     </div>
@@ -1448,6 +1457,8 @@ document.addEventListener('DOMContentLoaded', function () {
 .id-card-filter-btn {
     min-width: 2.7rem;
     min-height: 2.7rem;
+    padding-left: 14px;
+    padding-right: 14px;
     display: inline-flex;
     align-items: center;
     justify-content: center;

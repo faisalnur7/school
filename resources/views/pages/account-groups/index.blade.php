@@ -55,18 +55,18 @@
                             </tr>
                             {{-- Edit Modal --}}
                             <div class="modal fade" id="editGroup{{ $g->id }}">
-                                <div class="modal-dialog"><div class="modal-content">
-                                    <div class="modal-header"><h5 class="modal-title">{{ __('Edit Group') }}</h5><button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}"><span aria-hidden="true">&times;</span></button></div>
+                                <div class="modal-dialog"><div class="modal-content ds-card">
+                                    <div class="ds-card__header"><h2 class="ds-card__title">{{ __('Edit Group') }}</h2><button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button></div>
                                     <form method="POST" action="{{ route('account-groups.update', $g->id) }}">
                                         @csrf @method('PUT')
-                                        <div class="modal-body">
-                                            <div class="form-group">
-                                                <label>{{ __('Name') }}</label>
-                                                <input type="text" name="name" class="form-control" value="{{ $g->name }}" required>
+                                        <div class="modal-body ds-section">
+                                            <div class="ds-field">
+                                                <label class="ds-field__label">{{ __('Name') }}</label>
+                                                <input type="text" name="name" class="ds-input" value="{{ $g->name }}" required>
                                             </div>
-                                            <div class="form-group">
-                                                <label>{{ __('Parent') }}</label>
-                                                <select name="parent_id" class="form-control">
+                                            <div class="ds-field">
+                                                <label class="ds-field__label">{{ __('Parent') }}</label>
+                                                <select name="parent_id" class="ds-input">
                                                     <option value="">{{ __('— None —') }}</option>
                                                     @foreach($parents as $p)
                                                         <option value="{{ $p->id }}" {{ $g->parent_id == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
@@ -74,9 +74,9 @@
                                                 </select>
                                             </div>
                                         </div>
-                                        <div class="modal-footer">
-                                            <button class="btn btn-success">{{ __('Update') }}</button>
-                                            <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
+                                        <div class="ds-card__footer ds-modal-footer">
+                                            <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
+                                            <button type="submit" class="ds-btn ds-btn--primary">{{ __('Update') }}</button>
                                         </div>
                                     </form>
                                 </div></div>

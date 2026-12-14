@@ -71,35 +71,35 @@
 @if($pettyCash && $bankAccounts->isNotEmpty())
 <div class="modal fade" id="transferModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Transfer from Petty Cash to Bank</h5>
-                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content ds-card">
+            <div class="ds-card__header">
+                <h2 class="ds-card__title">Transfer from Petty Cash to Bank</h2>
+                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
             <form action="{{ route('hand-cash.transfer-to-bank') }}" method="POST">
                 @csrf
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label for="hand-cash-table-bank-account-id">Bank Account</label>
-                        <select id="hand-cash-table-bank-account-id" name="bank_account_id" class="form-control" required>
+                <div class="modal-body ds-section">
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="hand-cash-table-bank-account-id">Bank Account</label>
+                        <select id="hand-cash-table-bank-account-id" name="bank_account_id" class="ds-input" required>
                             <option value="">— Select Bank —</option>
                             @foreach($bankAccounts as $bank)
                             <option value="{{ $bank->id }}">{{ $bank->bank_name }} — {{ $bank->account_number }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="form-group">
-                        <label for="hand-cash-table-amount">Amount <small class="text-muted">(Available: {{ number_format($pettyCash->balance, 2) }})</small></label>
-                        <input id="hand-cash-table-amount" type="number" name="amount" class="form-control" step="0.01" min="0.01" max="{{ $pettyCash->balance }}" required>
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="hand-cash-table-amount">Amount <small class="ds-muted">(Available: {{ number_format($pettyCash->balance, 2) }})</small></label>
+                        <input id="hand-cash-table-amount" type="number" name="amount" class="ds-input" step="0.01" min="0.01" max="{{ $pettyCash->balance }}" required>
                     </div>
-                    <div class="form-group">
-                        <label for="hand-cash-table-description">Description <small class="text-muted">(optional)</small></label>
-                        <input id="hand-cash-table-description" type="text" name="description" class="form-control" maxlength="255">
+                    <div class="ds-field">
+                        <label class="ds-field__label" for="hand-cash-table-description">Description <small class="ds-muted">(optional)</small></label>
+                        <input id="hand-cash-table-description" type="text" name="description" class="ds-input" maxlength="255">
                     </div>
                 </div>
-                <div class="modal-footer flex-column flex-sm-row">
-                    <button type="button" class="btn btn-secondary w-100 w-sm-auto" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-warning w-100 w-sm-auto">Transfer</button>
+                <div class="ds-card__footer ds-modal-footer">
+                    <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="ds-btn ds-btn--primary">Transfer</button>
                 </div>
             </form>
         </div>

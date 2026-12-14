@@ -56,26 +56,26 @@
                                 </td>
                             </tr>
                             <div class="modal fade" id="editHead{{ $h->id }}">
-                                <div class="modal-dialog"><div class="modal-content">
-                                    <div class="modal-header"><h5 class="modal-title">Edit Budget Head</h5></div>
+                                <div class="modal-dialog"><div class="modal-content ds-card">
+                                    <div class="ds-card__header"><h2 class="ds-card__title">Edit Budget Head</h2><button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button></div>
                                     <form method="POST" action="{{ route('budget-heads.update', $h->id) }}">
                                         @csrf @method('PUT')
-                                        <div class="modal-body">
-                                            <div class="form-group"><label>Name</label><input type="text" name="name" class="form-control" value="{{ $h->name }}" required></div>
-                                            <div class="form-group">
-                                                <label>Parent</label>
-                                                <select name="parent_id" class="form-control">
+                                        <div class="modal-body ds-section">
+                                            <div class="ds-field"><label class="ds-field__label">Name</label><input type="text" name="name" class="ds-input" value="{{ $h->name }}" required></div>
+                                            <div class="ds-field">
+                                                <label class="ds-field__label">Parent</label>
+                                                <select name="parent_id" class="ds-input">
                                                     <option value="">— None —</option>
                                                     @foreach($parents as $p)
                                                         <option value="{{ $p->id }}" {{ $h->parent_id == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
                                                     @endforeach
                                                 </select>
                                             </div>
-                                            <div class="form-group"><label>Description</label><textarea name="description" class="form-control" rows="2">{{ $h->description }}</textarea></div>
+                                            <div class="ds-field"><label class="ds-field__label">Description</label><textarea name="description" class="ds-input" rows="2">{{ $h->description }}</textarea></div>
                                         </div>
-                                        <div class="modal-footer">
-                                            <button class="btn btn-success">Update</button>
-                                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                                        <div class="ds-card__footer ds-modal-footer">
+                                            <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="ds-btn ds-btn--primary">Update</button>
                                         </div>
                                     </form>
                                 </div></div>

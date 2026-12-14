@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AuditRecorder;
 use App\Models\Role;
 use App\Models\Permission;
 use Illuminate\Http\Request;
@@ -177,7 +178,7 @@ class RoleController extends Controller
                 'description' => $validated['description'] ?? null,
             ]);
 
-            $role->permissions()->sync($this->ensureDashboardPermission($validated['permissions'] ?? []));
+            app(AuditRecorder::class)->sync($role->permissions(), $this->ensureDashboardPermission($validated['permissions'] ?? []));
         });
 
         return redirect()->route('roles.index')->with('success', 'Role created successfully');
@@ -213,7 +214,7 @@ class RoleController extends Controller
                 'description' => $validated['description'] ?? null,
             ]);
 
-            $role->permissions()->sync($this->ensureDashboardPermission($validated['permissions'] ?? []));
+            app(AuditRecorder::class)->sync($role->permissions(), $this->ensureDashboardPermission($validated['permissions'] ?? []));
         });
 
         return redirect()->route('roles.index')->with('success', 'Role updated successfully');

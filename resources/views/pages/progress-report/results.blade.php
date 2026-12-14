@@ -87,61 +87,52 @@
 
         @unless($isPreview ?? false)
             <div class="modal fade" id="progressSubjectSettingsModal" tabindex="-1" role="dialog" aria-labelledby="progressSubjectSettingsTitle" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-                    <div class="modal-content">
-                        <form method="GET" action="{{ route('result.progress-report.index') }}">
-                            <div class="modal-header">
-                                <div>
-                                    <h5 class="modal-title mb-1" id="progressSubjectSettingsTitle"><i class="fas fa-sliders-h mr-2"></i>Report Subjects</h5>
-                                    <small class="text-muted">Unchecked subjects will be hidden and ignored in totals, GPA, grade, and ranking.</small>
-                                </div>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+                    <form method="GET" action="{{ route('result.progress-report.index') }}" class="modal-content ds-card">
+                        <div class="ds-card__header">
+                            <div>
+                                <h2 class="ds-card__title" id="progressSubjectSettingsTitle">{{ __('Report Subjects') }}</h2>
+                                <span class="ds-sub">{{ __('Unticked subjects are hidden and left out of totals, GPA, grade and ranking.') }}</span>
                             </div>
-                            <div class="modal-body">
-                                @foreach(['session_id', 'class_id', 'section_id', 'exam_id', 'student_id'] as $filterKey)
-                                    <input type="hidden" name="{{ $filterKey }}" value="{{ $filters[$filterKey] ?? '' }}">
-                                @endforeach
-                                <input type="hidden" name="subject_settings_applied" value="1">
-                                <div class="mb-3">
-                                    <strong class="d-block mb-2">Marks columns</strong>
-                                    <div class="d-flex flex-wrap" style="gap: 1rem;">
-                                        <label class="mb-0">
-                                            <input type="radio" name="component_marks_mode" value="minimal"
-                                                @checked(($filters['component_marks_mode'] ?? 'minimal') === 'minimal')>
-                                            Minimal — hide component marks
-                                        </label>
-                                        <label class="mb-0">
-                                            <input type="radio" name="component_marks_mode" value="detailed"
-                                                @checked(($filters['component_marks_mode'] ?? 'minimal') === 'detailed')>
-                                            Detailed — show CQ, MCQ, Practical, and Viva
-                                        </label>
-                                    </div>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <strong>Select subjects</strong>
-                                    <div class="btn-group btn-group-sm">
-                                        <button type="button" class="btn btn-outline-secondary" id="progressSubjectsSelectAll">All</button>
-                                        <button type="button" class="btn btn-outline-secondary" id="progressSubjectsClearAll">None</button>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    @foreach($availableSubjects as $subject)
-                                        <div class="col-md-6 mb-2">
-                                            <label class="progress-subject-option d-flex align-items-center mb-0">
-                                                <input type="checkbox" name="subject_ids[]" value="{{ $subject->id }}" class="mr-2 progress-subject-check"
-                                                    @checked(in_array((int) $subject->id, $filters['subject_ids'] ?? [], true))>
-                                                <span>{{ $subject->name }}</span>
-                                            </label>
-                                        </div>
-                                    @endforeach
-                                </div>
+                            <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
+                        </div>
+
+                        @foreach(['session_id', 'class_id', 'section_id', 'exam_id', 'student_id'] as $filterKey)
+                            <input type="hidden" name="{{ $filterKey }}" value="{{ $filters[$filterKey] ?? '' }}">
+                        @endforeach
+                        <input type="hidden" name="subject_settings_applied" value="1">
+
+                        <div class="ds-section">
+                            <p class="ds-section__title">{{ __('Marks columns') }}</p>
+                            <div class="ds-seg">
+                                <input type="radio" name="component_marks_mode" value="minimal" id="componentMarksMinimal" @checked(($filters['component_marks_mode'] ?? 'minimal') === 'minimal')>
+                                <label for="componentMarksMinimal">{{ __('Minimal') }}</label>
+                                <input type="radio" name="component_marks_mode" value="detailed" id="componentMarksDetailed" @checked(($filters['component_marks_mode'] ?? 'minimal') === 'detailed')>
+                                <label for="componentMarksDetailed">{{ __('Detailed') }}</label>
                             </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button>
-                                <button type="submit" class="btn btn-dark"><i class="fas fa-check mr-1"></i>Apply Subjects</button>
-                            </div>
-                        </form>
-                    </div>
+                            <p class="ds-field__hint" style="margin-top: var(--sp-2);">{{ __('Detailed shows the CQ, MCQ, Practical and Viva marks.') }}</p>
+                        </div>
+                        <div class="ds-selection" style="justify-content: space-between;">
+                            <strong>{{ __('Subjects') }}</strong>
+                            <span>
+                                <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" id="progressSubjectsSelectAll">{{ __('Select all') }}</button>
+                                <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" id="progressSubjectsClearAll">{{ __('Clear') }}</button>
+                            </span>
+                        </div>
+                        <div class="modal-body ds-choice-grid">
+                            @foreach($availableSubjects as $subject)
+                                <label class="ds-check-row progress-subject-option">
+                                    <input type="checkbox" name="subject_ids[]" value="{{ $subject->id }}" class="progress-subject-check"
+                                        @checked(in_array((int) $subject->id, $filters['subject_ids'] ?? [], true))>
+                                    <span>{{ $subject->name }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <div class="ds-card__footer ds-modal-footer">
+                            <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
+                            <button type="submit" class="ds-btn ds-btn--primary">{{ __('Apply Subjects') }}</button>
+                        </div>
+                    </form>
                 </div>
             </div>
         @endunless

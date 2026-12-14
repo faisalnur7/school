@@ -475,20 +475,6 @@ class StudentLifecycleController extends Controller
         ];
     }
 
-    private function promotionTargetRollBase(array $row): ?int
-    {
-        if (empty($row['target_session_id']) || empty($row['target_class_id'])) {
-            return null;
-        }
-
-        return StudentAcademicInformation::getNextRoll(
-            (int) $row['target_session_id'],
-            (int) $row['target_class_id'],
-            $row['target_section_id'] !== null ? (int) $row['target_section_id'] : null,
-            $row['target_group_id'] !== null ? (int) $row['target_group_id'] : null
-        );
-    }
-
     private function promotionRowsForView(array $filters): \Illuminate\Support\Collection
     {
         $infos = $this->promotionCurrentAcademicInfos($filters);
@@ -516,11 +502,10 @@ class StudentLifecycleController extends Controller
                 'selected' => true,
                 'target_session_id' => $targetSessionId,
                 'target_class_id' => $targetClassId,
-                'target_section_id' => $info->section_id,
+                'target_section_id' => $targetClassId ? $this->targetSectionId($info->section, $targetClassId) : $info->section_id,
                 'target_group_id' => $info->group_id,
+                'target_roll' => null,
             ];
-
-            $row['target_roll'] = $this->promotionTargetRollBase($row);
 
             return $row;
         });
@@ -557,27 +542,76 @@ class StudentLifecycleController extends Controller
         };
     }
 
+    /**
+     * Sections belong to one class, so a promoted student moves to the target class's
+     * section of the same name (same shift and version when there is one).
+     */
+    private function targetSectionId(?Section $source, int $targetClassId): ?int
+    {
+        if (! $source || (int) $source->school_class_id === $targetClassId) {
+            return $source?->id;
+        }
+
+        $sameName = Section::query()
+            ->where('school_class_id', $targetClassId)
+            ->where('name_en', $source->name_en)
+            ->orderBy('id')
+            ->get();
+
+        $exact = $sameName->first(fn (Section $section) => $section->shift_id === $source->shift_id && $section->version_id === $source->version_id);
+
+        return ($exact ?? $sameName->first())?->id;
+    }
+
+    private function rollBucket(?int $sectionId, ?int $groupId): string
+    {
+        return $sectionId . ':' . $groupId;
+    }
+
+    /** Students already in one target section and group, in their current roll order. */
+    private function targetRollHolders(int $sessionId, int $classId, ?int $sectionId, ?int $groupId): \Illuminate\Support\Collection
+    {
+        return StudentAcademicInformation::query()
+            ->with(['student', 'section', 'group'])
+            ->where('academic_session_id', $sessionId)
+            ->where('school_class_id', $classId)
+            ->where('section_id', $sectionId)
+            ->where('group_id', $groupId)
+            ->get()
+            ->sortBy([
+                fn ($a, $b) => (filled($a->roll) ? (int) $a->roll : PHP_INT_MAX) <=> (filled($b->roll) ? (int) $b->roll : PHP_INT_MAX),
+                fn ($a, $b) => $a->id <=> $b->id,
+            ])
+            ->values();
+    }
+
+    /** Promoted students take rolls 1, 2, 3… within each section and group, in list order. */
     private function applySequentialTargetRolls(\Illuminate\Support\Collection $rows): \Illuminate\Support\Collection
     {
-        $nextRolls = [];
+        $lastRolls = [];
 
-        return $rows->values()->map(function (array $row) use (&$nextRolls) {
-            $bucketKey = implode(':', [
-                $row['target_session_id'] ?? 'null',
-                $row['target_class_id'] ?? 'null',
-                $row['target_section_id'] ?? 'null',
-                $row['target_group_id'] ?? 'null',
-            ]);
-
-            if (! array_key_exists($bucketKey, $nextRolls)) {
-                $nextRolls[$bucketKey] = $row['target_roll'] ?? $this->promotionTargetRollBase($row);
-            }
-
-            $row['target_roll'] = $nextRolls[$bucketKey];
-            $nextRolls[$bucketKey] = ((int) $nextRolls[$bucketKey]) + 1;
+        return $rows->values()->map(function (array $row) use (&$lastRolls) {
+            $bucket = $this->rollBucket($row['target_section_id'], $row['target_group_id']);
+            $row['target_roll'] = $lastRolls[$bucket] = ($lastRolls[$bucket] ?? 0) + 1;
 
             return $row;
         });
+    }
+
+    /** Students already in the target class, with the roll each moves to: after the promoted ones. */
+    private function existingTargetStudents(\Illuminate\Support\Collection $rows, int $sessionId, int $classId): \Illuminate\Support\Collection
+    {
+        return $rows->groupBy(fn (array $row) => $this->rollBucket($row['target_section_id'], $row['target_group_id']))
+            ->flatMap(function (\Illuminate\Support\Collection $bucketRows, string $bucket) use ($sessionId, $classId) {
+                $first = $bucketRows->first();
+                $next = (int) $bucketRows->max('target_roll');
+
+                return $this->targetRollHolders($sessionId, $classId, $first['target_section_id'], $first['target_group_id'])
+                    ->map(function (StudentAcademicInformation $info) use ($bucket, &$next) {
+                        return ['academic_info' => $info, 'bucket' => $bucket, 'new_roll' => ++$next];
+                    });
+            })
+            ->values();
     }
 
     private function applyPromotedStudentFees(StudentAcademicInformation $academicInfo): void
@@ -603,7 +637,7 @@ class StudentLifecycleController extends Controller
                 continue;
             }
 
-            foreach ($this->generateFeeDueDates($feeSet->frequency, $feeSet->month, $feeSet->due_date) as $dueDate) {
+            foreach ($this->generateFeeDueDates($feeSet->frequency, AcademicSession::yearFor($feeSet->academic_session_id), $feeSet->month, $feeSet->due_date) as $dueDate) {
                 Fee::updateOrCreate(
                     [
                         'student_id' => $student->id,
@@ -663,9 +697,8 @@ class StudentLifecycleController extends Controller
         }
     }
 
-    private function generateFeeDueDates(string $frequency, $month = null, $dueDate = null): array
+    private function generateFeeDueDates(string $frequency, int $year, $month = null, $dueDate = null): array
     {
-        $year = now()->year;
         $dates = [];
 
         switch ($frequency) {
@@ -762,6 +795,7 @@ class StudentLifecycleController extends Controller
         }
 
         $students = collect();
+        $existingStudents = collect();
         $availableSubjects = ! empty($filters['source_class_id'])
             ? $this->promotionAvailableSubjects((int) $filters['source_class_id'])
             : collect();
@@ -770,11 +804,13 @@ class StudentLifecycleController extends Controller
 
             if ($students->isNotEmpty() && ! empty($filters['target_session_id']) && ! empty($filters['target_class_id'])) {
                 $students = $this->applySequentialTargetRolls($students);
+                $existingStudents = $this->existingTargetStudents($students, (int) $filters['target_session_id'], (int) $filters['target_class_id']);
             }
         }
 
         return view('pages.students.lifecycle.promote', array_merge($this->baseData(), [
             'students' => $students,
+            'existingStudents' => $existingStudents,
             'filters' => $filters,
             'promotionModes' => $this->promotionModes(),
             'availableSubjects' => $availableSubjects,
@@ -810,26 +846,28 @@ class StudentLifecycleController extends Controller
                 'target_section_id' => ['nullable', 'exists:sections,id'],
                 'target_group_id' => ['nullable', 'exists:groups,id'],
             ])->validate();
-
-            if ($validated['promotion_mode'] === self::PROMOTION_MODE_CUSTOM && (int) $row['target_roll'] < 1) {
-                throw ValidationException::withMessages([
-                    'promotions' => 'Target rolls must be positive integers.',
-                ]);
-            }
         }
 
-        if ($validated['promotion_mode'] === self::PROMOTION_MODE_CUSTOM) {
-            $rolls = collect($selectedRows)->pluck('target_roll')->map(fn ($value) => (string) $value);
-            if ($rolls->contains(fn ($value) => trim($value) === '') || $rolls->unique()->count() !== $rolls->count()) {
-                return back()->withErrors(['promotions' => 'Target rolls must be filled in and unique for custom promotion.'])->withInput();
-            }
+        // Rolls are numbered per section and group, and can be edited in any mode.
+        $rollKeys = collect($selectedRows)->map(fn (array $row) => implode(':', [
+            $row['target_section_id'] ?? '',
+            $row['target_group_id'] ?? '',
+            (int) $row['target_roll'],
+        ]));
+
+        if ($rollKeys->unique()->count() !== $rollKeys->count()) {
+            return back()->withErrors(['promotions' => 'Target rolls must be unique within a section and group.'])->withInput();
         }
+
+        $movedCount = 0;
 
         try {
-            DB::transaction(function () use ($validated, $selectedRows) {
+            DB::transaction(function () use ($validated, $selectedRows, &$movedCount) {
+                $promoted = collect();
+
                 foreach ($selectedRows as $row) {
                     $source = StudentAcademicInformation::query()
-                        ->with('student')
+                        ->with(['student', 'section'])
                         ->whereKey($row['source_academic_information_id'])
                         ->lockForUpdate()
                         ->firstOrFail();
@@ -862,7 +900,7 @@ class StudentLifecycleController extends Controller
                         ->where('student_id', $source->student_id)
                         ->where('is_current', true)
                         ->lockForUpdate()
-                        ->update(['is_current' => false]);
+                        ->auditedUpdate(['is_current' => false]);
 
                     $promotionStatus = ((int) $validated['target_class_id'] === (int) $source->school_class_id)
                         ? 'retained'
@@ -872,7 +910,7 @@ class StudentLifecycleController extends Controller
                         'student_id' => $source->student_id,
                         'academic_session_id' => $validated['target_session_id'],
                         'school_class_id' => $validated['target_class_id'],
-                        'section_id' => filled($row['target_section_id'] ?? null) ? $row['target_section_id'] : $source->section_id,
+                        'section_id' => filled($row['target_section_id'] ?? null) ? $row['target_section_id'] : $this->targetSectionId($source->section, (int) $validated['target_class_id']),
                         'group_id' => filled($row['target_group_id'] ?? null) ? $row['target_group_id'] : $source->group_id,
                         'roll' => $row['target_roll'],
                         'academic_status' => 'active',
@@ -884,7 +922,10 @@ class StudentLifecycleController extends Controller
 
                     $newAcademicInfo->loadMissing('student');
                     $this->applyPromotedStudentLifecycleData($newAcademicInfo);
+                    $promoted->push($newAcademicInfo);
                 }
+
+                $movedCount = $this->moveExistingStudentsAfter($promoted);
             });
         } catch (UniqueConstraintViolationException) {
             return back()->withErrors(['target_session_id' => 'One or more students already have a record for the target session.'])->withInput();
@@ -899,7 +940,32 @@ class StudentLifecycleController extends Controller
             'promotion_mode' => $validated['promotion_mode'],
             'fail_threshold' => $validated['fail_threshold'] ?? null,
         ], fn ($value) => $value !== null && $value !== ''))
-            ->with('success', count($selectedRows) . ' student(s) promoted successfully.');
+            ->with('success', count($selectedRows) . ' student(s) promoted successfully.'
+                . ($movedCount ? ' ' . $movedCount . ' student(s) already in the class moved to later rolls.' : ''));
+    }
+
+    /** Renumbers everyone who was already in the class to follow the newly promoted students. */
+    private function moveExistingStudentsAfter(\Illuminate\Support\Collection $promoted): int
+    {
+        $moved = 0;
+
+        foreach ($promoted->groupBy(fn (StudentAcademicInformation $info) => $this->rollBucket($info->section_id, $info->group_id)) as $bucket) {
+            $first = $bucket->first();
+            $next = (int) $bucket->max(fn (StudentAcademicInformation $info) => (int) $info->roll);
+
+            $existing = $this->targetRollHolders($first->academic_session_id, $first->school_class_id, $first->section_id, $first->group_id)
+                ->whereNotIn('id', $bucket->pluck('id'));
+
+            foreach ($existing as $info) {
+                $next++;
+                if ((string) $info->roll !== (string) $next) {
+                    StudentAcademicInformation::whereKey($info->id)->auditedUpdate(['roll' => (string) $next]);
+                    $moved++;
+                }
+            }
+        }
+
+        return $moved;
     }
 
     // ─── C. Mid-Year Correction ──────────────────────────────────────────────
@@ -1032,7 +1098,7 @@ class StudentLifecycleController extends Controller
                     ->where('is_active', 1)
                     ->where('status', '!=', 'paid')
                     ->whereRaw('(amount - COALESCE(scholarship_discount,0) - COALESCE(paid_amount,0)) > 0')
-                    ->update(['is_active' => 0]);
+                    ->auditedUpdate(['is_active' => 0]);
             }
 
             $this->checkOut($record, $request->checkout_type, $request->checkout_date, $request->notes);
@@ -1060,7 +1126,7 @@ class StudentLifecycleController extends Controller
             ->all();
 
         if ($feeIds) {
-            Fee::whereIn('id', $feeIds)->update(['is_active' => 0]);
+            Fee::whereIn('id', $feeIds)->auditedUpdate(['is_active' => 0]);
         }
 
         $this->checkOut($record, 'dropout', $dropoutDate, $request->notes, $request->input('last_attended_date'), $feeIds, (int) $request->input('dropout_reason_id'));
@@ -1077,7 +1143,7 @@ class StudentLifecycleController extends Controller
             'notes'           => $notes,
         ]);
 
-        Student::where('id', $record->student_id)->update([
+        Student::where('id', $record->student_id)->auditedUpdate([
             'status' => 0,
         ]);
 
@@ -1130,7 +1196,7 @@ class StudentLifecycleController extends Controller
                     ->value('fee_ids');
                 $feeIds = is_array($feeIds) ? $feeIds : (json_decode((string) $feeIds, true) ?: []);
                 if ($feeIds) {
-                    $reactivated = Fee::whereIn('id', $feeIds)->where('is_active', 0)->update(['is_active' => 1]);
+                    $reactivated = Fee::whereIn('id', $feeIds)->where('is_active', 0)->auditedUpdate(['is_active' => 1]);
                 }
             }
 
@@ -1203,6 +1269,7 @@ class StudentLifecycleController extends Controller
             $students = Student::where('full_name_en', 'like', "%{$q}%")
                 ->orWhere('full_name_bn', 'like', "%{$q}%")
                 ->orWhere('student_cid', 'like', "%{$q}%")
+                ->with(['latestAcademicInformation.schoolClass', 'latestAcademicInformation.academicSession'])
                 ->limit(30)->get();
         }
 
@@ -1293,6 +1360,7 @@ class StudentLifecycleController extends Controller
             $q = $request->search;
             $students = Student::where('full_name_en', 'like', "%{$q}%")
                 ->orWhere('student_cid', $q)
+                ->with(['latestAcademicInformation.schoolClass', 'latestAcademicInformation.academicSession'])
                 ->limit(20)->get();
         } else {
             $students = collect();

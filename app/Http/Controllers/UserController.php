@@ -17,10 +17,11 @@ class UserController extends Controller
         $search = is_string($query['search'] ?? null) ? trim($query['search']) : '';
         $status = in_array($query['status'] ?? null, ['active', 'inactive'], true) ? $query['status'] : 'all';
         $role = $query['role'] ?? null;
-        $selectedRole = is_string($role) && ctype_digit($role) ? $role : 'all';
+        $selectedRole = $role === 'none' || (is_string($role) && ctype_digit($role)) ? $role : 'all';
 
         $roles = Role::query()
-            ->when(!auth()->user()?->isPlatformAdmin(), fn ($query) => $query->where('system_key', '!=', 'platform_admin'))
+            // Most roles have no system_key, and SQL's != alone would drop those.
+            ->when(!auth()->user()?->isPlatformAdmin(), fn ($query) => $query->where(fn ($q) => $q->whereNull('system_key')->orWhere('system_key', '!=', 'platform_admin')))
             ->orderBy('name')
             ->get();
 
@@ -28,7 +29,8 @@ class UserController extends Controller
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('name', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%")))
-            ->when($selectedRole !== 'all', fn ($q) => $q->where('role_id', (int) $selectedRole));
+            ->when($selectedRole === 'none', fn ($q) => $q->whereNull('role_id'))
+            ->when(ctype_digit($selectedRole), fn ($q) => $q->where('role_id', (int) $selectedRole));
 
         $counts = (clone $filtered)->toBase()
             ->selectRaw('COUNT(*) as total')
@@ -42,16 +44,18 @@ class UserController extends Controller
         ];
         $superAdmins = (int) $counts->super_admins;
 
-        $users = $filtered->with('role')
+        $withoutRole = User::withoutPlatformAdmins()->whereNull('role_id')->count();
+
+        $users = $filtered->with(['role', 'employee:id,user_id,employee_type'])
             ->when($status !== 'all', fn ($q) => $q->where('is_active', $status === 'active'))
             ->latest('id')
-            ->paginate(15)
+            ->paginate(50)
             ->withQueryString();
 
         $hasFilters = $search !== '' || $selectedRole !== 'all';
 
         return view('pages.users.index', compact(
-            'users', 'roles', 'selectedRole', 'status', 'search', 'tabCounts', 'superAdmins', 'hasFilters'
+            'users', 'roles', 'selectedRole', 'status', 'search', 'tabCounts', 'superAdmins', 'withoutRole', 'hasFilters'
         ));
     }
 
@@ -151,6 +155,30 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('success', 'User updated successfully');
     }
 
+    public function bulkRole(Request $request)
+    {
+        $data = $request->validate([
+            'user_ids' => ['required', 'array'],
+            'user_ids.*' => ['integer'],
+            'role_id' => ['required', Rule::in($this->assignableRoles()->pluck('id')->all())],
+        ]);
+        $role = Role::findOrFail($data['role_id']);
+
+        // Nobody changes their own role here, so a slip cannot lock the person doing it out.
+        $users = User::withoutPlatformAdmins()->with('role')
+            ->whereIn('id', $data['user_ids'])
+            ->whereKeyNot(auth()->id())
+            ->get()
+            ->filter(fn (User $user) => $this->canManage($user));
+
+        // One save per user, so each change reaches the audit trail.
+        $users->each(fn (User $user) => $user->update(['role_id' => $role->id]));
+
+        return $users->isEmpty()
+            ? back()->with('error', __('None of those users can be changed.'))
+            : back()->with('success', trans_choice(':count user is now :role.|:count users are now :role.', $users->count(), ['count' => $users->count(), 'role' => $role->name]));
+    }
+
     public function toggleStatus($id)
     {
         $user = User::findOrFail($id);
@@ -213,13 +241,13 @@ class UserController extends Controller
      */
     private function ensureCanManage(User $user): void
     {
-        if (! $user->role?->is_reserved) {
-            return;
-        }
+        abort_unless($this->canManage($user), 404);
+    }
 
-        $canManage = auth()->user()?->isPlatformAdmin() && ! $user->role->isPlatformAdmin();
-
-        abort_unless($canManage, 404);
+    private function canManage(User $user): bool
+    {
+        return ! $user->role?->is_reserved
+            || (auth()->user()?->isPlatformAdmin() && ! $user->role->isPlatformAdmin());
     }
 
     private function assignableRoles()

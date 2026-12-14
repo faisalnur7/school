@@ -48,6 +48,12 @@ class AcademicSession extends Model
             : now()->year;
     }
 
+    /** The year to date a session's fees in; this year when there is no session. */
+    public static function yearFor(mixed $sessionId): int
+    {
+        return static::find($sessionId)?->year() ?? now()->year;
+    }
+
     public function teachers()
     {
         return $this->belongsToMany(Employee::class, 'employee_academic_session')

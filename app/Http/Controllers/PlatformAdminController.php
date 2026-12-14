@@ -194,9 +194,9 @@ class PlatformAdminController extends Controller
         ]);
 
         $selected = collect($validated['permissions'] ?? [])->map(fn ($id) => (int) $id)->all();
-        Permission::query()->update(['exposed_to_roles' => false]);
+        Permission::query()->auditedUpdate(['exposed_to_roles' => false]);
         if ($selected !== []) {
-            Permission::whereKey($selected)->update(['exposed_to_roles' => true]);
+            Permission::whereKey($selected)->auditedUpdate(['exposed_to_roles' => true]);
         }
 
         return redirect()->route('platform-admins.index')->with('success', 'Role permission visibility updated successfully.');
