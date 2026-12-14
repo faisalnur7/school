@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AuditRecorder;
 use App\Models\AcademicSession;
 use App\Models\Attendance;
 use App\Models\AttendanceItem;
@@ -173,9 +174,11 @@ class AttendanceController extends Controller
 
             AttendanceItem::query()
                 ->where('attendance_id', $attendance->id)
-                ->delete();
+                ->auditedDelete();
 
             AttendanceItem::query()->insert($rows);
+            AttendanceItem::query()->where('attendance_id', $attendance->id)->get()
+                ->each(fn ($item) => app(AuditRecorder::class)->record('created', $item));
         });
 
         return back()->with('success', 'Attendance saved successfully.');
@@ -239,9 +242,11 @@ class AttendanceController extends Controller
 
             AttendanceItem::query()
                 ->where('attendance_id', $attendance->id)
-                ->delete();
+                ->auditedDelete();
 
             AttendanceItem::query()->insert($rows);
+            AttendanceItem::query()->where('attendance_id', $attendance->id)->get()
+                ->each(fn ($item) => app(AuditRecorder::class)->record('created', $item));
         });
 
         return back()->with('success', 'Attendance updated successfully.');

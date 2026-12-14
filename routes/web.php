@@ -340,6 +340,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::middleware('permission:view_budget')->get('/budget/hub', [BudgetHubController::class, 'index'])->name('budget.hub');
     Route::middleware('permission:view_users')->get('/users/hub', [UsersHubController::class, 'index'])->name('users.hub');
     Route::middleware('platform.admin')->get('/audit-trails', [AuditTrailController::class, 'index'])->name('audit-trails.index');
+    Route::middleware('platform.admin')->get('/audit-trails/{auditTrail}', [AuditTrailController::class, 'show'])->name('audit-trails.show');
     Route::middleware('permission:view_inventory')->get('/inventory/hub', [InventoryController::class, 'hub'])->name('inventory.hub');
     Route::middleware('permission:view_inventory')->get('/inventory/sales/hub', [InventoryController::class, 'salesHub'])->name('inventory.sales.hub');
 
@@ -1390,6 +1391,7 @@ Route::middleware('permission:view_results')->prefix('result/progress-report')->
     Route::middleware('permission:edit_users')->group(function () {
         Route::get('/users/{id}/edit', [UserController::class, 'edit'])->name('users.edit');
         Route::post('/users/{id}/update', [UserController::class, 'update'])->name('users.update');
+        Route::post('/users/bulk-role', [UserController::class, 'bulkRole'])->name('users.bulk-role');
         Route::post('/users/{id}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
         Route::post('/users/{id}/make-super-admin', [UserController::class, 'makeSuperAdmin'])->name('users.make-super-admin');
         Route::post('/users/{id}/revoke-super-admin', [UserController::class, 'revokeSuperAdmin'])->name('users.revoke-super-admin');

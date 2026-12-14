@@ -195,14 +195,14 @@ class TransportController extends Controller
 
             FeeSetItem::where('fee_set_id', $feeSet->id)
                 ->where('fee_category_id', $transport->fee_category_id)
-                ->update(['amount' => $transport->amount]);
+                ->auditedUpdate(['amount' => $transport->amount]);
 
             $unpaid = Fee::where('student_id', $transport->student_id)
                 ->where('fee_set_id', $feeSet->id)
                 ->where('status', '!=', 'paid');
             (clone $unpaid)->update(['is_active' => $transport->status === Transport::STATUS_ACTIVE ? 1 : 0]);
             // Months that money was already taken for keep their amount.
-            (clone $unpaid)->where('paid_amount', '<=', 0)->update(['amount' => $transport->amount]);
+            (clone $unpaid)->where('paid_amount', '<=', 0)->auditedUpdate(['amount' => $transport->amount]);
 
             app(FeeWaiverService::class)->syncStatuses((int) $transport->student_id, (int) $transport->academic_session_id);
         });
@@ -291,7 +291,7 @@ class TransportController extends Controller
 
         try {
             $session = AcademicSession::find($request->academic_session_id);
-            $year = $session ? Carbon::parse($session->start_date)->year : now()->year;
+            $year = AcademicSession::yearFor($request->academic_session_id);
             $feeCategory = FeeCategory::where('is_transport', 1)->first();
 
             foreach ($request->transports as $transportData) {

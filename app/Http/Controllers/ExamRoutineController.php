@@ -161,7 +161,7 @@ class ExamRoutineController extends Controller
                 ['exam_id' => $exam->id, 'school_class_id' => $data['school_class_id'], 'group_id' => $data['group_id']],
                 ['academic_session_id' => $data['academic_session_id'], 'morning_start_time' => $data['morning_start_time'], 'morning_end_time' => $data['morning_end_time'], 'noon_start_time' => $data['noon_start_time'], 'noon_end_time' => $data['noon_end_time']]
             );
-            $routine->items()->delete();
+            $routine->items()->auditedDelete();
             $routine->items()->createMany(collect($data['items'])->values()->map(fn ($item, $index) => ['subject_id' => $item['subject_id'], 'sort_order' => $index + 1, 'slot' => $item['slot'], 'exam_date' => $item['exam_date']])->all());
         });
 

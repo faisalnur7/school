@@ -209,26 +209,29 @@
 
                     <div class="modal fade" id="routine-card-modal" tabindex="-1" role="dialog" aria-labelledby="routine-card-modal-title" aria-hidden="true">
                         <div class="modal-dialog modal-dialog-centered" role="document">
-                            <div class="modal-content routine-card-modal-content">
-                                <div class="modal-header">
-                                    <div><span class="routine-playground-kicker">Assign lesson</span><h5 class="modal-title" id="routine-card-modal-title">Choose a teacher</h5></div>
-                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                            <div class="modal-content ds-card">
+                                <div class="ds-card__header">
+                                    <div><span class="routine-playground-kicker">Assign lesson</span><h2 class="ds-card__title" id="routine-card-modal-title">Choose a teacher</h2></div>
+                                    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                                 </div>
-                                <div class="modal-body">
+                                <div class="modal-body ds-section">
                                     <div class="routine-modal-subject" id="routine-modal-subject"></div>
-                                    <div class="form-group mb-3">
-                                        <label>Days <small class="text-muted font-weight-normal">(select one or more)</small></label>
+                                    <div class="ds-field">
+                                        <label class="ds-field__label">Days <small class="ds-muted font-weight-normal">(select one or more)</small></label>
                                         <div class="routine-modal-days" id="routine-modal-days" role="group" aria-label="Routine days">
                                             @foreach($days as $day)
                                                 <button type="button" class="routine-day-toggle" data-day="{{ $day }}" aria-pressed="false">{{ $day }}</button>
                                             @endforeach
                                         </div>
-                                        <small class="form-text text-muted">The lesson will be placed in this period on every selected day.</small>
+                                        <small class="ds-field__hint">The lesson will be placed in this period on every selected day.</small>
                                     </div>
-                                    <div class="form-group mb-3"><label for="routine-modal-teacher">Teacher</label><select class="form-control" id="routine-modal-teacher"><option value="">Select teacher</option>@foreach($playgroundTeachers as $teacher)<option value="{{ $teacher->id }}">{{ $teacher->name }}</option>@endforeach</select></div>
-                                    <div class="form-group mb-0"><label for="routine-modal-classroom">Room <span class="text-muted font-weight-normal">(optional)</span></label><select class="form-control" id="routine-modal-classroom"><option value="">No room selected</option>@foreach($playgroundClassrooms as $classroom)<option value="{{ $classroom->id }}">{{ $classroom->name_en }}@if($classroom->location) — {{ $classroom->location }}@endif</option>@endforeach</select></div>
+                                    <div class="ds-field"><label class="ds-field__label" for="routine-modal-teacher">Teacher</label><select class="ds-input" id="routine-modal-teacher"><option value="">Select teacher</option>@foreach($playgroundTeachers as $teacher)<option value="{{ $teacher->id }}">{{ $teacher->name }}</option>@endforeach</select></div>
+                                    <div class="ds-field"><label class="ds-field__label" for="routine-modal-classroom">Room <span class="ds-muted font-weight-normal">(optional)</span></label><select class="ds-input" id="routine-modal-classroom"><option value="">No room selected</option>@foreach($playgroundClassrooms as $classroom)<option value="{{ $classroom->id }}">{{ $classroom->name_en }}@if($classroom->location) — {{ $classroom->location }}@endif</option>@endforeach</select></div>
                                 </div>
-                                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="routine-modal-add"><i class="fas fa-check mr-1"></i>Place lesson</button></div>
+                                <div class="ds-card__footer ds-modal-footer">
+                                    <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">Cancel</button>
+                                    <button type="button" class="ds-btn ds-btn--primary" id="routine-modal-add"><i class="fas fa-check mr-1"></i>Place lesson</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -341,18 +344,18 @@
                 @if(auth()->user()?->hasPermission('edit_routines'))
                 <div class="modal fade" id="teacherwise-teachers-modal" tabindex="-1" role="dialog" aria-labelledby="teacherwise-teachers-modal-title" aria-hidden="true" data-save-url="{{ route('routines.teacherwise-playground.teachers') }}">
                     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
-                        <div class="modal-content routine-card-modal-content">
-                            <div class="modal-header">
-                                <div><span class="routine-playground-kicker">Teacherwise playground</span><h5 class="modal-title" id="teacherwise-teachers-modal-title">Teachers to show</h5></div>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                        <div class="modal-content ds-card">
+                            <div class="ds-card__header">
+                                <div><span class="routine-playground-kicker">Teacherwise playground</span><h2 class="ds-card__title" id="teacherwise-teachers-modal-title">Teachers to show</h2></div>
+                                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                             </div>
-                            <div class="modal-body">
-                                <p class="text-muted small mb-2">Unchecked teachers are hidden from this page in every session. Their lessons are kept.</p>
+                            <div class="modal-body ds-section">
+                                <p class="ds-muted small mb-2">Unchecked teachers are hidden from this page in every session. Their lessons are kept.</p>
                                 <div class="d-flex align-items-center justify-content-between mb-2">
-                                    <small class="text-muted" id="teacherwise-teachers-count"></small>
+                                    <small class="ds-muted" id="teacherwise-teachers-count"></small>
                                     <div>
-                                        <button type="button" class="btn btn-link btn-sm p-0 mr-2" id="teacherwise-teachers-all">Select all</button>
-                                        <button type="button" class="btn btn-link btn-sm p-0" id="teacherwise-teachers-none">Clear</button>
+                                        <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" id="teacherwise-teachers-all">Select all</button>
+                                        <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" id="teacherwise-teachers-none">Clear</button>
                                     </div>
                                 </div>
                                 <div class="teacherwise-teacher-list">
@@ -362,13 +365,13 @@
                                             <label class="custom-control-label" for="teacherwise-teacher-{{ $teacher->id }}">{{ $teacher->name }}</label>
                                         </div>
                                     @empty
-                                        <p class="text-muted mb-0">No active teachers found.</p>
+                                        <p class="ds-muted mb-0">No active teachers found.</p>
                                     @endforelse
                                 </div>
                             </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-outline-secondary btn-sm" data-dismiss="modal">Cancel</button>
-                                <button type="button" class="btn btn-primary btn-sm" id="teacherwise-teachers-save">Save</button>
+                            <div class="ds-card__footer ds-modal-footer">
+                                <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-dismiss="modal">Cancel</button>
+                                <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" id="teacherwise-teachers-save">Save</button>
                             </div>
                         </div>
                     </div>
@@ -376,15 +379,15 @@
                 @endif
                 <div class="modal fade" id="teacherwise-subject-modal" tabindex="-1" role="dialog" aria-labelledby="teacherwise-subject-modal-title" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered" role="document">
-                        <div class="modal-content routine-card-modal-content">
-                            <div class="modal-header">
-                                <div><span class="routine-playground-kicker">Place subject</span><h5 class="modal-title" id="teacherwise-subject-modal-title">Select teaching days</h5></div>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                        <div class="modal-content ds-card">
+                            <div class="ds-card__header">
+                                <div><span class="routine-playground-kicker">Place subject</span><h2 class="ds-card__title" id="teacherwise-subject-modal-title">Select teaching days</h2></div>
+                                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                             </div>
-                            <div class="modal-body">
+                            <div class="modal-body ds-section">
                                 <div class="routine-modal-subject" id="teacherwise-modal-subject"></div>
                                 <div class="d-flex align-items-center justify-content-between flex-wrap mb-2" style="gap:.5rem">
-                                    <div class="text-muted small" id="teacherwise-modal-context"></div>
+                                    <div class="ds-muted small" id="teacherwise-modal-context"></div>
                                     <div class="custom-control custom-switch">
                                         <input type="checkbox" class="custom-control-input" id="teacherwise-modal-select-all">
                                         <label class="custom-control-label small" for="teacherwise-modal-select-all">Select all</label>
@@ -396,7 +399,10 @@
                                     @endforeach
                                 </div>
                             </div>
-                            <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="teacherwise-modal-add"><i class="fas fa-check mr-1"></i>Place subject</button></div>
+                            <div class="ds-card__footer ds-modal-footer">
+                                <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">Cancel</button>
+                                <button type="button" class="ds-btn ds-btn--primary" id="teacherwise-modal-add"><i class="fas fa-check mr-1"></i>Place subject</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1281,7 +1287,6 @@
     .routine-card-remove { color: #dc2626; }
     .routine-card-remove:hover, .routine-card-remove:focus { background: #fee2e2; color: #b91c1c; outline: 0; }
     .routine-board-legend { display: flex; gap: 1rem; flex-wrap: wrap; padding: .75rem 1rem; color: #64748b; font-size: .72rem; }
-    .routine-card-modal-content { border: 0; border-radius: 1rem; box-shadow: 0 1.5rem 4rem rgba(15, 23, 42, .2); }
     .routine-modal-subject { margin-bottom: 1rem; padding: .8rem 1rem; border-radius: .75rem; background: #eff6ff; color: #1e40af; font-weight: 800; }
     .routine-modal-days { display: flex; flex-wrap: wrap; gap: .45rem; }
     .routine-day-toggle { min-width: 4.7rem; padding: .45rem .7rem; border: 1px solid #cbd5e1; border-radius: .55rem; background: #fff; color: #475569; font-size: .75rem; font-weight: 700; transition: color .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease; }

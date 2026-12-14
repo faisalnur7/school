@@ -52,6 +52,69 @@ class UserRoleTabsTest extends TestCase
             ->assertOk()->assertDontSee(route('users.make-super-admin', $user->id));
     }
 
+    public function test_users_without_a_role_can_be_listed(): void
+    {
+        $admin = User::factory()->create(['name' => 'Ayesha Admin', 'is_super_admin' => true, 'role_id' => Role::create(['name' => 'Admin'])->id]);
+        User::factory()->create(['name' => 'Tahmina Teacher', 'role_id' => Role::create(['name' => 'Teacher'])->id]);
+        User::factory()->create(['name' => 'Nobody Norole']);
+
+        $this->actingAs($admin)->get(route('users.index'))
+            ->assertSee(route('users.index', ['role' => 'none']), false)
+            ->assertSee('value="none"', false);
+
+        $response = $this->actingAs($admin)->get(route('users.index', ['role' => 'none']))
+            ->assertOk()->assertSee('Nobody Norole')->assertDontSee('Tahmina Teacher');
+        $this->assertSame([null], $response->viewData('users')->pluck('role_id')->unique()->values()->all());
+    }
+
+    public function test_roles_can_be_changed_for_several_users_at_once(): void
+    {
+        $admin = User::factory()->create(['is_super_admin' => true]);
+        $teacher = Role::create(['name' => 'Teacher']);
+        $reserved = $this->superAdminRole();
+        $one = User::factory()->create();
+        $two = User::factory()->create();
+        $untouched = User::factory()->create();
+        $protected = User::factory()->create(['role_id' => $reserved->id]);
+        $from = route('users.index', ['role' => 'none']);
+
+        $this->actingAs($admin)->get(route('users.index'))
+            ->assertSee(route('users.bulk-role'), false)
+            ->assertSee('<option value="'.$teacher->id.'">Teacher</option>', false)
+            ->assertSee('name="user_ids[]" value="'.$one->id.'"', false)
+            ->assertDontSee('name="user_ids[]" value="'.$admin->id.'"', false)
+            ->assertDontSee('name="user_ids[]" value="'.$protected->id.'"', false);
+
+        $this->actingAs($admin)->from($from)
+            ->post(route('users.bulk-role'), ['role_id' => $teacher->id, 'user_ids' => [$one->id, $two->id, $admin->id, $protected->id]])
+            ->assertRedirect($from)
+            ->assertSessionHas('success');
+
+        $this->assertSame($teacher->id, $one->fresh()->role_id);
+        $this->assertSame($teacher->id, $two->fresh()->role_id);
+        $this->assertNull($untouched->fresh()->role_id);
+        $this->assertNull($admin->fresh()->role_id);
+        $this->assertSame($reserved->id, $protected->fresh()->role_id);
+    }
+
+    public function test_bulk_role_change_refuses_reserved_roles_and_viewers(): void
+    {
+        $admin = User::factory()->create(['is_super_admin' => true]);
+        $reserved = $this->superAdminRole();
+        $target = User::factory()->create();
+
+        $this->actingAs($admin)->post(route('users.bulk-role'), ['role_id' => $reserved->id, 'user_ids' => [$target->id]])
+            ->assertSessionHasErrors('role_id');
+        $this->actingAs($admin)->post(route('users.bulk-role'), ['role_id' => Role::create(['name' => 'Teacher'])->id])
+            ->assertSessionHasErrors('user_ids');
+
+        $viewer = User::factory()->create();
+        $this->actingAs($viewer)->post(route('users.bulk-role'), ['role_id' => $reserved->id, 'user_ids' => [$target->id]])
+            ->assertForbidden();
+
+        $this->assertNull($target->fresh()->role_id);
+    }
+
     public function test_bad_query_values_fall_back_to_all_users(): void
     {
         $admin = User::factory()->create(['is_super_admin' => true]);

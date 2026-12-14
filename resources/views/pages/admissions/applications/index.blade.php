@@ -169,15 +169,15 @@
     <div class="modal fade adm-details-modal" id="applicationDetailsModal{{ $application->id }}" tabindex="-1" role="dialog"
         aria-labelledby="applicationDetailsModalLabel{{ $application->id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable" role="document">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header">
+            <div class="modal-content ds-card">
+                <div class="ds-card__header">
                     <div>
-                        <h5 class="modal-title mb-1" id="applicationDetailsModalLabel{{ $application->id }}">Application details</h5>
-                        <small>{{ $application->application_number }} · {{ $detailsName }}</small>
+                        <h2 class="ds-card__title" id="applicationDetailsModalLabel{{ $application->id }}">Application details</h2>
+                        <span class="ds-sub">{{ $application->application_number }} · {{ $detailsName }}</span>
                     </div>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body ds-section">
                     <div class="row">
                         <div class="col-md-4 mb-3 mb-md-0">
                             <div class="detail-panel text-center">
@@ -187,7 +187,7 @@
                                     <div class="ds-avatar mx-auto mb-3" style="height:128px;width:100px;font-size:32px;border-radius:var(--r-md);">{{ strtoupper(substr($detailsName, 0, 1)) }}</div>
                                 @endif
                                 <h5 class="mb-1">{{ $detailsName }}</h5>
-                                <span class="text-muted d-block">{{ $application->schoolClass?->name_en ?? 'Unassigned' }}</span>
+                                <span class="ds-muted d-block">{{ $application->schoolClass?->name_en ?? 'Unassigned' }}</span>
                                 <span class="ds-tag {{ $application->payment_status === 'paid' ? 'ds-tag--success' : 'ds-tag--warning' }} mt-3">{{ ucfirst(str_replace('_', ' ', $application->payment_status)) }}</span>
                             </div>
                         </div>
@@ -210,9 +210,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <a href="{{ route('admissions.applications.show', $application) }}" class="btn btn-primary"><i class="fas fa-external-link-alt mr-1"></i>Open full application</a>
-                    <button type="button" class="btn btn-light" data-dismiss="modal">Close</button>
+                <div class="ds-card__footer ds-modal-footer">
+                    <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">Close</button>
+                    <a href="{{ route('admissions.applications.show', $application) }}" class="ds-btn ds-btn--primary"><i class="fas fa-external-link-alt mr-1"></i>Open full application</a>
                 </div>
             </div>
         </div>

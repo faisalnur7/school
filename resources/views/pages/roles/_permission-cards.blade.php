@@ -41,10 +41,10 @@
         <div class="modal fade permission-modal" id="{{ $modalId }}" tabindex="-1" role="dialog"
             data-perm-section="{{ $section['slug'] }}" aria-labelledby="{{ $modalId }}Label" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
-                <div class="modal-content permission-modal__content">
-                    <div class="modal-header permission-modal__header">
+                <div class="modal-content ds-card permission-modal__content">
+                    <div class="ds-card__header permission-modal__header">
                         <div>
-                            <h5 class="modal-title mb-0" id="{{ $modalId }}Label">{{ $section['name'] }}</h5>
+                            <h2 class="ds-card__title" id="{{ $modalId }}Label">{{ $section['name'] }}</h2>
                             <small class="permission-modal__sub" aria-live="polite">
                                 <span data-perm-count>{{ $selectedCount }}</span> {{ __('of') }} {{ count($sectionPermissionIds) }} {{ __('selected') }}
                             </small>
@@ -55,9 +55,7 @@
                                     {{ $allChecked ? 'checked' : '' }} {{ empty($mutablePermissionIds) ? 'checked disabled' : '' }}>
                                 {{ __('Select all') }}
                             </label>
-                            <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
+                            <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                         </div>
                     </div>
 
@@ -112,7 +110,7 @@
                         </table>
                     </div>
 
-                    <div class="modal-footer permission-modal__footer">
+                    <div class="ds-card__footer ds-modal-footer permission-modal__footer">
                         <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Done') }}</button>
                         <button type="submit" class="ds-btn ds-btn--primary"><i class="fas fa-check" aria-hidden="true"></i>{{ request()->routeIs('platform-admins.*') ? __('Save') : __('Save role') }}</button>
                     </div>
@@ -128,7 +126,6 @@
     .permission-modal .permission-modal__header { align-items: center; padding: var(--sp-3) var(--sp-4); }
     .permission-modal__sub { color: var(--c-text-muted); }
     .permission-modal__all { display: flex; align-items: center; gap: var(--sp-2); margin: 0 var(--sp-4) 0 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer; }
-    .permission-modal .permission-modal__header .close { margin: 0; padding: var(--sp-1) var(--sp-2); }
     .permission-modal .permission-modal__body { padding: 0; overflow: auto; }
     .permission-modal .permission-matrix { width: 100%; min-width: 620px; margin: 0; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
     .permission-modal .permission-matrix th, .permission-modal .permission-matrix td { padding: 0; border: 0; border-bottom: 1px solid var(--c-border); vertical-align: middle; text-align: center; }

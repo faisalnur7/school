@@ -146,7 +146,7 @@ class SubjectService
             
             // Handle class configs - replace all
             if ($hasClassConfigsData) {
-                $subject->classConfigs()->delete();
+                $subject->classConfigs()->auditedDelete();
                 if (!empty($classConfigsData)) {
                     foreach ($classConfigsData as $configData) {
                         $subject->classConfigs()->create($this->normalizeClassConfigData($configData));
@@ -396,7 +396,7 @@ class SubjectService
         StudentSubject::where('subject_id', $assignment->subject_id)
             ->where('school_class_id', $assignment->school_class_id)
             ->where('academic_session_id', $sessionId)
-            ->delete();
+            ->auditedDelete();
     }
 
     /**
@@ -455,7 +455,7 @@ class SubjectService
                 if ($assignments->count() > 1) {
                     $duplicateIds = $assignments->slice(1)->pluck('id')->all();
 
-                    SubjectClassAssignment::whereIn('id', $duplicateIds)->delete();
+                    SubjectClassAssignment::whereIn('id', $duplicateIds)->auditedDelete();
 
                     \Log::info('Removed duplicate assignments after update', [
                         'assignment_ids' => $duplicateIds,
@@ -962,7 +962,7 @@ class SubjectService
         foreach ($targets as $target) {
             $target->classConfigs()
                 ->where('school_class_id', $classId)
-                ->update(['component_pass_mode' => $mode]);
+                ->auditedUpdate(['component_pass_mode' => $mode]);
         }
     }
 

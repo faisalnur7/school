@@ -51,7 +51,7 @@ class ClassScheduleController extends Controller
 
         DB::transaction(function () use ($schedule, $data) {
             $schedule->update($data);
-            $schedule->routines()->update([
+            $schedule->routines()->auditedUpdate([
                 'start_time' => $data['start_time'],
                 'end_time' => $data['end_time'],
             ]);

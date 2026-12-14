@@ -51,11 +51,10 @@
                                         $student->academicInformations && $student->academicInformations->isNotEmpty()
                                             ? $student->academicInformations->last()
                                             : null;
-                                    $isCheckedOut = ! $student->status
-                                        || ($academicInformation && (
-                                            ($academicInformation->academic_status && $academicInformation->academic_status !== 'active')
-                                            || $academicInformation->is_current === false
-                                        ));
+                                    $enrolmentStatus = $academicInformation
+                                        ? $academicInformation->listStatus($student)
+                                        : ($student->status ? null : 'Checked out');
+                                    $isCheckedOut = $enrolmentStatus === 'Checked out';
                                     $phones = array_filter([
                                         __('Father') => $student->father_phone,
                                         __('Mother') => $student->mother_phone,
@@ -83,8 +82,8 @@
                                                 <a href="{{ route('students.show', $student->id) }}" class="student-name">
                                                     {{ $student->full_name_en }}
                                                 </a>
-                                                @if ($isCheckedOut)
-                                                    <span class="student-chip student-chip--warning">Checked out</span>
+                                                @if ($enrolmentStatus)
+                                                    <span class="student-chip student-chip--{{ ['Promoted' => 'success', 'Retained' => 'info'][$enrolmentStatus] ?? 'warning' }}">{{ __($enrolmentStatus) }}</span>
                                                 @endif
                                                 @if ($student->full_name_bn)
                                                     <span class="student-name-bn">{{ $student->full_name_bn }}</span>
@@ -243,11 +242,10 @@
                                             $student->academicInformations && $student->academicInformations->isNotEmpty()
                                                 ? $student->academicInformations->last()
                                                 : null;
-                                        $isCheckedOut = ! $student->status
-                                            || ($academicInformation && (
-                                                ($academicInformation->academic_status && $academicInformation->academic_status !== 'active')
-                                                || $academicInformation->is_current === false
-                                            ));
+                                        $enrolmentStatus = $academicInformation
+                                            ? $academicInformation->listStatus($student)
+                                            : ($student->status ? null : 'Checked out');
+                                        $isCheckedOut = $enrolmentStatus === 'Checked out';
                                     @endphp
 
                                     <article class="border rounded-4 overflow-hidden bg-white shadow-sm">
@@ -268,8 +266,8 @@
                                                     <a href="{{ route('students.show', $student->id) }}" class="text-decoration-none">
                                                         <h4 class="mb-0 text-dark" style="font-size:0.92rem;font-weight:700;line-height:1.15;">
                                                             {{ $student->full_name_en }}
-                                                            @if ($isCheckedOut)
-                                                                <span class="student-chip student-chip--warning ml-1">Checked out</span>
+                                                            @if ($enrolmentStatus)
+                                                                <span class="student-chip student-chip--{{ ['Promoted' => 'success', 'Retained' => 'info'][$enrolmentStatus] ?? 'warning' }} ml-1">{{ __($enrolmentStatus) }}</span>
                                                             @endif
                                                         </h4>
                                                     </a>
@@ -441,15 +439,15 @@
 {{-- PDF export: column picker lives here instead of permanently inside the filter bar. --}}
 <div class="modal fade" id="studentsPdfModal" tabindex="-1" role="dialog" aria-labelledby="studentsPdfModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-        <form class="modal-content" method="GET" action="{{ route('students.list-pdf') }}" target="_blank" data-students-pdf-form>
-            <div class="modal-header">
+        <form class="modal-content ds-card" method="GET" action="{{ route('students.list-pdf') }}" target="_blank" data-students-pdf-form>
+            <div class="ds-card__header">
                 <div>
-                    <h5 class="modal-title" id="studentsPdfModalLabel">{{ __('Download PDF list') }}</h5>
-                    <small class="text-muted">{{ __('Uses the current filters. Choose the columns to include.') }}</small>
+                    <h2 class="ds-card__title" id="studentsPdfModalLabel">{{ __('Download PDF list') }}</h2>
+                    <span class="ds-sub">{{ __('Uses the current filters. Choose the columns to include.') }}</span>
                 </div>
-                <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}"><span aria-hidden="true">&times;</span></button>
+                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body ds-section">
                 @foreach (request()->except(['pdf_columns', 'page']) as $key => $value)
                     @if (is_array($value))
                         @foreach ($value as $item)
@@ -459,23 +457,23 @@
                         <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                     @endif
                 @endforeach
-                <div class="form-check mb-3">
-                    <input class="form-check-input" type="checkbox" id="pdf-columns-toggle-all" checked>
-                    <label class="form-check-label font-weight-bold" for="pdf-columns-toggle-all">{{ __('Select all') }}</label>
-                </div>
-                <div class="students-pdf-checks">
+                <label class="ds-check-row" for="pdf-columns-toggle-all" style="margin: 0 0 var(--sp-2);">
+                    <input type="checkbox" id="pdf-columns-toggle-all" checked>
+                    <span>{{ __('Select all') }}</span>
+                </label>
+                <div class="ds-choice-grid students-pdf-checks">
                     @foreach ($pdfColumnOptions as $columnKey => $columnLabel)
-                        <div class="form-check students-pdf-option">
-                            <input class="form-check-input pdf-column-checkbox" type="checkbox" name="pdf_columns[]"
+                        <label class="ds-check-row students-pdf-option" for="pdf-column-{{ $columnKey }}">
+                            <input class="pdf-column-checkbox" type="checkbox" name="pdf_columns[]"
                                 value="{{ $columnKey }}" id="pdf-column-{{ $columnKey }}" checked>
-                            <label class="form-check-label ml-4" for="pdf-column-{{ $columnKey }}">{{ $columnLabel }}</label>
-                        </div>
+                            <span>{{ $columnLabel }}</span>
+                        </label>
                     @endforeach
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-light" data-dismiss="modal">{{ __('Cancel') }}</button>
-                <button type="submit" class="btn btn-primary"><i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>{{ __('Download PDF') }}</button>
+            <div class="ds-card__footer ds-modal-footer">
+                <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
+                <button type="submit" class="ds-btn ds-btn--primary"><i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>{{ __('Download PDF') }}</button>
             </div>
         </form>
     </div>

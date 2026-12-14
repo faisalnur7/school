@@ -218,7 +218,7 @@ class ExamController extends Controller
             );
         }
 
-        $exam->examSubjects()->delete();
+        $exam->examSubjects()->auditedDelete();
         $exam->delete();
 
         return redirect()->route('exams.index')->with('success', 'Draft exam deleted.');

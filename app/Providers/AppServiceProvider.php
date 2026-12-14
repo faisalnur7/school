@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Support\AuditRecorder;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
@@ -16,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->scoped(AuditRecorder::class);
         // Loads each session's BANBEIS population once per request.
         $this->app->singleton(\App\Services\Banbeis\CensusPopulation::class);
     }
@@ -27,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // A queue worker is one long process; read the school settings fresh for each job.
         \Illuminate\Support\Facades\Queue::before(fn () => \App\Models\SchoolSetting::forgetCurrent());
+
+        $this->registerAuditTrail();
 
         RateLimiter::for('student-login', fn ($request) => Limit::perMinute(8)->by(strtolower((string) $request->input('login')).'|'.$request->ip()));
 
@@ -282,5 +288,43 @@ class AppServiceProvider extends ServiceProvider
         }
 
         return compact('routeName', 'pageTitle', 'hubRoute', 'hubLabel', 'breadcrumbs');
+    }
+
+    private function registerAuditTrail(): void
+    {
+        foreach (['created', 'updated', 'deleted'] as $event) {
+            Event::listen("eloquent.{$event}: *", function (string $name, array $models) use ($event) {
+                app(AuditRecorder::class)->record($event, $models[0]);
+            });
+        }
+
+        // Query-level update() and delete() fire no model events. These record the rows
+        // without firing them, so balance and posting hooks behave exactly as before.
+        Builder::macro('auditedDelete', function () {
+            /** @var Builder $this */
+            $models = (clone $this)->get();
+            $result = $this->delete();
+            $models->each(fn ($model) => app(AuditRecorder::class)->record('deleted', $model));
+
+            return $result;
+        });
+
+        Builder::macro('auditedUpdate', function (array $values) {
+            /** @var Builder $this */
+            $models = (clone $this)->get();
+            $result = $this->update($values);
+            $fresh = $models->isEmpty() ? collect() : $models->first()->newQueryWithoutScopes()
+                ->whereKey($models->modelKeys())->get()->keyBy->getKey();
+
+            foreach ($models as $model) {
+                if ($after = $fresh->get($model->getKey())) {
+                    $model->setRawAttributes($after->getAttributes());
+                    $model->syncChanges();
+                    app(AuditRecorder::class)->record('updated', $model);
+                }
+            }
+
+            return $result;
+        });
     }
 }

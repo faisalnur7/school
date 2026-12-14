@@ -146,53 +146,47 @@
 @if($canSell && $activeExam && $formFee > 0)
     <div class="modal fade js-form-sale-modal" id="sellFormModal" tabindex="-1" role="dialog" aria-labelledby="sellFormModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" role="document">
-            <div class="modal-content border-0 shadow">
+            <div class="modal-content ds-card">
                 <form method="POST" action="{{ route('admissions.form-sales.store') }}">
                     @csrf
-                    <div class="modal-header">
+                    <div class="ds-card__header">
                         <div>
-                            <h5 class="modal-title mb-0" id="sellFormModalLabel">{{ __('Sell admission form') }}</h5>
+                            <h2 class="ds-card__title" id="sellFormModalLabel">{{ __('Sell admission form') }}</h2>
                             <small class="ds-muted">{{ __('Form no. :number is given on save', ['number' => $nextFormNumber]) }}</small>
                         </div>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}"><span aria-hidden="true">&times;</span></button>
+                        <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                     </div>
-                    <div class="modal-body">
+                    <div class="modal-body ds-section">
                         <div class="form-row">
-                            <div class="form-group col-md-6">
-                                <label for="saleSession">{{ __('Session') }}</label>
-                                <input id="saleSession" type="text" class="form-control" value="{{ $activeExam->academicSession?->name_en }}" readonly>
+                            <div class="ds-field col-md-6">
+                                <label class="ds-field__label" for="saleSession">{{ __('Session') }}</label>
+                                <input id="saleSession" type="text" class="ds-input" value="{{ $activeExam->academicSession?->name_en }}" readonly>
                             </div>
-                            <div class="form-group col-md-6">
-                                <label for="saleClass">{{ __('Class') }} <span class="text-danger">*</span></label>
-                                <select id="saleClass" name="school_class_id" class="form-control" required>
+                            <div class="ds-field col-md-6">
+                                <label class="ds-field__label" for="saleClass">{{ __('Class') }} <b>*</b></label>
+                                <select id="saleClass" name="school_class_id" class="ds-input" required>
                                     <option value="">{{ __('Select class') }}</option>
                                     @foreach($classes as $class)
                                         <option value="{{ $class->id }}" @selected(old('school_class_id') == $class->id)>{{ $class->name_en }}</option>
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="form-group col-md-6">
-                                <label for="saleBuyer">{{ __('Buyer name') }}</label>
-                                <input id="saleBuyer" type="text" name="buyer_name" value="{{ old('buyer_name') }}" maxlength="255" class="form-control" placeholder="{{ __('Optional') }}">
+                            <div class="ds-field col-md-6">
+                                <label class="ds-field__label" for="saleBuyer">{{ __('Buyer name') }}</label>
+                                <input id="saleBuyer" type="text" name="buyer_name" value="{{ old('buyer_name') }}" maxlength="255" class="ds-input" placeholder="{{ __('Optional') }}">
                             </div>
-                            <div class="form-group col-md-6">
-                                <label for="salePhone">{{ __('Phone') }}</label>
-                                <input id="salePhone" type="text" name="buyer_phone" value="{{ old('buyer_phone') }}" maxlength="30" class="form-control" inputmode="tel" placeholder="{{ __('Optional') }}">
+                            <div class="ds-field col-md-6">
+                                <label class="ds-field__label" for="salePhone">{{ __('Phone') }}</label>
+                                <input id="salePhone" type="text" name="buyer_phone" value="{{ old('buyer_phone') }}" maxlength="30" class="ds-input" inputmode="tel" placeholder="{{ __('Optional') }}">
                             </div>
-                            <div class="form-group col-md-6">
-                                <label for="saleFee">{{ __('Form fee') }}</label>
-                                <div class="input-group">
-                                    <div class="input-group-prepend"><span class="input-group-text">৳</span></div>
-                                    <input id="saleFee" type="text" class="form-control js-sale-fee" value="{{ number_format($formFee, 2, '.', '') }}" readonly>
-                                </div>
-                                <small class="form-text text-muted">{{ __('From “:exam”', ['exam' => $activeExam->name]) }}</small>
+                            <div class="ds-field col-md-6">
+                                <label class="ds-field__label" for="saleFee">{{ __('Form fee') }} (৳)</label>
+                                <input id="saleFee" type="text" class="ds-input js-sale-fee" value="{{ number_format($formFee, 2, '.', '') }}" readonly>
+                                <small class="ds-field__hint">{{ __('From “:exam”', ['exam' => $activeExam->name]) }}</small>
                             </div>
-                            <div class="form-group col-md-6">
-                                <label for="saleDiscount">{{ __('Discount') }}</label>
-                                <div class="input-group">
-                                    <div class="input-group-prepend"><span class="input-group-text">৳</span></div>
-                                    <input id="saleDiscount" type="number" name="discount_amount" value="{{ old('discount_amount', 0) }}" min="0" max="{{ (int) floor($formFee) }}" step="1" inputmode="numeric" class="form-control js-sale-discount">
-                                </div>
+                            <div class="ds-field col-md-6">
+                                <label class="ds-field__label" for="saleDiscount">{{ __('Discount') }} (৳)</label>
+                                <input id="saleDiscount" type="number" name="discount_amount" value="{{ old('discount_amount', 0) }}" min="0" max="{{ (int) floor($formFee) }}" step="1" inputmode="numeric" class="ds-input js-sale-discount">
                             </div>
                         </div>
                         <div class="d-flex justify-content-between align-items-center p-2 rounded" style="background: var(--c-surface-muted);">
@@ -200,7 +194,7 @@
                             <strong>৳<span class="js-sale-total">{{ number_format($formFee, 2, '.', '') }}</span></strong>
                         </div>
                     </div>
-                    <div class="modal-footer">
+                    <div class="ds-card__footer ds-modal-footer">
                         <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
                         <button type="submit" class="ds-btn ds-btn--primary"><i class="fas fa-check" aria-hidden="true"></i>{{ __('Save sale') }}</button>
                     </div>
@@ -215,19 +209,19 @@
         @unless($sale->isCancelled())
             <div class="modal fade" id="cancelSaleModal{{ $sale->id }}" tabindex="-1" role="dialog" aria-labelledby="cancelSaleModalLabel{{ $sale->id }}" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered" role="document">
-                    <div class="modal-content border-0 shadow">
+                    <div class="modal-content ds-card">
                         <form method="POST" action="{{ route('admissions.form-sales.cancel', $sale) }}">
                             @csrf
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="cancelSaleModalLabel{{ $sale->id }}">{{ __('Cancel form :number?', ['number' => $sale->form_number]) }}</h5>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}"><span aria-hidden="true">&times;</span></button>
+                            <div class="ds-card__header">
+                                <h2 class="ds-card__title" id="cancelSaleModalLabel{{ $sale->id }}">{{ __('Cancel form :number?', ['number' => $sale->form_number]) }}</h2>
+                                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                             </div>
-                            <div class="modal-body">
+                            <div class="modal-body ds-section">
                                 <p class="mb-3">{{ __('The ৳:amount income is reversed and the report stops counting this form. The form number stays, marked Cancelled.', ['amount' => number_format((float) $sale->amount, 2)]) }}</p>
-                                <label for="cancelReason{{ $sale->id }}">{{ __('Reason') }} <span class="text-danger">*</span></label>
-                                <input id="cancelReason{{ $sale->id }}" type="text" name="cancel_reason" maxlength="500" class="form-control" required placeholder="{{ __('e.g. wrong class chosen') }}">
+                                <label class="ds-field__label" for="cancelReason{{ $sale->id }}">{{ __('Reason') }} <b>*</b></label>
+                                <input id="cancelReason{{ $sale->id }}" type="text" name="cancel_reason" maxlength="500" class="ds-input" required placeholder="{{ __('e.g. wrong class chosen') }}">
                             </div>
-                            <div class="modal-footer">
+                            <div class="ds-card__footer ds-modal-footer">
                                 <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Keep sale') }}</button>
                                 <button type="submit" class="ds-btn ds-btn--danger">{{ __('Cancel sale') }}</button>
                             </div>
