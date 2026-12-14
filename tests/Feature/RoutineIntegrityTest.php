@@ -21,7 +21,7 @@ class RoutineIntegrityTest extends TestCase
         $controller = file_get_contents(app_path('Http/Controllers/ClassScheduleController.php'));
 
         $this->assertStringContainsString('schedule->routines()->exists()', $controller);
-        $this->assertStringContainsString('schedule->routines()->update', $controller);
+        $this->assertStringContainsString('schedule->routines()->auditedUpdate', $controller);
     }
 
     public function test_class_playground_has_a_complete_snapshot_guard_before_deleting_routines(): void

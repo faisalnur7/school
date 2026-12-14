@@ -252,7 +252,7 @@ class AdmissionController extends Controller
         $data = $request->validate(['name' => 'required|string|max:255', 'academic_session_id' => 'required|exists:academic_sessions,id', 'exam_date' => 'required|date', 'form_fee' => 'required|numeric|min:0.01', 'venue' => 'nullable|string|max:255', 'reporting_time' => 'nullable|string|max:100', 'instructions' => 'nullable|string', 'status' => 'nullable|boolean', 'total_marks' => 'required|array|min:1', 'total_marks.*' => 'required|integer|min:1', 'pass_marks' => 'required|array|min:1', 'pass_marks.*' => 'required|integer|min:0']);
         foreach ($data['pass_marks'] as $classId => $passMark) abort_if((float) $passMark > (float) ($data['total_marks'][$classId] ?? 0), 422, 'Pass mark cannot exceed total marks.');
         return DB::transaction(function () use ($data, $request) {
-            if ($request->boolean('status')) AdmissionExam::where('status', true)->update(['status' => false]);
+            if ($request->boolean('status')) AdmissionExam::where('status', true)->auditedUpdate(['status' => false]);
             $exam = AdmissionExam::create(array_merge(collect($data)->except('pass_marks')->toArray(), ['status' => $request->boolean('status'), 'created_by' => auth()->id()]));
             foreach ($data['pass_marks'] as $classId => $passMark) AdmissionExamClassSetting::create(['admission_exam_id' => $exam->id, 'school_class_id' => $classId, 'total_mark' => $data['total_marks'][$classId], 'pass_mark' => $passMark]);
             return redirect()->route('admissions.exams')->with('success', 'Admission exam created successfully.');
@@ -261,7 +261,7 @@ class AdmissionController extends Controller
 
     public function toggleExam(AdmissionExam $exam)
     {
-        DB::transaction(function () use ($exam) { AdmissionExam::where('status', true)->whereKeyNot($exam->id)->update(['status' => false]); $exam->update(['status' => ! $exam->status]); });
+        DB::transaction(function () use ($exam) { AdmissionExam::where('status', true)->whereKeyNot($exam->id)->auditedUpdate(['status' => false]); $exam->update(['status' => ! $exam->status]); });
         return back()->with('success', 'Exam status updated.');
     }
 
@@ -270,7 +270,7 @@ class AdmissionController extends Controller
         $data = $request->validate(['name' => 'required|string|max:255', 'academic_session_id' => 'required|exists:academic_sessions,id', 'exam_date' => 'required|date', 'form_fee' => 'required|numeric|min:0.01', 'venue' => 'nullable|string|max:255', 'reporting_time' => 'nullable|string|max:100', 'instructions' => 'nullable|string', 'status' => 'nullable|boolean', 'total_marks' => 'required|array|min:1', 'total_marks.*' => 'required|integer|min:1', 'pass_marks' => 'required|array|min:1', 'pass_marks.*' => 'required|integer|min:0']);
         foreach ($data['pass_marks'] as $classId => $passMark) abort_if((float) $passMark > (float) ($data['total_marks'][$classId] ?? 0), 422, 'Pass mark cannot exceed total marks.');
         DB::transaction(function () use ($data, $request, $exam) {
-            if ($request->boolean('status')) AdmissionExam::where('status', true)->where('id', '!=', $exam->id)->update(['status' => false]);
+            if ($request->boolean('status')) AdmissionExam::where('status', true)->where('id', '!=', $exam->id)->auditedUpdate(['status' => false]);
             $exam->update(array_merge(collect($data)->except('pass_marks')->toArray(), ['status' => $request->boolean('status')]));
             foreach ($data['pass_marks'] as $classId => $passMark) AdmissionExamClassSetting::updateOrCreate(['admission_exam_id' => $exam->id, 'school_class_id' => $classId], ['total_mark' => $data['total_marks'][$classId], 'pass_mark' => $passMark]);
         });

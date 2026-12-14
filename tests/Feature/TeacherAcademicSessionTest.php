@@ -39,7 +39,7 @@ class TeacherAcademicSessionTest extends TestCase
 
         $this->assertStringContainsString("'academic_session_ids'", $storeRequest);
         $this->assertStringContainsString("'academic_session_ids'", $updateRequest);
-        $this->assertStringContainsString('academicSessions()->sync', $controller);
+        $this->assertStringContainsString('sync($employee->academicSessions()', $controller);
         $this->assertStringContainsString('academicSessions', $form);
         $this->assertStringContainsString('activeAcademicSessionId', $form);
     }

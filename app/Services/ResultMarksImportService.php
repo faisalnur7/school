@@ -125,7 +125,7 @@ class ResultMarksImportService
         if ($all) {
             $deleted = ExamMark::query()
                 ->whereIn('exam_id', $exams->pluck('id'))
-                ->delete();
+                ->auditedDelete();
 
             return [
                 'session' => [
@@ -181,7 +181,7 @@ class ResultMarksImportService
             $deleted = ExamMark::query()
                 ->whereIn('exam_id', $exams->pluck('id'))
                 ->whereIn('student_id', $students->pluck('id'))
-                ->delete();
+                ->auditedDelete();
 
             $summary[] = [
                 'cohort' => $cohortLabel,
@@ -726,7 +726,7 @@ class ResultMarksImportService
         ExamMark::query()
             ->whereIn('exam_id', $examIds)
             ->whereIn('student_id', $studentIds)
-            ->delete();
+            ->auditedDelete();
     }
 
     private function roundToHalf(float $value): float

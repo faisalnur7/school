@@ -192,51 +192,39 @@
 
             <div class="modal fade" id="duplicateFeeSetsModal" tabindex="-1" role="dialog" aria-labelledby="duplicateFeeSetsModalLabel" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered" role="document">
-                    <div class="modal-content border-0 shadow duplicate-fee-sets-modal-content">
-                        <div class="modal-header duplicate-fee-sets-modal-header text-white">
-                            <h5 class="modal-title text-white" id="duplicateFeeSetsModalLabel">
-                                <span class="duplicate-fee-sets-modal-icon"><i class="fas fa-copy"></i></span>
-                                <span>Duplicate Fee Sets</span>
-                            </h5>
-                            <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
+                    <div class="modal-content ds-card">
+                        <div class="ds-card__header">
+                            <div>
+                                <h2 class="ds-card__title" id="duplicateFeeSetsModalLabel">{{ __('Duplicate Fee Sets') }}</h2>
+                                <span class="ds-sub">{{ __('All fee sets and their categories are copied to the target session.') }}</span>
+                            </div>
+                            <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                         </div>
                         <form method="POST" action="{{ route('fee-sets.duplicate') }}">
                             @csrf
-                            <div class="modal-body duplicate-fee-sets-modal-body">
-                                <div class="duplicate-fee-sets-modal-intro mb-4">
-                                    <div class="duplicate-fee-sets-modal-intro-icon"><i class="fas fa-layer-group"></i></div>
-                                    <div>
-                                        <div class="font-weight-bold text-dark mb-1">Start with an existing fee structure</div>
-                                        <div class="text-muted small">All fee sets and their categories will be copied to the target session.</div>
-                                    </div>
-                                </div>
-                                <div class="form-group duplicate-fee-sets-field">
-                                    <label for="fee-sets-create-source-session-id" class="small font-weight-bold">Copy from session <span class="text-danger">*</span></label>
-                                    <select id="fee-sets-create-source-session-id" name="source_session_id" class="form-control form-control-sm" required>
-                                        <option value="">Select source session</option>
+                            <div class="modal-body ds-section">
+                                <div class="ds-field">
+                                    <label class="ds-field__label" for="fee-sets-create-source-session-id">{{ __('Copy from session') }} <b>*</b></label>
+                                    <select id="fee-sets-create-source-session-id" name="source_session_id" class="ds-input" required>
+                                        <option value="">{{ __('Select source session') }}</option>
                                         @foreach ($sessions as $session)
                                             <option value="{{ $session->id }}">{{ $session->name_en }}</option>
                                         @endforeach
                                     </select>
                                 </div>
-                                <div class="duplicate-fee-sets-transfer-arrow"><i class="fas fa-arrow-down"></i></div>
-                                <div class="form-group duplicate-fee-sets-field mb-0">
-                                    <label for="fee-sets-create-target-session-id" class="small font-weight-bold">Copy to session <span class="text-danger">*</span></label>
-                                    <select id="fee-sets-create-target-session-id" name="target_session_id" class="form-control form-control-sm" required>
-                                        <option value="">Select target session</option>
+                                <div class="ds-field">
+                                    <label class="ds-field__label" for="fee-sets-create-target-session-id">{{ __('Copy to session') }} <b>*</b></label>
+                                    <select id="fee-sets-create-target-session-id" name="target_session_id" class="ds-input" required>
+                                        <option value="">{{ __('Select target session') }}</option>
                                         @foreach ($sessions as $session)
                                             <option value="{{ $session->id }}">{{ $session->name_en }}</option>
                                         @endforeach
                                     </select>
                                 </div>
                             </div>
-                            <div class="modal-footer duplicate-fee-sets-modal-footer">
-                                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancel</button>
-                                <button type="submit" class="btn btn-primary duplicate-fee-sets-submit">
-                                    <i class="fas fa-copy mr-1"></i>Duplicate Fee Sets
-                                </button>
+                            <div class="ds-card__footer ds-modal-footer">
+                                <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
+                                <button type="submit" class="ds-btn ds-btn--primary duplicate-fee-sets-submit">{{ __('Duplicate Fee Sets') }}</button>
                             </div>
                         </form>
                     </div>
@@ -422,113 +410,6 @@
         vertical-align: middle;
     }
 
-    .duplicate-fee-sets-modal-content {
-        border-radius: 0.85rem;
-        overflow: hidden;
-    }
-
-    .duplicate-fee-sets-modal-header {
-        background: linear-gradient(135deg, #2563eb, #1d4ed8);
-        border-bottom: 0;
-        padding: 1rem 1.25rem;
-    }
-
-    .duplicate-fee-sets-modal-header .modal-title {
-        display: flex;
-        align-items: center;
-        font-size: 1rem;
-        letter-spacing: 0.01em;
-    }
-
-    .duplicate-fee-sets-modal-icon,
-    .duplicate-fee-sets-modal-intro-icon {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex: 0 0 auto;
-    }
-
-    .duplicate-fee-sets-modal-icon {
-        width: 2rem;
-        height: 2rem;
-        margin-right: 0.65rem;
-        border-radius: 0.55rem;
-        background: rgba(255, 255, 255, 0.18);
-    }
-
-    .duplicate-fee-sets-modal-header .close {
-        opacity: 0.8;
-        font-size: 1.35rem;
-    }
-
-    .duplicate-fee-sets-modal-header .close:hover {
-        opacity: 1;
-    }
-
-    .duplicate-fee-sets-modal-body {
-        padding: 1.35rem 1.25rem 1.15rem;
-    }
-
-    .duplicate-fee-sets-modal-intro {
-        display: flex;
-        align-items: flex-start;
-        padding: 0.85rem;
-        border: 1px solid #dbeafe;
-        border-radius: 0.65rem;
-        background: #eff6ff;
-    }
-
-    .duplicate-fee-sets-modal-intro-icon {
-        width: 2rem;
-        height: 2rem;
-        margin-right: 0.7rem;
-        border-radius: 50%;
-        color: #2563eb;
-        background: #dbeafe;
-    }
-
-    .duplicate-fee-sets-field label {
-        color: #334155;
-        margin-bottom: 0.4rem;
-    }
-
-    .duplicate-fee-sets-field .form-control {
-        height: 2.7rem;
-        border-color: #cbd5e1;
-        border-radius: 0.5rem;
-    }
-
-    .duplicate-fee-sets-field .form-control:focus {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.12);
-    }
-
-    .duplicate-fee-sets-transfer-arrow {
-        width: 1.8rem;
-        height: 1.8rem;
-        margin: -0.15rem auto 0.35rem;
-        border: 1px solid #bfdbfe;
-        border-radius: 50%;
-        color: #2563eb;
-        background: #fff;
-        font-size: 0.7rem;
-        line-height: 1.65rem;
-        text-align: center;
-    }
-
-    .duplicate-fee-sets-modal-footer {
-        gap: 0.55rem;
-        padding: 0.9rem 1.25rem 1.1rem;
-        border-top: 1px solid #e2e8f0;
-        background: #f8fafc;
-    }
-
-    .duplicate-fee-sets-submit {
-        padding: 0.6rem 1rem;
-        border-radius: 0.5rem;
-        font-weight: 600;
-    }
-
     @media (max-width: 767.98px) {
         .classwise-fee-sets-card .card-header > .d-flex {
             align-items: flex-start !important;
@@ -539,20 +420,6 @@
         }
 
         .classwise-fee-sets-card .fee-session-filter select {
-            flex: 1 1 auto;
-        }
-
-        .duplicate-fee-sets-modal-body,
-        .duplicate-fee-sets-modal-footer {
-            padding-right: 1rem;
-            padding-left: 1rem;
-        }
-
-        .duplicate-fee-sets-modal-footer {
-            flex-wrap: wrap;
-        }
-
-        .duplicate-fee-sets-submit {
             flex: 1 1 auto;
         }
     }

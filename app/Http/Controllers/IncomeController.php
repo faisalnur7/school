@@ -196,7 +196,7 @@ class IncomeController extends Controller
         // delete matching transaction record if exists
         Transaction::where('transactionable_type', Income::class)
             ->where('transactionable_id', $income->id)
-            ->delete();
+            ->auditedDelete();
 
         return redirect()->route('incomes.index')->with('success', 'Income deleted successfully.');
     }

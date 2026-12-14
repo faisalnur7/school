@@ -546,7 +546,7 @@ class GenerateIdCardSettingsTest extends TestCase
         $this->assertStringNotContainsString('id="filterForm"', $page);
         $this->assertStringNotContainsString('class="id-card-pages"', $page);
         // the way back keeps the filters
-        $this->assertStringContainsString('class="btn btn-outline-secondary btn-sm align-self-center js-id-card-settings-back"', $page);
+        $this->assertStringContainsString('class="ds-btn ds-btn--secondary ds-btn--sm align-self-center js-id-card-settings-back"', $page);
         $this->assertStringContainsString('section_id=' . $section->id, str_replace('&amp;', '&', $page));
     }
 

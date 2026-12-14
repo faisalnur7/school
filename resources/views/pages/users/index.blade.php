@@ -10,6 +10,9 @@
     ];
     $actor = auth()->user();
     $actorIsPlatformAdmin = $actor?->isPlatformAdmin();
+    $canEditRoles = $actor?->hasPermission('edit_users');
+    // The same roles the edit form offers.
+    $bulkRoles = $roles->filter(fn ($role) => ! $role->is_reserved || ($actorIsPlatformAdmin && $role->isInstituteSuperAdmin()));
 @endphp
 <div class="container-fluid py-3">
     <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
@@ -23,6 +26,9 @@
         <div class="ds-stat-chips">
             <span class="ds-stat-chip">{{ $hasFilters ? __('Users (filtered)') : __('Users') }} <strong>{{ number_format($tabCounts['all']) }}</strong></span>
             <span class="ds-stat-chip">{{ __('Super admins') }} <strong>{{ number_format($superAdmins) }}</strong></span>
+            @if($withoutRole > 0)
+                <a href="{{ route('users.index', ['role' => 'none']) }}" class="ds-stat-chip ds-stat-chip--warning">{{ __('No role') }} <strong>{{ number_format($withoutRole) }}</strong></a>
+            @endif
             <a href="{{ route('users.create') }}" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add user') }}</a>
         </div>
     </header>
@@ -44,6 +50,7 @@
             <input type="search" name="search" value="{{ $search }}" class="ds-input ds-toolbar__grow" aria-label="{{ __('Search users') }}" placeholder="{{ __('Search by name or email') }}">
             <select name="role" class="ds-input" aria-label="{{ __('Role') }}">
                 <option value="">{{ __('All roles') }}</option>
+                <option value="none" @selected($selectedRole === 'none')>{{ __('No role') }}</option>
                 @foreach($roles as $role)
                     <option value="{{ $role->id }}" @selected($selectedRole === (string) $role->id)>{{ $role->name }}</option>
                 @endforeach
@@ -54,10 +61,29 @@
             @endif
         </form>
 
+        @if($canEditRoles)
+            <form id="bulkRoleForm" method="POST" action="{{ route('users.bulk-role') }}" class="ds-selection" data-bulk-role
+                  data-confirm="" data-confirm-text="{{ __('They will get everything that role allows.') }}"
+                  data-confirm-action="{{ __('Change role') }}" data-confirm-cancel="{{ __('Cancel') }}" data-confirm-tone="primary"
+                  data-none="{{ __('Tick users to change their role') }}" data-some="{{ __(':count selected') }}"
+                  data-question="{{ __('Change the role to :role (:count selected)?') }}">
+                @csrf
+                <span data-bulk-count aria-live="polite">{{ __('Tick users to change their role') }}</span>
+                <select name="role_id" class="ds-input no-select2" style="width: 200px; margin-left: auto;" aria-label="{{ __('New role') }}" required>
+                    <option value="">{{ __('Choose a role') }}</option>
+                    @foreach($bulkRoles as $role)
+                        <option value="{{ $role->id }}">{{ $role->name }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="ds-btn ds-btn--primary ds-btn--sm" disabled>{{ __('Change role') }}</button>
+            </form>
+        @endif
+
         <div class="ds-table-wrap">
             <table class="ds-table ds-table--compact">
                 <thead>
                     <tr>
+                        @if($canEditRoles)<th class="ds-check"><input type="checkbox" data-bulk-all aria-label="{{ __('Select all on this page') }}"></th>@endif
                         <th data-stack-title>{{ __('User') }}</th>
                         <th>{{ __('Role') }}</th>
                         <th>{{ __('Active') }}</th>
@@ -72,6 +98,13 @@
                             $hasPhoto = $user->image && file_exists(public_path($user->image));
                         @endphp
                         <tr>
+                            @if($canEditRoles)
+                                <td class="ds-check">
+                                    @if($canManage && $user->id !== $actor->id)
+                                        <input type="checkbox" name="user_ids[]" value="{{ $user->id }}" form="bulkRoleForm" data-bulk-item aria-label="{{ __('Select :name', ['name' => $user->name]) }}">
+                                    @endif
+                                </td>
+                            @endif
                             <td style="min-width: 220px;">
                                 <div class="ds-person">
                                     <span class="ds-avatar">@if($hasPhoto)<img src="{{ asset($user->image) }}" alt="">@else{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}@endif</span>
@@ -93,6 +126,9 @@
                                 @endif
                                 @if($user->is_super_admin)
                                     <span class="ds-tag ds-tag--danger">{{ __('Super Admin') }}</span>
+                                @endif
+                                @if($user->employee?->employee_type)
+                                    <span class="ds-sub">{{ __('Employee: :type', ['type' => ucfirst($user->employee->employee_type)]) }}</span>
                                 @endif
                             </td>
                             <td>
@@ -128,7 +164,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="ds-table__empty">
+                            <td colspan="{{ $canEditRoles ? 5 : 4 }}" class="ds-table__empty">
                                 @if($hasFilters || $status !== 'all')
                                     {{ __('No users match these filters.') }}
                                 @else
@@ -146,4 +182,30 @@
         @endif
     </div>
 </div>
+
+<script>
+    (function () {
+        const form = document.querySelector('[data-bulk-role]');
+        if (!form) return;
+        const all = document.querySelector('[data-bulk-all]');
+        const items = Array.from(document.querySelectorAll('[data-bulk-item]'));
+        const role = form.querySelector('select');
+
+        function update() {
+            const count = items.filter((item) => item.checked).length;
+            form.querySelector('[data-bulk-count]').textContent = count ? form.dataset.some.replace(':count', count) : form.dataset.none;
+            form.classList.toggle('is-active', count > 0);
+            form.querySelector('[type="submit"]').disabled = !count || !role.value;
+            form.dataset.confirm = form.dataset.question.replace(':count', count).replace(':role', role.options[role.selectedIndex].text);
+            all.disabled = items.length === 0;
+            all.checked = items.length > 0 && count === items.length;
+            all.indeterminate = count > 0 && count < items.length;
+        }
+
+        all.addEventListener('change', () => { items.forEach((item) => { item.checked = all.checked; }); update(); });
+        items.forEach((item) => item.addEventListener('change', update));
+        role.addEventListener('change', update);
+        update();
+    })();
+</script>
 @endsection

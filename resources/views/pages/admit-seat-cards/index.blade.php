@@ -1304,7 +1304,7 @@
                     </div>
                     <div class="modal-header card-settings-modal-header">
                         <div>
-                            <h5 class="modal-title mb-1" id="cardSettingsModalLabel">
+                            <h5 class="ds-card__title mb-1" id="cardSettingsModalLabel">
                                 {{ old('card_type', $cardType ?? 'admit_card') === 'seat_card' ? 'Seat Card Settings' : 'Admit Card Settings' }}
                             </h5>
                             <small class="text-muted d-block" id="cardSettingsModalTypeLabel">Switch between admit and
@@ -1312,7 +1312,7 @@
                             <small class="text-muted d-block">Save a single layout profile for search, print, and PDF
                                 output.</small>
                         </div>
-                        <button type="button" class="btn btn-outline-info btn-sm ml-auto mr-2"
+                        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm ml-auto mr-2"
                             data-toggle="modal" data-target="#admitSeatUserManualModal">
                             <i class="fas fa-book-open mr-1" aria-hidden="true"></i>User Manual
                         </button>
@@ -1329,13 +1329,13 @@
                             changes</span>
                         @if ($settingsOnly ?? false)
                             <a href="{{ route('results.admit-seat-cards.index', ['card_type' => $cardType ?? 'admit_card']) }}"
-                                class="close card-settings-modal-close" aria-label="Close">
-                                <span aria-hidden="true">×</span>
+                                class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm card-settings-modal-close" aria-label="Close">
+                                <i class="fas fa-times" aria-hidden="true"></i>
                             </a>
                         @else
-                            <button type="button" class="close card-settings-modal-close" data-dismiss="modal"
+                            <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm card-settings-modal-close" data-dismiss="modal"
                                 aria-label="Close">
-                            <span aria-hidden="true">×</span>
+                            <i class="fas fa-times" aria-hidden="true"></i>
                             </button>
                         @endif
                     </div>
@@ -2594,11 +2594,11 @@
                         <div class="modal-footer card-settings-modal-footer">
                             @if ($settingsOnly ?? false)
                                 <a href="{{ route('results.admit-seat-cards.index', ['card_type' => $cardType ?? 'admit_card']) }}"
-                                    class="btn btn-outline-secondary">Close</a>
+                                    class="ds-btn ds-btn--secondary">Close</a>
                             @else
-                                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Close</button>
+                                <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">Close</button>
                             @endif
-                            <button type="submit" class="btn btn-primary">Save Settings</button>
+                            <button type="submit" class="ds-btn ds-btn--primary">Save Settings</button>
                         </div>
                 </form>
             </div>
@@ -2609,12 +2609,12 @@
     <div class="modal fade" id="admitSeatUserManualModal" tabindex="-1" role="dialog"
         aria-labelledby="admitSeatUserManualModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="admitSeatUserManualModalLabel">Admit / Seat Card User Manual</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            <div class="modal-content ds-card">
+                <div class="ds-card__header">
+                    <h2 class="ds-card__title" id="admitSeatUserManualModalLabel">Admit / Seat Card User Manual</h2>
+                    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                 </div>
-                <div class="modal-body small">
+                <div class="modal-body ds-section small">
                     <h6 class="font-weight-bold">1. Choose the card profile</h6>
                     <p>Use Admit Card or Seat Card at the top of the settings panel. Each profile is saved separately.</p>
 
@@ -2633,12 +2633,12 @@
                     <h6 class="font-weight-bold">6. Print safety</h6>
                     <p>Warnings appear when content leaves the card area or overlaps the footer. Move the element, reduce spacing, or increase the card height before printing.</p>
 
-                    <div class="alert alert-info py-2 mb-0">
+                    <div class="ds-note">
                         Save Settings after editing. The saved profile is used by search results, print output, and PDF output.
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-primary" data-dismiss="modal">Got it</button>
+                <div class="ds-card__footer ds-modal-footer">
+                    <button type="button" class="ds-btn ds-btn--primary" data-dismiss="modal">Got it</button>
                 </div>
             </div>
         </div>

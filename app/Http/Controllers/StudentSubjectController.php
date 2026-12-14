@@ -189,7 +189,7 @@ class StudentSubjectController extends Controller
             StudentSubject::where('student_id', $student->id)
                 ->where('academic_session_id', $sessionId)
                 ->where('is_mandatory', false)
-                ->delete();
+                ->auditedDelete();
 
             $applicableSubjectIds = SubjectClassAssignment::where('school_class_id', $classId)
                 ->whereIn('subject_id', $subjectIds)

@@ -212,7 +212,7 @@ class RoutineController extends Controller
         $hiddenIds = $this->routineTeachers()->pluck('id')->map(fn ($id) => (int) $id)->diff($visibleIds)->values();
 
         DB::transaction(function () use ($hiddenIds) {
-            RoutineHiddenTeacher::query()->delete();
+            RoutineHiddenTeacher::query()->auditedDelete();
             if ($hiddenIds->isNotEmpty()) {
                 RoutineHiddenTeacher::insert($hiddenIds->map(fn ($id) => [
                     'teacher_id' => $id,
@@ -351,7 +351,7 @@ class RoutineController extends Controller
 
         DB::transaction(function () use ($changes, $deletedIds, $sessionId, $teacherOrder) {
             if ($deletedIds->isNotEmpty()) {
-                ClassRoutine::whereIn('id', $deletedIds)->delete();
+                ClassRoutine::whereIn('id', $deletedIds)->auditedDelete();
             }
 
             foreach ($changes as $change) {
@@ -380,7 +380,7 @@ class RoutineController extends Controller
 
             RoutineTeacherOrder::where('academic_session_id', $sessionId)
                 ->when($teacherOrder->isNotEmpty(), fn ($query) => $query->whereNotIn('teacher_id', $teacherOrder->all()))
-                ->delete();
+                ->auditedDelete();
 
             if ($teacherOrder->isNotEmpty()) {
                 RoutineTeacherOrder::upsert(
@@ -702,7 +702,7 @@ class RoutineController extends Controller
             ClassRoutine::query()
                 ->where($context)
                 ->whereNotIn('id', $keptIds ?: [0])
-                ->delete();
+                ->auditedDelete();
         });
 
         return response()->json(['message' => 'Routine saved successfully.']);

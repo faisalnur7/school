@@ -155,17 +155,17 @@
                             {{-- Edit Modal --}}
                             <div class="modal fade" id="editModal{{ $a->id }}" tabindex="-1">
                                 <div class="modal-dialog">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h5 class="modal-title">Edit Allocation</h5>
-                                            <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                                    <div class="modal-content ds-card">
+                                        <div class="ds-card__header">
+                                            <h2 class="ds-card__title">Edit Allocation</h2>
+                                            <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                                         </div>
                                         <form method="POST" action="{{ route('budget-allocations.update', $a->id) }}">
                                             @csrf @method('PUT')
-                                            <div class="modal-body">
-                                                <div class="form-group">
-                                                    <label>Account (Budget Head)</label>
-                                                    <select name="account_id" class="form-control" required>
+                                            <div class="modal-body ds-section">
+                                                <div class="ds-field">
+                                                    <label class="ds-field__label">Account (Budget Head)</label>
+                                                    <select name="account_id" class="ds-input" required>
                                                         @foreach($accountGroups as $group)
                                                             @if($group->accounts->count())
                                                             <optgroup label="{{ $group->name }}">
@@ -179,39 +179,39 @@
                                                         @endforeach
                                                     </select>
                                                 </div>
-                                                <div class="form-group">
-                                                    <label>Expense Category</label>
-                                                    <select name="expense_category_id" class="form-control">
+                                                <div class="ds-field">
+                                                    <label class="ds-field__label">Expense Category</label>
+                                                    <select name="expense_category_id" class="ds-input">
                                                         <option value="">Auto from Account</option>
                                                         @foreach($categories as $c)
                                                             <option value="{{ $c->id }}" {{ $a->expense_category_id == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
                                                         @endforeach
                                                     </select>
                                                 </div>
-                                                <div class="form-group">
-                                                    <label>Amount</label>
-                                                    <input type="number" name="amount" step="0.01" class="form-control" value="{{ $a->amount }}" required>
+                                                <div class="ds-field">
+                                                    <label class="ds-field__label">Amount</label>
+                                                    <input type="number" name="amount" step="0.01" class="ds-input" value="{{ $a->amount }}" required>
                                                 </div>
                                                 <div class="row">
                                                     <div class="col-6">
-                                                        <div class="form-group">
-                                                            <label>Period</label>
-                                                            <select name="period" class="form-control">
+                                                        <div class="ds-field">
+                                                            <label class="ds-field__label">Period</label>
+                                                            <select name="period" class="ds-input">
                                                                 <option value="yearly"  {{ $a->period === 'yearly'  ? 'selected' : '' }}>Yearly</option>
                                                                 <option value="monthly" {{ $a->period === 'monthly' ? 'selected' : '' }}>Monthly</option>
                                                             </select>
                                                         </div>
                                                     </div>
                                                     <div class="col-6">
-                                                        <div class="form-group">
-                                                            <label>Fiscal Year</label>
-                                                            <input type="number" name="fiscal_year" class="form-control" value="{{ $a->fiscal_year }}" required>
+                                                        <div class="ds-field">
+                                                            <label class="ds-field__label">Fiscal Year</label>
+                                                            <input type="number" name="fiscal_year" class="ds-input" value="{{ $a->fiscal_year }}" required>
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div class="form-group">
-                                                    <label>Month</label>
-                                                    <select name="fiscal_month" class="form-control">
+                                                <div class="ds-field">
+                                                    <label class="ds-field__label">Month</label>
+                                                    <select name="fiscal_month" class="ds-input">
                                                         <option value="">—</option>
                                                         @foreach(range(1,12) as $m)
                                                             <option value="{{ $m }}" {{ $a->fiscal_month == $m ? 'selected' : '' }}>
@@ -220,14 +220,14 @@
                                                         @endforeach
                                                     </select>
                                                 </div>
-                                                <div class="form-group">
-                                                    <label>Notes</label>
-                                                    <textarea name="notes" class="form-control" rows="2">{{ $a->notes }}</textarea>
+                                                <div class="ds-field">
+                                                    <label class="ds-field__label">Notes</label>
+                                                    <textarea name="notes" class="ds-input" rows="2">{{ $a->notes }}</textarea>
                                                 </div>
                                             </div>
-                                            <div class="modal-footer">
-                                                <button class="btn btn-success">Update</button>
-                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                                            <div class="ds-card__footer ds-modal-footer">
+                                                <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="ds-btn ds-btn--primary">Update</button>
                                             </div>
                                         </form>
                                     </div>

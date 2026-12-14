@@ -191,7 +191,7 @@ class FeeWaiverService
             }
 
             if ($status !== $fee->status) {
-                Fee::whereKey($fee->id)->update(['status' => $status]);
+                Fee::whereKey($fee->id)->auditedUpdate(['status' => $status]);
                 $changed++;
             }
         }

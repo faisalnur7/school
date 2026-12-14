@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\HR;
 
+use App\Support\AuditRecorder;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreEmployeeRequest;
 use App\Http\Requests\UpdateEmployeeRequest;
@@ -114,7 +115,7 @@ class EmployeeController extends Controller
             $employee = Employee::create($data);
 
             if ($employee->employee_type === 'teacher') {
-                $employee->academicSessions()->sync($academicSessionIds);
+                app(AuditRecorder::class)->sync($employee->academicSessions(), $academicSessionIds);
             }
 
             $this->syncEmployeeQualifications($employee, $qualificationRows);
@@ -189,9 +190,9 @@ class EmployeeController extends Controller
             $employee->update($data);
 
             if ($employee->employee_type === 'teacher') {
-                $employee->academicSessions()->sync($academicSessionIds);
+                app(AuditRecorder::class)->sync($employee->academicSessions(), $academicSessionIds);
             } else {
-                $employee->academicSessions()->detach();
+                app(AuditRecorder::class)->sync($employee->academicSessions(), []);
             }
 
             $this->syncEmployeeQualifications($employee, $qualificationRows);
