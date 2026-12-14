@@ -1,58 +1,91 @@
 @extends('layouts.master')
 
+{{-- Compact list page: see docs/design/compact-admin-ui.md and docs/design/compact-tables.md --}}
 @section('contents')
-<div class="container-fluid">
-    <x-page-header title="Permissions" :subtitle="__('Individual actions that can be granted to a role.')">
-        <a href="{{ route('permissions.create') }}" class="btn btn-primary btn-sm">
-            + Add Permission
-        </a>
-    </x-page-header>
+@php($hasFilters = $search !== '' || $selectedCategory !== null)
+<div class="container-fluid py-3">
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <div class="ds-crumb">
+                @if(auth()->user()?->hasPermission('view_users'))<a href="{{ route('users.hub') }}">{{ __('Users & Roles') }}</a>@else{{ __('Users & Roles') }}@endif
+                / {{ __('Permissions') }}
+            </div>
+            <h1 class="ds-page-header__title">{{ __('Permissions') }}</h1>
+        </div>
+        <div class="ds-stat-chips">
+            <span class="ds-stat-chip">{{ $hasFilters ? __('Permissions (filtered)') : __('Permissions') }} <strong>{{ number_format($permissions->total()) }}</strong></span>
+            <a href="{{ route('permissions.create') }}" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add permission') }}</a>
+        </div>
+    </header>
 
-    <div class="card">
+    <x-flash />
 
-        @if ($permissions->isEmpty())
-            <div class="text-center text-muted py-4">No permissions found</div>
-        @else
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
+    <div class="ds-card">
+        <form method="GET" class="ds-toolbar" role="search">
+            <input type="search" name="search" value="{{ $search }}" class="ds-input ds-toolbar__grow" aria-label="{{ __('Search permissions') }}" placeholder="{{ __('Search by name, code or description') }}">
+            <select name="category" class="ds-input" aria-label="{{ __('Category') }}">
+                <option value="">{{ __('All categories') }}</option>
+                @foreach($categories as $category)
+                    <option value="{{ $category->id }}" @selected($selectedCategory === (string) $category->id)>{{ $category->name }}</option>
+                @endforeach
+                <option value="none" @selected($selectedCategory === 'none')>{{ __('Uncategorized') }}</option>
+            </select>
+            <button class="ds-btn ds-btn--primary" type="submit">{{ __('Filter') }}</button>
+            @if($hasFilters)
+                <a href="{{ route('permissions.index') }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>
+            @endif
+        </form>
+
+        <div class="ds-table-wrap">
+            <table class="ds-table ds-table--compact">
+                <thead>
+                    <tr>
+                        <th data-stack-title>{{ __('Permission') }}</th>
+                        <th>{{ __('Category') }}</th>
+                        <th>{{ __('Description') }}</th>
+                        <th class="ds-actions">{{ __('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($permissions as $permission)
                         <tr>
-                            <th>#</th>
-                            <th>Name</th>
-                            <th>Display Name</th>
-                            <th>Category</th>
-                            <th>Description</th>
-                            <th width="150">Action</th>
+                            <td style="min-width: 220px;">
+                                <span style="font-weight: var(--fw-semibold)">{{ $permission->display_name }}</span>
+                                <span class="ds-sub">{{ $permission->name }}</span>
+                            </td>
+                            <td><span class="ds-tag">{{ $permission->category?->name ?? __('Uncategorized') }}</span></td>
+                            <td style="max-width: 420px;">
+                                @if($permission->description)
+                                    {{ \Illuminate\Support\Str::limit($permission->description, 100) }}
+                                @else
+                                    <span class="ds-muted">—</span>
+                                @endif
+                            </td>
+                            <td class="ds-actions">
+                                <a href="{{ route('permissions.edit', $permission->id) }}" class="ds-btn ds-btn--secondary ds-btn--sm"><i class="fas fa-pen" aria-hidden="true"></i>{{ __('Edit') }}</a>
+                                <x-row-actions :label="__('More actions for :name', ['name' => $permission->name])">
+                                    <x-row-actions.item :action="route('permissions.destroy', $permission->id)" method="DELETE" icon="fa-trash" danger
+                                        :confirm="__('Delete this permission?')" :confirm-action="__('Delete permission')" :confirm-cancel="__('Keep permission')">{{ __('Delete') }}</x-row-actions.item>
+                                </x-row-actions>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($permissions as $permission)
-                            <tr>
-                                <td>{{ $loop->iteration }}</td>
-                                <td><code>{{ $permission->name }}</code></td>
-                                <td>{{ $permission->display_name }}</td>
-                                <td>
-                                    @if ($permission->category)
-                                        <span class="badge badge-info">{{ $permission->category->name }}</span>
-                                    @else
-                                        <span class="badge badge-secondary">Uncategorized</span>
-                                    @endif
-                                </td>
-                                <td>{{ Str::limit($permission->description, 40) }}</td>
-                                <td class="text-center">
-                                    <x-row-actions :label="__('Actions for :name', ['name' => $permission->name])">
-                                        <x-row-actions.item href="{{ route('permissions.edit', $permission->id) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
-                                        <x-row-actions.item action="{{ route('permissions.destroy', $permission->id) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this permission?') }}" confirm-action="{{ __('Delete permission') }}" confirm-cancel="{{ __('Keep permission') }}">{{ __('Delete') }}</x-row-actions.item>
-                                    </x-row-actions>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-            <div class="d-flex justify-content-center mt-3">
-                {{ $permissions->links() }}
-            </div>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="ds-table__empty">
+                                @if($hasFilters)
+                                    {{ __('No permissions match these filters.') }}
+                                @else
+                                    {{ __('No permissions yet.') }} <a href="{{ route('permissions.create') }}">{{ __('Add a permission') }}</a>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if($permissions->hasPages())
+            <div class="ds-pager-row">{{ $permissions->links() }}</div>
         @endif
     </div>
 </div>

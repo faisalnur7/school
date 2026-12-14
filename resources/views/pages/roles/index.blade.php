@@ -1,54 +1,82 @@
 @extends('layouts.master')
 
+{{-- Compact list page: see docs/design/compact-admin-ui.md and docs/design/compact-tables.md --}}
 @section('contents')
-<div class="container-fluid">
-    <x-page-header title="Roles" :subtitle="__('Roles decide what each user can see and do.')">
-        <a href="{{ route('roles.create') }}" class="btn btn-primary btn-sm">
-            + Add Role
-        </a>
-    </x-page-header>
+<div class="container-fluid py-3">
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <div class="ds-crumb">
+                @if(auth()->user()?->hasPermission('view_users'))<a href="{{ route('users.hub') }}">{{ __('Users & Roles') }}</a>@else{{ __('Users & Roles') }}@endif
+                / {{ __('Roles') }}
+            </div>
+            <h1 class="ds-page-header__title">{{ __('Roles') }}</h1>
+        </div>
+        <div class="ds-stat-chips">
+            <span class="ds-stat-chip">{{ $search !== '' ? __('Roles (filtered)') : __('Roles') }} <strong>{{ number_format($roles->total()) }}</strong></span>
+            <a href="{{ route('roles.create') }}" class="ds-btn ds-btn--primary ds-btn--sm"><i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add role') }}</a>
+        </div>
+    </header>
 
-    <div class="card">
+    <x-flash />
 
-        @if ($roles->isEmpty())
-            <div class="text-center text-muted py-4">No roles found</div>
-        @else
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
+    <div class="ds-card">
+        <form method="GET" class="ds-toolbar" role="search">
+            <input type="search" name="search" value="{{ $search }}" class="ds-input ds-toolbar__grow" aria-label="{{ __('Search roles') }}" placeholder="{{ __('Search by name or description') }}">
+            <button class="ds-btn ds-btn--primary" type="submit">{{ __('Filter') }}</button>
+            @if($search !== '')
+                <a href="{{ route('roles.index') }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>
+            @endif
+        </form>
+
+        <div class="ds-table-wrap">
+            <table class="ds-table ds-table--compact">
+                <thead>
+                    <tr>
+                        <th data-stack-title>{{ __('Role') }}</th>
+                        <th class="ds-num">{{ __('Permissions') }}</th>
+                        <th class="ds-num">{{ __('Users') }}</th>
+                        <th class="ds-actions">{{ __('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($roles as $role)
                         <tr>
-                            <th>#</th>
-                            <th>Name</th>
-                            <th>Description</th>
-                            <th>Permissions</th>
-                            <th width="150">Action</th>
+                            <td style="min-width: 220px; max-width: 460px;">
+                                <span style="font-weight: var(--fw-semibold)">{{ $role->name }}</span>
+                                @if($role->description)<span class="ds-sub">{{ \Illuminate\Support\Str::limit($role->description, 100) }}</span>@endif
+                            </td>
+                            <td class="ds-num">{{ number_format($role->permissions_count) }}</td>
+                            <td class="ds-num">{{ number_format($role->users_count) }}</td>
+                            <td class="ds-actions">
+                                <a href="{{ route('roles.edit', $role->id) }}" class="ds-btn ds-btn--secondary ds-btn--sm"><i class="fas fa-pen" aria-hidden="true"></i>{{ __('Edit') }}</a>
+                                <x-row-actions :label="__('More actions for :name', ['name' => $role->name])">
+                                    @if(auth()->user()?->hasPermission('view_users'))
+                                        <x-row-actions.item :href="route('users.index', ['role' => $role->id])" icon="fa-users">{{ __('View users') }}</x-row-actions.item>
+                                    @endif
+                                    @if($role->name !== 'Super Admin')
+                                        <x-row-actions.item :action="route('roles.destroy', $role->id)" method="DELETE" icon="fa-trash" danger
+                                            :confirm="__('Delete this role?')" :confirm-action="__('Delete role')" :confirm-cancel="__('Keep role')">{{ __('Delete') }}</x-row-actions.item>
+                                    @endif
+                                </x-row-actions>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($roles as $role)
-                            <tr>
-                                <td>{{ $loop->iteration }}</td>
-                                <td><strong>{{ $role->name }}</strong></td>
-                                <td>{{ Str::limit($role->description, 50) }}</td>
-                                <td>
-                                    <span class="badge badge-primary">{{ $role->permissions_count }}</span>
-                                </td>
-                                <td class="text-center">
-                                    <x-row-actions :label="__('Actions for :name', ['name' => $role->name])">
-                                        <x-row-actions.item href="{{ route('roles.edit', $role->id) }}" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
-                                        @if ($role->name !== 'Super Admin')
-                                            <x-row-actions.item action="{{ route('roles.destroy', $role->id) }}" method="DELETE" icon="fa-trash" danger confirm="{{ __('Delete this role?') }}" confirm-action="{{ __('Delete role') }}" confirm-cancel="{{ __('Keep role') }}">{{ __('Delete') }}</x-row-actions.item>
-                                        @endif
-                                    </x-row-actions>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-            <div class="d-flex justify-content-center mt-3">
-                {{ $roles->links() }}
-            </div>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="ds-table__empty">
+                                @if($search !== '')
+                                    {{ __('No roles match this search.') }}
+                                @else
+                                    {{ __('No roles yet.') }} <a href="{{ route('roles.create') }}">{{ __('Add a role') }}</a>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if($roles->hasPages())
+            <div class="ds-pager-row">{{ $roles->links() }}</div>
         @endif
     </div>
 </div>

@@ -11,6 +11,18 @@ class CommunicationsConversationCreateTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_new_chat_dialog_lists_people_to_tick(): void
+    {
+        $sender = $this->grantPermissions(User::factory()->create(), 'view_communications');
+        $recipient = $this->grantPermissions(User::factory()->create(['name' => 'Tahmina Teacher']), 'view_communications');
+
+        $this->actingAs($sender)->get(route('communications.index'))
+            ->assertOk()
+            ->assertSee('data-chat-new-picker', false)
+            ->assertSee('id="newChatPerson'.$recipient->id.'"', false)
+            ->assertDontSee('select2-checkboxes"', false);
+    }
+
     public function test_force_new_creates_a_new_direct_conversation_even_if_one_exists(): void
     {
         $sender = $this->grantPermissions(User::factory()->create(), 'view_communications');

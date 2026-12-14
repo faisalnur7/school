@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -11,36 +12,68 @@ class UserRoleTabsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_users_page_filters_users_by_role_and_includes_make_super_admin_tab(): void
+    public function test_users_page_filters_by_role_status_and_search(): void
     {
         $admin = User::factory()->create(['is_super_admin' => true]);
         $teacher = Role::create(['name' => 'Teacher']);
         $student = Role::create(['name' => 'Student']);
-        $teacherUser = User::factory()->create(['role_id' => $teacher->id]);
-        User::factory()->create(['role_id' => $student->id]);
+        User::factory()->create(['name' => 'Tahmina Teacher', 'email' => 'tahmina@example.test', 'role_id' => $teacher->id]);
+        User::factory()->create(['name' => 'Sohel Student', 'email' => 'sohel@example.test', 'role_id' => $student->id, 'is_active' => false]);
+        $this->actingAs($admin);
 
-        $response = $this->actingAs($admin)->get(route('users.index', ['role' => $teacher->id]));
+        $this->get(route('users.index', ['role' => $teacher->id]))
+            ->assertOk()->assertSee('Tahmina Teacher')->assertDontSee('Sohel Student')
+            ->assertSee('role='.$teacher->id.'&amp;status=inactive', false);
 
-        $response->assertOk()
-            ->assertSee('Teacher')
-            ->assertSee($teacherUser->name)
-            ->assertSee('Make Super Admin');
+        $this->get(route('users.index', ['search' => 'tahmina@']))
+            ->assertSee('Tahmina Teacher')->assertDontSee('Sohel Student')
+            ->assertSee('search=tahmina', false);
 
-        $response = $this->actingAs($admin)->get(route('users.index', ['role' => 'make-super-admin']));
-
-        $response->assertOk()
-            ->assertSee('Make Super Admin')
-            ->assertSee($teacherUser->name);
+        $this->get(route('users.index', ['status' => 'inactive']))
+            ->assertSee('Sohel Student')->assertDontSee('Tahmina Teacher');
     }
 
-    public function test_super_admin_can_promote_a_user_from_the_last_tab(): void
+    public function test_make_super_admin_is_a_confirmed_row_action_for_super_admins_only(): void
+    {
+        $admin = User::factory()->create(['is_super_admin' => true]);
+        $user = User::factory()->create();
+        $already = User::factory()->create(['is_super_admin' => true]);
+
+        $this->actingAs($admin)->get(route('users.index'))
+            ->assertSee(route('users.make-super-admin', $user->id))
+            ->assertDontSee(route('users.make-super-admin', $already->id))
+            ->assertSee('data-confirm="Make '.e($user->name).' a Super Admin?"', false);
+
+        $viewerRole = Role::create(['name' => 'Viewer']);
+        $viewerRole->permissions()->attach(Permission::firstOrCreate(['name' => 'view_users'], ['display_name' => 'View users'])->id);
+        $viewer = User::factory()->create(['role_id' => $viewerRole->id]);
+
+        $this->actingAs($viewer)->get(route('users.index'))
+            ->assertOk()->assertDontSee(route('users.make-super-admin', $user->id));
+    }
+
+    public function test_bad_query_values_fall_back_to_all_users(): void
+    {
+        $admin = User::factory()->create(['is_super_admin' => true]);
+        User::factory()->create(['name' => 'Tahmina Teacher']);
+        User::factory()->create(['name' => 'Sohel Student', 'is_active' => false]);
+
+        foreach ([['role' => 'make-super-admin'], ['role' => ['1'], 'search' => ['x'], 'status' => ['y']]] as $query) {
+            $this->actingAs($admin)->get(route('users.index', $query))
+                ->assertOk()->assertSee('Tahmina Teacher')->assertSee('Sohel Student');
+        }
+    }
+
+    public function test_super_admin_can_promote_a_user_from_the_row_menu(): void
     {
         $admin = User::factory()->create(['is_super_admin' => true]);
         $user = User::factory()->create(['is_super_admin' => false]);
 
-        $response = $this->actingAs($admin)->post(route('users.make-super-admin', $user->id));
+        $from = route('users.index', ['search' => 'a', 'page' => 2]);
 
-        $response->assertRedirect(route('users.index', ['role' => 'make-super-admin']));
+        $response = $this->actingAs($admin)->from($from)->post(route('users.make-super-admin', $user->id));
+
+        $response->assertRedirect($from);
         $this->assertTrue($user->fresh()->is_super_admin);
     }
 

@@ -26,13 +26,21 @@ class ChatController extends Controller
         'angry' => ['label' => 'Angry', 'emoji' => '😡'],
     ];
 
+    private const CHAT_PAGE = 12;
+    private const MESSAGE_PAGE = 200;
+
+    private ?array $chatUserIds = null;
+
     public function index(Request $request)
     {
         $user = $request->user();
 
         abort_unless($user, 403);
 
-        $conversations = $this->conversationListFor($user);
+        // "Show older chats" raises the limit; the page and its refresh both send it.
+        $chatLimit = max(self::CHAT_PAGE, min(600, (int) $request->query('chats', self::CHAT_PAGE)));
+        $conversations = $this->conversationListFor($user, $chatLimit);
+        $hasMoreChats = ChatConversation::query()->forUser($user->id)->count() > $conversations->count();
         $defaultConversationId = $conversations->first()['id'] ?? null;
         $activeConversationId = (int) $request->query('conversation', $defaultConversationId);
         $activeConversation = $activeConversationId
@@ -86,7 +94,9 @@ class ChatController extends Controller
             ? $this->messageListFor($activeConversation->id)
             : collect();
 
+        // Only people who can open the chat: a message to anyone else would never be read.
         $users = User::query()
+            ->canUseChat()
             ->with(['employee:id,user_id,phone'])
             ->whereKeyNot($user->id)
             ->orderBy('name')
@@ -108,6 +118,8 @@ class ChatController extends Controller
                 'conversations' => $conversations->values()->all(),
                 'activeConversation' => $activeConversation ? $this->conversationPayload($activeConversation, $user) : null,
                 'messages' => $messages ? $this->messagePayloadCollection($messages, $user->id) : [],
+                'has_more_chats' => $hasMoreChats,
+                'unread_total' => ChatMessage::unreadCountFor($user->id),
                 'users' => $users->map(function (User $candidate) {
                     return [
                         'id' => $candidate->id,
@@ -125,7 +137,12 @@ class ChatController extends Controller
             'routeName' => $request->route()?->getName(),
             'conversations' => $conversations,
             'activeConversation' => $activeConversation,
+            'activePayload' => $activeConversation ? $this->conversationPayload($activeConversation, $user) : null,
             'messages' => $messages,
+            'hasOlder' => $activeConversation ? $this->hasOlderThan($activeConversation->id, $messages) : false,
+            'hasMoreChats' => $hasMoreChats,
+            'chatLimit' => $chatLimit,
+            'unreadTotal' => ChatMessage::unreadCountFor($user->id),
             'users' => $users,
             'searchQuery' => $search,
         ]);
@@ -148,13 +165,30 @@ class ChatController extends Controller
         $this->syncConversationReadState($conversation, $user->id);
 
         if ($request->expectsJson()) {
-            $messages = $afterMessageId > 0
-                ? $this->messageListFor($conversation->id, $afterMessageId)
-                : $this->messageListFor($conversation->id);
+            $fromId = (int) $request->query('from_id', 0);
+            $olderThan = (int) $request->query('older_than', 0);
+
+            // "Load older": everything from one page further back up to now, so the screen is redrawn whole.
+            if ($olderThan > 0) {
+                $fromId = (int) ChatMessage::query()
+                    ->where('chat_conversation_id', $conversation->id)
+                    ->where('id', '<', $olderThan)
+                    ->orderByDesc('id')
+                    ->limit(self::MESSAGE_PAGE)
+                    ->pluck('id')
+                    ->last() ?: $olderThan;
+            }
+
+            $messages = $this->messageListFor($conversation->id, $afterMessageId, $fromId);
+            // Everything on screen may have been deleted: show the newest messages rather than nothing.
+            if ($afterMessageId === 0 && $fromId > 0 && $messages->isEmpty()) {
+                $messages = $this->messageListFor($conversation->id);
+            }
 
             return response()->json([
                 'conversation' => $this->conversationPayload($conversation, $user),
                 'messages' => $this->messagePayloadCollection($messages, $user->id),
+                'has_older' => $afterMessageId === 0 && $this->hasOlderThan($conversation->id, $messages),
             ]);
         }
 
@@ -189,6 +223,8 @@ class ChatController extends Controller
                 'participant_ids' => 'Select at least one person to start a conversation.',
             ]);
         }
+
+        $this->ensureCanUseChat($participantIds);
 
         $isGroup = $participantIds->count() > 1 || filled($data['name'] ?? null);
         $conversation = DB::transaction(function () use ($user, $participantIds, $data, $isGroup, $forceNewConversation) {
@@ -266,6 +302,13 @@ class ChatController extends Controller
             'body' => ['nullable', 'string', 'max:5000'],
             'attachment' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:' . MaxImageSize::KB],
         ]);
+
+        $conversation->loadMissing('participants');
+        if (! $this->canSendTo($conversation, $user->id)) {
+            throw ValidationException::withMessages([
+                'body' => 'Nobody else in this chat can open it, so the message would not be read.',
+            ]);
+        }
 
         if (blank($data['body'] ?? null) && ! $request->hasFile('attachment')) {
             throw ValidationException::withMessages([
@@ -348,6 +391,7 @@ class ChatController extends Controller
                 ? $this->messagePreview($message)
                 : $conversation->last_message_preview,
         ])->save();
+        $conversation->increment('revision');
 
         $message->load(['sender', 'reactions.user']);
         $conversation->load([
@@ -376,6 +420,7 @@ class ChatController extends Controller
 
         DB::transaction(function () use ($conversation, $message) {
             $message->delete();
+            $conversation->increment('revision');
 
             $latestMessage = $conversation->messages()
                 ->with(['sender', 'reactions.user'])
@@ -388,6 +433,8 @@ class ChatController extends Controller
                 'last_message_preview' => $this->messagePreview($latestMessage),
             ])->save();
         });
+
+        $message->deleteAttachmentFile();
 
         $conversation->load([
             'participants' => function ($query) {
@@ -448,7 +495,7 @@ class ChatController extends Controller
                 ]);
             }
 
-            $conversation->touch();
+            $conversation->increment('revision');
         });
 
         $message->load(['sender', 'reactions.user']);
@@ -467,7 +514,156 @@ class ChatController extends Controller
         ]);
     }
 
-    private function conversationListFor(User $user)
+    public function attachment(Request $request, ChatConversation $conversation, ChatMessage $message)
+    {
+        $this->ensureConversationAccess($conversation, $request->user()->id);
+        abort_unless((int) $message->chat_conversation_id === (int) $conversation->id, 404);
+
+        $file = $message->attachmentFile();
+        abort_unless($file && $message->is_image_attachment, 404);
+
+        return response()->file($file, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
+
+    public function updateConversation(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $this->ensureGroupAdmin($conversation, $request->user()->id);
+
+        $name = trim($request->validate(['name' => ['required', 'string', 'max:120']])['name']);
+
+        if ($name !== $conversation->name) {
+            $conversation->forceFill(['name' => $name])->save();
+            $this->recordGroupChange($conversation, $request->user(), "renamed the group to “{$name}”");
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function addParticipants(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $this->ensureGroupAdmin($conversation, $request->user()->id);
+
+        $data = $request->validate([
+            'participant_ids' => ['required', 'array', 'min:1'],
+            'participant_ids.*' => ['integer', Rule::exists('users', 'id')],
+        ]);
+
+        $new = collect($data['participant_ids'])
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->diff($conversation->participants()->pluck('users.id'))
+            ->values();
+        $this->ensureCanUseChat($new);
+
+        if ($new->isNotEmpty()) {
+            $conversation->participants()->attach(
+                $new->mapWithKeys(fn ($id) => [$id => ['is_admin' => false, 'last_read_at' => now()]])->all()
+            );
+            $names = User::query()->whereKey($new->all())->orderBy('name')->pluck('name')->implode(', ');
+            $this->recordGroupChange($conversation, $request->user(), "added {$names}");
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Remove someone from a group, or leave it (when $user is yourself). */
+    public function removeParticipant(Request $request, ChatConversation $conversation, User $user): JsonResponse
+    {
+        $actor = $request->user();
+        $leaving = (int) $actor->id === (int) $user->id;
+
+        if ($leaving) {
+            $this->ensureConversationAccess($conversation, $actor->id);
+            abort_unless($conversation->is_group, 404);
+        } else {
+            $this->ensureGroupAdmin($conversation, $actor->id);
+        }
+        abort_unless($conversation->participants()->where('users.id', $user->id)->exists(), 404);
+
+        DB::transaction(function () use ($conversation, $actor, $user, $leaving) {
+            $conversation->participants()->detach($user->id);
+
+            if (! $conversation->participants()->exists()) {
+                $conversation->messages()->whereNotNull('attachment_path')->get()->each->deleteAttachmentFile();
+                $conversation->delete();
+
+                return;
+            }
+
+            // A group must keep someone who can manage it.
+            if (! $conversation->participants()->wherePivot('is_admin', true)->exists()) {
+                $next = $conversation->participants()->orderBy('chat_conversation_participants.id')->value('users.id');
+                $conversation->participants()->updateExistingPivot($next, ['is_admin' => true]);
+            }
+
+            $this->recordGroupChange($conversation, $actor, $leaving ? 'left the group' : "removed {$user->name}");
+        });
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function recordGroupChange(ChatConversation $conversation, User $actor, string $what): void
+    {
+        $message = ChatMessage::create([
+            'chat_conversation_id' => $conversation->id,
+            'sender_id' => $actor->id,
+            'body' => "{$actor->name} {$what}",
+            'is_system' => true,
+        ]);
+
+        $conversation->forceFill([
+            'last_message_at' => $message->created_at,
+            'last_message_preview' => $this->messagePreview($message),
+        ])->save();
+        $conversation->increment('revision');
+    }
+
+    private function ensureGroupAdmin(ChatConversation $conversation, int $userId): void
+    {
+        $this->ensureConversationAccess($conversation, $userId);
+        abort_unless($conversation->is_group, 404);
+        abort_unless(
+            $conversation->participants()->where('users.id', $userId)->wherePivot('is_admin', true)->exists(),
+            403
+        );
+    }
+
+    private function ensureCanUseChat($participantIds): void
+    {
+        if ($participantIds->diff($this->chatUserIds())->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'participant_ids' => 'Some of those people do not have access to chat.',
+            ]);
+        }
+    }
+
+    private function chatUserIds(): array
+    {
+        return $this->chatUserIds ??= User::query()->canUseChat()->pluck('id')->all();
+    }
+
+    private function canSendTo(ChatConversation $conversation, int $userId): bool
+    {
+        return $conversation->participants->pluck('id')
+            ->reject(fn ($id) => (int) $id === $userId)
+            ->intersect($this->chatUserIds())
+            ->isNotEmpty();
+    }
+
+    private function hasOlderThan(int $conversationId, $messages): bool
+    {
+        $oldest = $messages->min('id');
+
+        return $oldest && ChatMessage::query()
+            ->where('chat_conversation_id', $conversationId)
+            ->where('id', '<', $oldest)
+            ->exists();
+    }
+
+    private function conversationListFor(User $user, int $limit = self::CHAT_PAGE)
     {
         return ChatConversation::query()
             ->forUser($user->id)
@@ -481,24 +677,31 @@ class ChatController extends Controller
             ->withCount('messages')
             ->orderByDesc('last_message_at')
             ->orderByDesc('updated_at')
-            ->limit(12)
+            ->limit($limit)
             ->get()
             ->map(function (ChatConversation $conversation) use ($user) {
                 return $this->conversationPayload($conversation, $user);
             });
     }
 
-    private function messageListFor(int $conversationId, int $afterMessageId = 0)
+    /**
+     * Messages oldest first: those after an id (the refresh), all from an id (redrawing a screen
+     * that has older ones loaded), or else the newest page.
+     */
+    private function messageListFor(int $conversationId, int $afterMessageId = 0, int $fromId = 0)
     {
+        $newestPage = $afterMessageId <= 0 && $fromId <= 0;
+
         return ChatMessage::query()
             ->where('chat_conversation_id', $conversationId)
-            ->when($afterMessageId > 0, function ($query) use ($afterMessageId) {
-                $query->where('id', '>', $afterMessageId);
-            })
+            ->when($afterMessageId > 0, fn ($query) => $query->where('id', '>', $afterMessageId))
+            ->when($afterMessageId <= 0 && $fromId > 0, fn ($query) => $query->where('id', '>=', $fromId))
             ->with(['sender', 'reactions.user'])
-            ->orderBy('created_at')
-            ->limit(200)
-            ->get();
+            ->orderBy('created_at', $newestPage ? 'desc' : 'asc')
+            ->orderBy('id', $newestPage ? 'desc' : 'asc')
+            ->limit($fromId > 0 ? 2000 : self::MESSAGE_PAGE)
+            ->get()
+            ->when($newestPage, fn ($messages) => $messages->reverse()->values());
     }
 
     private function conversationPayload(ChatConversation $conversation, ?User $user): array
@@ -506,6 +709,7 @@ class ChatController extends Controller
         $latestMessage = $conversation->latestMessage;
         $participants = $conversation->participants->map(function (User $participant) {
             return [
+                'is_admin' => (bool) ($participant->pivot?->is_admin),
                 'id' => $participant->id,
                 'name' => $participant->name,
                 'email' => $participant->email,
@@ -531,6 +735,10 @@ class ChatController extends Controller
             'subtitle' => $user ? $conversation->subtitleFor($user) : 'Conversation',
             'avatar_label' => $user ? $conversation->avatarLabelFor($user) : 'C',
             'is_group' => $conversation->is_group,
+            'group_name' => $conversation->name,
+            'revision' => (int) $conversation->revision,
+            'is_admin' => (bool) ($user && $participants->firstWhere('id', $user->id)['is_admin'] ?? false),
+            'can_send' => (bool) ($user && $this->canSendTo($conversation, $user->id)),
             'last_message_at' => optional($conversation->last_message_at)->toIso8601String(),
             'updated_at' => optional($conversation->updated_at)->toIso8601String(),
             'last_message_preview' => $conversation->last_message_preview ?: $this->messagePreview($latestMessage),
@@ -544,6 +752,7 @@ class ChatController extends Controller
                     'email' => $participant['email'],
                     'phone' => $participant['phone'],
                     'image_url' => $participant['image_url'],
+                    'is_admin' => $participant['is_admin'],
                 ];
             })->values()->all(),
             'latest_message' => $latestMessage ? $this->messagePayload($latestMessage, $user?->id ?? 0) : null,
@@ -647,12 +856,6 @@ class ChatController extends Controller
     private function storeChatAttachment(UploadedFile $attachment, int $userId): string
     {
         $folder = $userId . '_' . now()->timestamp;
-        $directory = public_path('chat/images/' . $folder);
-
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
-
         $extension = $attachment->extension();
         $filename = Str::uuid()->toString();
 
@@ -660,9 +863,8 @@ class ChatController extends Controller
             $filename .= '.' . $extension;
         }
 
-        $attachment->move($directory, $filename);
-
-        return 'chat/images/' . $folder . '/' . $filename;
+        // Private storage: served through the attachment route to people in the conversation.
+        return $attachment->storeAs('chat/images/' . $folder, $filename, 'local');
     }
 
     private function unreadCountFor(ChatConversation $conversation, ?User $user): int

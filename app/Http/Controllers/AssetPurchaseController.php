@@ -15,10 +15,62 @@ use Illuminate\Support\Facades\DB;
 
 class AssetPurchaseController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $purchases = AssetPurchase::with(['items.asset', 'recorder'])->latest()->paginate(20);
-        return view('pages.assets.purchases.index', compact('purchases'));
+        $search = trim((string) $request->input('q', ''));
+        $type = in_array($request->input('type'), ['hand_cash', 'bank', 'mobile'], true) ? $request->input('type') : 'all';
+        $from = $this->parseFilterDate($request->input('from'));
+        $to = $this->parseFilterDate($request->input('to'));
+
+        $filtered = AssetPurchase::query()
+            ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search) {
+                $sub->where('reference_no', 'like', "%{$search}%")
+                    ->orWhere('notes', 'like', "%{$search}%")
+                    ->orWhereHas('items.asset', fn ($a) => $a->where('name', 'like', "%{$search}%"));
+            }))
+            ->when($from, fn ($q) => $q->whereDate('purchase_date', '>=', $from))
+            ->when($to, fn ($q) => $q->whereDate('purchase_date', '<=', $to));
+
+        $counts = (clone $filtered)->toBase()
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("SUM(CASE WHEN payment_type = 'hand_cash' THEN 1 ELSE 0 END) as hand_cash")
+            ->selectRaw("SUM(CASE WHEN payment_type = 'bank' THEN 1 ELSE 0 END) as bank")
+            ->selectRaw("SUM(CASE WHEN payment_type = 'mobile' THEN 1 ELSE 0 END) as mobile")
+            ->selectRaw('COALESCE(SUM(total_amount), 0) as spent')
+            ->first();
+
+        $tabCounts = [
+            'all' => (int) $counts->total,
+            'hand_cash' => (int) $counts->hand_cash,
+            'bank' => (int) $counts->bank,
+            'mobile' => (int) $counts->mobile,
+        ];
+        $totalSpent = (float) $counts->spent;
+
+        $purchases = $filtered
+            ->with(['items.asset', 'recorder'])
+            ->when($type !== 'all', fn ($q) => $q->where('payment_type', $type))
+            ->orderByDesc('purchase_date')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $hasFilters = $search !== '' || $from || $to;
+
+        return view('pages.assets.purchases.index', compact('purchases', 'tabCounts', 'totalSpent', 'type', 'search', 'hasFilters'));
+    }
+
+    private function parseFilterDate($value): ?string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return \Carbon\Carbon::createFromFormat('d/m/Y', trim($value))->format('Y-m-d');
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     public function create()
@@ -32,15 +84,24 @@ class AssetPurchaseController extends Controller
 
     public function store(Request $request)
     {
+        $accountTables = ['hand_cash' => 'hand_cashes', 'bank' => 'bank_accounts', 'mobile' => 'mobile_banking_accounts'];
+        $accountTable = $accountTables[$request->input('payment_type')] ?? null;
+
         $request->validate([
             'purchase_date'  => 'required|date',
             'payment_type'   => 'required|in:hand_cash,bank,mobile',
-            'account_id'     => 'required|integer',
+            // The account must exist and be active in the table that matches the payment type.
+            'account_id'     => $accountTable
+                ? ['required', 'integer', \Illuminate\Validation\Rule::exists($accountTable, 'id')->where('is_active', true)->whereNull('deleted_at')]
+                : ['required', 'integer'],
             'notes'          => 'nullable|string',
             'items'          => 'required|array|min:1',
             'items.*.asset_id'   => 'required|exists:assets,id',
             'items.*.quantity'   => 'required|integer|min:1',
             'items.*.unit_price' => 'required|numeric|min:0',
+        ], [
+            'account_id.exists' => 'Choose an active account for this payment type.',
+            'items.required' => 'Add at least one asset to the purchase.',
         ]);
 
         DB::beginTransaction();
@@ -78,13 +139,15 @@ class AssetPurchaseController extends Controller
                     'total_price'       => $totalPrice,
                 ]);
 
-                // Increment asset quantity
-                Asset::where('id', $item['asset_id'])->increment('quantity', $item['quantity']);
+                // Add the units, and remember the last price paid so the next purchase starts from it.
+                Asset::where('id', $item['asset_id'])->increment('quantity', $item['quantity'], ['purchase_price' => $item['unit_price']]);
             }
 
             // Record as expense transaction
+            // Without a category the old code crashed on ->id and the page showed nothing.
             $expenseCategory = ExpenseCategory::where('slug', 'asset-purchase')->first()
-                ?? ExpenseCategory::where('slug', 'maintenance')->first();
+                ?? ExpenseCategory::where('slug', 'maintenance')->first()
+                ?? ExpenseCategory::firstOrCreate(['slug' => 'asset-purchase'], ['name' => 'Asset Purchase', 'is_active' => true]);
 
             $paymentMethodMap = [
                 'hand_cash' => 'Cash',

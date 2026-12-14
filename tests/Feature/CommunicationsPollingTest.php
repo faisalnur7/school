@@ -58,4 +58,31 @@ class CommunicationsPollingTest extends TestCase
         $response->assertJsonPath('messages.0.id', $secondMessage->id);
         $response->assertJsonPath('conversation.id', $conversation->id);
     }
+
+    public function test_a_long_conversation_loads_its_newest_messages_oldest_first(): void
+    {
+        $viewer = $this->grantPermissions(User::factory()->create(), 'view_communications');
+
+        $conversation = ChatConversation::create(['name' => null, 'is_group' => false, 'created_by_user_id' => $viewer->id]);
+        $conversation->participants()->attach([$viewer->id => ['is_admin' => true, 'last_read_at' => now()]]);
+
+        $start = now()->subDay();
+        ChatMessage::insert(array_map(fn (int $n) => [
+            'chat_conversation_id' => $conversation->id,
+            'sender_id' => $viewer->id,
+            'body' => "Message {$n}",
+            'is_system' => false,
+            'created_at' => $start->copy()->addSeconds($n),
+            'updated_at' => $start->copy()->addSeconds($n),
+        ], range(1, 205)));
+
+        $messages = $this->actingAs($viewer)
+            ->getJson(route('communications.conversations.show', $conversation))
+            ->assertOk()
+            ->json('messages');
+
+        $this->assertCount(200, $messages);
+        $this->assertSame('Message 6', $messages[0]['body']);
+        $this->assertSame('Message 205', $messages[199]['body']);
+    }
 }

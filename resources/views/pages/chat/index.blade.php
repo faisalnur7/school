@@ -7,7 +7,6 @@
     $activeConversationSubtitle = $activeConversation ? $activeConversation->subtitleFor($currentUser) : __('Select a conversation to begin.');
     $lastMessageDay = null;
     $totalUnreadCount = $conversations->sum('unread_count');
-    $quickPeople = $users;
     $reactionOptions = [
         'like' => ['emoji' => '👍', 'label' => __('Like')],
         'love' => ['emoji' => '❤️', 'label' => __('Love')],
@@ -19,850 +18,164 @@
 @endphp
 
 <div
-    class="col-12 communications-page"
+    class="container-fluid py-3 communications-page"
     data-chat-page-root
     data-current-user-id="{{ $currentUser->id }}"
     data-active-conversation-id="{{ $activeConversation?->id ?? '' }}"
-    data-active-conversation-updated-at="{{ $activeConversation?->updated_at?->toIso8601String() ?? '' }}"
+    data-active-conversation="{{ $activePayload ? json_encode($activePayload) : '' }}"
+    data-chat-limit="{{ $chatLimit }}"
     data-message-route-base="{{ url('/communications/conversations') }}"
     data-conversation-create-url="{{ route('communications.conversations.store') }}"
 >
     <div class="communications-mobile-backdrop" data-chat-mobile-backdrop></div>
     <style>
-        .communications-page {
-            --chat-bg: linear-gradient(180deg, #f8fbff 0%, #eef4ff 48%, #f8fafc 100%);
-            --chat-surface: rgba(255, 255, 255, 0.9);
-            --chat-border: rgba(148, 163, 184, 0.18);
-            min-height: calc(100dvh - 180px);
-            padding-bottom: 1rem;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .communications-mobile-backdrop {
-            display: none;
-        }
-
-        .communications-hero {
-            margin-bottom: 1rem;
-            padding: 0.9rem 1rem;
-            border: 1px solid var(--chat-border);
-            border-radius: 1rem;
-            background:
-                radial-gradient(circle at top right, rgba(59, 130, 246, 0.12), transparent 22%),
-                linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
-            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
-        }
-
-        .communications-hero__row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem;
-            min-width: 0;
-        }
-
-        .communications-hero__title {
-            margin: 0;
-            color: #0f172a;
-            font-size: 1rem;
-            font-weight: 800;
-            line-height: 1.2;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .communications-hero__actions {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 0.5rem;
-            flex: 0 0 auto;
-        }
-
-        .communications-grid {
-            display: grid;
-            grid-template-columns: minmax(240px, 2fr) minmax(0, 5fr) minmax(280px, 3fr);
-            gap: 1rem;
-            align-items: stretch;
-            flex: 1 1 auto;
-            min-height: 0;
-        }
-
-        .communications-panel {
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
-            border: 1px solid var(--chat-border);
-            border-radius: 1.35rem;
-            background: var(--chat-surface);
-            box-shadow: 0 16px 42px rgba(15, 23, 42, 0.08);
-            overflow: hidden;
-            min-height: 0;
-        }
-
-        .communications-panel__header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem;
-            padding: 1rem 1rem 0.85rem;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-        }
-
-        .communications-panel__title {
-            margin: 0;
-            color: #0f172a;
-            font-size: 0.95rem;
-            font-weight: 800;
-        }
-
-        .communications-panel__subtitle {
-            margin-top: 0.2rem;
-            color: #64748b;
-            font-size: 0.8rem;
-        }
-
-        .communications-search {
-            position: relative;
-            padding: 0.9rem 1rem 0;
-        }
-
-        .communications-search__wrap {
-            display: flex;
-            align-items: center;
-            gap: 0.55rem;
-            padding: 0.72rem 0.85rem;
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 999px;
-            background: rgba(248, 250, 252, 0.98);
-        }
-
-        .communications-search__wrap i {
-            color: #94a3b8;
-        }
-
-        .communications-search__input {
-            width: 100%;
-            border: 0;
-            background: transparent;
-            outline: none;
-            color: #0f172a;
-            font-size: 0.9rem;
-        }
-
-        .communications-search__input::placeholder {
-            color: #94a3b8;
-        }
-
-        .communications-search__results {
-            position: absolute;
-            top: calc(100% + 0.4rem);
-            left: 1rem;
-            right: 1rem;
-            z-index: 25;
-            overflow: hidden;
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 1rem;
-            background: rgba(255, 255, 255, 0.98);
-            box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
-        }
-
-        .communications-search__result {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.85rem;
-            width: 100%;
-            padding: 0.75rem 0.9rem;
-            border: 0;
-            border-bottom: 1px solid rgba(226, 232, 240, 0.85);
-            background: transparent;
-            text-align: left;
-            transition: background-color 0.15s ease;
-        }
-
-        .communications-search__result-main {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            min-width: 0;
-            flex: 1 1 auto;
-        }
-
-        .communications-search__result:last-child {
-            border-bottom: 0;
-        }
-
-        .communications-search__result:hover,
-        .communications-search__result:focus-visible {
-            background: rgba(37, 99, 235, 0.06);
-            outline: none;
-        }
-
-        .communications-search__result-avatar {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.3rem;
-            height: 2.3rem;
-            flex: 0 0 auto;
-            border-radius: 999px;
-            background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
-            color: #fff;
-            font-size: 0.8rem;
-            font-weight: 800;
-        }
-
-        .communications-search__result-copy {
-            min-width: 0;
-            flex: 1 1 auto;
-        }
-
-        .communications-search__result-name {
-            display: block;
-            color: #0f172a;
-            font-size: 0.88rem;
-            font-weight: 800;
-            line-height: 1.15;
-        }
-
-        .communications-search__result-meta {
-            display: block;
-            margin-top: 0.16rem;
-            color: #64748b;
-            font-size: 0.75rem;
-            line-height: 1.2;
-        }
-
-        .communications-search__result-action {
-            flex: 0 0 auto;
-            border: 1px solid rgba(37, 99, 235, 0.18);
-            border-radius: 999px;
-            padding: 0.42rem 0.8rem;
-            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-            color: #1d4ed8;
-            font-size: 0.76rem;
-            font-weight: 800;
-            line-height: 1;
-            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-        }
-
-        .communications-search__result:hover .communications-search__result-action,
-        .communications-search__result:focus-visible .communications-search__result-action {
-            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.12);
-            transform: translateY(-1px);
-        }
-
-        .communications-search__result-action:hover,
-        .communications-search__result-action:focus-visible {
-            outline: none;
-            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
-        }
-
-        .communications-search__empty {
-            padding: 0.85rem 0.9rem;
-            color: #64748b;
-            font-size: 0.82rem;
-        }
-
-        .communications-people {
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-            flex: 1 1 auto;
-            padding: 0.2rem 1rem 1rem;
-        }
-
-        .communications-people__heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem;
-            margin-bottom: 0.65rem;
-        }
-
-        .communications-people__title {
-            margin: 0;
-            color: #0f172a;
-            font-size: 0.82rem;
-            font-weight: 900;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-
-        .communications-people__hint {
-            color: #94a3b8;
-            font-size: 0.74rem;
-        }
-
-        .communications-people__list {
-            display: grid;
-            gap: 0.65rem;
-            min-height: 0;
-            overflow: auto;
-            overflow-x: hidden;
-            padding-right: 0.2rem;
-        }
-
-        .communications-people__item {
-            display: grid;
-            grid-template-columns: auto minmax(0, 1fr);
-            grid-template-areas:
-                "avatar name"
-                "avatar meta";
-            align-items: start;
-            gap: 0.5rem 0.85rem;
-            width: 100%;
-            min-width: 0;
-            overflow: hidden;
-            min-height: 4.9rem;
-            padding: 0.85rem 0.9rem;
-            border: 1px solid rgba(226, 232, 240, 0.95);
-            border-radius: 1.1rem;
-            background:
-                linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 251, 255, 0.98) 100%);
-            box-shadow: 0 10px 22px rgba(15, 23, 42, 0.05);
-            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-        }
-
-        .communications-people__item:hover,
-        .communications-people__item:focus-within {
-            transform: translateY(-1px);
-            border-color: rgba(37, 99, 235, 0.2);
-            box-shadow: 0 14px 28px rgba(15, 23, 42, 0.08);
-            background:
-                linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(244, 249, 255, 1) 100%);
-        }
-
-        .communications-people__main {
-            display: contents;
-        }
-
-        .communications-people__copy {
-            display: contents;
-        }
-
-        .communications-search__result-avatar {
-            grid-area: avatar;
-            align-self: start;
-            margin-top: 0.05rem;
-        }
-
-        .communications-people__name {
-            display: block;
-            grid-area: name;
-            color: #0f172a;
-            font-size: 0.9rem;
-            font-weight: 800;
-            line-height: 1.15;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .communications-people__meta {
-            display: block;
-            grid-area: meta;
-            margin-top: 0;
-            color: #64748b;
-            font-size: 0.72rem;
-            line-height: 1.3;
-            white-space: normal;
-            overflow-wrap: anywhere;
-            word-break: break-word;
-        }
-
-        .communications-section {
-            padding: 0.85rem 0.8rem 0.25rem;
-        }
-
-        .communications-section__heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
-            padding: 0 0.2rem 0.6rem;
-        }
-
-        .communications-section__title {
-            margin: 0;
-            color: #0f172a;
-            font-size: 0.82rem;
-            font-weight: 800;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-        }
-
-        .communications-section__hint {
-            color: #94a3b8;
-            font-size: 0.72rem;
-        }
-
-        .conversation-list {
-            flex: 1 1 auto;
-            min-height: 0;
-            max-height: none;
-            overflow: auto;
-            padding: 0 0.1rem 0.2rem;
-        }
-
-        .conversation-card {
-            display: flex;
-            align-items: center;
-            gap: 0.8rem;
-            width: 100%;
-            padding: 0.68rem 0.75rem;
-            border: 1px solid transparent;
-            border-radius: 1rem;
-            color: #0f172a;
-            background: transparent;
-            text-align: left;
-            transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
-        }
-
-        .conversation-card:hover,
-        .conversation-card.is-active {
-            border-color: rgba(37, 99, 235, 0.14);
-            background: rgba(255, 255, 255, 0.95);
-            transform: translateY(-1px);
-        }
-
-        .conversation-card--unread {
-            border-color: rgba(37, 99, 235, 0.2);
-            background: rgba(219, 234, 254, 0.26);
-        }
-
-        .conversation-card--unread .conversation-card__top {
-            color: #0f172a;
-        }
-
-        .conversation-card__avatar {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.35rem;
-            height: 2.35rem;
-            border-radius: 999px;
-            background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
-            color: #fff;
-            font-weight: 800;
-            flex: 0 0 auto;
-        }
-
-        .conversation-card__copy {
-            min-width: 0;
-            flex: 1 1 auto;
-        }
-
-        .conversation-card__top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
-            font-size: 0.88rem;
-            font-weight: 800;
-        }
-
-        .conversation-card__preview {
-            display: block;
-            overflow: hidden;
-            width: 100%;
-            color: #64748b;
-            font-size: 0.76rem;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .conversation-card__meta {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
-            margin-top: 0.15rem;
-            color: #94a3b8;
-            font-size: 0.68rem;
-        }
-
-        .conversation-card__count {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 1.15rem;
-            height: 1.15rem;
-            padding: 0 0.3rem;
-            border-radius: 999px;
-            background: #2563eb;
-            color: #fff;
-            font-size: 0.68rem;
-            font-weight: 800;
-        }
-
-        .chat-thread-shell {
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-            height: 100%;
-            min-height: calc(100dvh - 420px);
-            flex: 1 1 auto;
-        }
-
-        .communications-panel--inbox {
-            height: 100%;
-        }
-
-        .communications-panel--inbox .communications-section {
-            display: flex;
-            flex: 1 1 auto;
-            min-height: 0;
-            flex-direction: column;
-        }
-
-        .communications-panel--inbox .communications-section:last-child {
-            padding-bottom: 0.75rem;
-        }
-
-        .communications-panel--inbox .conversation-list {
-            flex: 1 1 auto;
-        }
-
-        .chat-thread-shell__header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.8rem;
-            padding: 1rem;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-        }
-
-        .chat-thread-shell__identity {
-            display: flex;
-            align-items: center;
-            gap: 0.8rem;
-            min-width: 0;
-        }
-
-        .chat-thread-shell__avatar {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 3rem;
-            height: 3rem;
-            border-radius: 999px;
-            background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);
-            color: #fff;
-            font-weight: 800;
-        }
-
-        .chat-thread-shell__name {
-            margin: 0;
-            color: #0f172a;
-            font-size: 1rem;
-            font-weight: 800;
-        }
-
-        .chat-thread-shell__sub {
-            color: #64748b;
-            font-size: 0.82rem;
-        }
-
-        .chat-thread-shell__body {
-            min-height: 0;
-            overflow: auto;
-            padding: 1rem 1rem 0.85rem;
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-            flex: 1 1 auto;
-            background:
-                radial-gradient(circle at top left, rgba(59, 130, 246, 0.05), transparent 22%),
-                linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-        }
-
-        .chat-compose {
-            position: relative;
-            z-index: 2;
-            margin-top: auto;
-            padding: 1rem;
-            border-top: 1px solid rgba(148, 163, 184, 0.12);
-            background: rgba(255, 255, 255, 0.94);
-            backdrop-filter: blur(14px);
-            box-shadow: 0 -10px 24px rgba(15, 23, 42, 0.05);
-        }
-
-        .communications-panel--thread {
-            max-height: calc(100dvh - 220px);
-            overflow: hidden;
-        }
-
-        .communications-panel--info {
-            max-height: calc(100dvh - 220px);
-            overflow: hidden;
-        }
-
-        .chat-info {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-            padding: 1rem;
-            min-height: 0;
-            height: 100%;
-        }
-
-        .chat-info-card {
-            padding: 0.95rem;
-            border: 1px solid rgba(148, 163, 184, 0.16);
-            border-radius: 1rem;
-            background: rgba(248, 250, 252, 0.86);
-        }
-
-        .chat-info-card__label {
-            color: #2563eb;
-            font-size: 0.7rem;
-            font-weight: 800;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-        }
-
-        .chat-info-card__value {
-            margin-top: 0.4rem;
-            color: #0f172a;
-            font-size: 0.92rem;
-            font-weight: 700;
-        }
-
-        .chat-member-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.35rem 0.6rem;
-            border-radius: 999px;
-            background: rgba(37, 99, 235, 0.09);
-            color: #1e3a8a;
-            font-size: 0.74rem;
-            font-weight: 700;
-        }
-
-        @media (max-width: 1199.98px) {
-            .communications-grid {
-                grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
-            }
-
-            .communications-panel--info {
-                display: none;
-            }
-        }
-
+        /* Chat layout. Colours come from the --c-* tokens so light and dark both work.
+           The class names are also used by the chat script in resources/js/app.js. */
+        .communications-page { position: relative; }
+        .communications-mobile-backdrop { display: none; }
+
+        .communications-grid { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: var(--sp-3); height: calc(100dvh - 200px); min-height: 520px; }
+        .communications-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface); color: var(--c-text); }
+        .communications-panel__header { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 52px; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--c-border); }
+        .communications-panel__title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--c-text); }
+        .communications-panel__actions { display: flex; align-items: center; gap: var(--sp-2); }
+        .communications-panel__count { font-size: var(--fs-xs); color: var(--c-text-muted); }
+
+        /* Search box and its people suggestions */
+        .communications-search { position: relative; padding: var(--sp-2) var(--sp-3); }
+        .communications-search__wrap { display: flex; align-items: center; gap: var(--sp-2); height: 38px; margin: 0; padding: 0 var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface-muted); color: var(--c-text-muted); }
+        .communications-search__wrap:focus-within { border-color: var(--c-primary); }
+        .communications-page .communications-search__input { flex: 1; width: 100%; min-width: 0; height: auto; padding: 0; border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none !important; outline: 0; font-size: var(--fs-sm); color: var(--c-text); }
+        .communications-search__results { position: absolute; top: 100%; left: var(--sp-3); right: var(--sp-3); z-index: 25; max-height: 320px; overflow: auto; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); box-shadow: 0 16px 36px rgba(15, 23, 42, .25); }
+        .communications-search__result { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); width: 100%; padding: var(--sp-2) var(--sp-3); border: 0; border-bottom: 1px solid var(--c-border); background: transparent; color: var(--c-text); text-align: left; }
+        .communications-search__result:last-child { border-bottom: 0; }
+        .communications-search__result:hover, .communications-search__result:focus-visible { background: var(--c-surface-muted); outline: none; }
+        .communications-search__result-main { display: flex; align-items: center; gap: var(--sp-2); flex: 1 1 auto; min-width: 0; }
+        .communications-search__result-copy { flex: 1 1 auto; min-width: 0; }
+        .communications-search__result-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-text); }
+        .communications-search__result-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--c-text-muted); }
+        .communications-search__result-action { flex: 0 0 auto; padding: 4px var(--sp-2); border: 0; border-radius: var(--r-sm); background: var(--c-primary-soft); color: var(--c-primary); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+        .communications-search__empty { padding: var(--sp-3); font-size: var(--fs-sm); color: var(--c-text-muted); }
+
+        .communications-search__result-avatar, .conversation-card__avatar, .chat-thread-shell__avatar, .chat-thread-avatar { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--c-primary-soft); color: var(--c-primary); font-size: var(--fs-xs); font-weight: var(--fw-bold); }
+
+        /* Chat list: name and time on the first line, last message below */
+        .conversation-list { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 var(--sp-2) var(--sp-2); }
+        .conversation-card { display: flex; align-items: center; gap: var(--sp-2); width: 100%; margin-bottom: 2px; padding: var(--sp-2); border: 1px solid transparent; border-radius: var(--r-md); color: var(--c-text); }
+        .conversation-card:hover { background: var(--c-surface-muted); color: var(--c-text); text-decoration: none; }
+        .conversation-card.is-active { border-color: var(--c-primary); background: var(--c-primary-soft); }
+        .conversation-card.is-active .conversation-card__avatar { background: var(--c-primary); color: var(--c-on-primary); }
+        .conversation-card__copy { position: relative; display: block; flex: 1 1 auto; min-width: 0; }
+        .conversation-card__top { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; padding-right: 76px; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-text); }
+        .conversation-card__preview { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--c-text-muted); }
+        .conversation-card__meta { position: absolute; top: 1px; right: 0; font-size: 11px; color: var(--c-text-muted); white-space: nowrap; }
+        .conversation-card__meta > span:first-child { display: none; }
+        .conversation-card--unread .conversation-card__preview { color: var(--c-text); font-weight: var(--fw-semibold); }
+        .conversation-card__count { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--c-primary); color: var(--c-on-primary); font-size: 11px; font-weight: var(--fw-bold); }
+
+        /* Open conversation */
+        .chat-thread-shell { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+        .chat-thread-shell__header { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 52px; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--c-border); }
+        .chat-thread-shell__identity { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+        .chat-thread-shell__identity > div:last-child { min-width: 0; }
+        .chat-thread-shell__name { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--c-text); }
+        .chat-thread-shell__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--c-text-muted); }
+        .chat-thread-shell__body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--sp-3); min-height: 0; overflow: auto; padding: var(--sp-3); background: var(--c-surface-muted); }
+        .communications-page .chat-empty-state { flex: 1 1 auto; color: var(--c-text-muted); font-size: var(--fs-sm); }
+        .communications-page .chat-empty-state .font-weight-bold { color: var(--c-text) !important; }
+        .communications-page .chat-date-divider { background: var(--c-surface); border: 1px solid var(--c-border); color: var(--c-text-muted); }
+        .communications-page .chat-message-meta { color: var(--c-text-muted); }
+        .communications-page .chat-message-bubble { padding: var(--sp-2) var(--sp-3); border-color: var(--c-border); background: var(--c-surface); color: var(--c-text); box-shadow: none; }
+        .communications-page .chat-message-bubble--mine { border-color: var(--c-primary); background: var(--c-primary); color: var(--c-on-primary); }
+        .communications-page .chat-message-reaction-chip { border-color: var(--c-border); background: var(--c-surface); color: var(--c-text); box-shadow: none; }
+        .communications-page .chat-message-reaction-chip.is-mine { border-color: var(--c-primary); background: var(--c-primary-soft); }
+        .communications-page .chat-compose-edit { border-color: var(--c-border); background: var(--c-primary-soft); color: var(--c-text); }
+        .communications-page .chat-compose-edit__cancel { color: var(--c-text-muted); }
+
+        /* Composer: attach, message, send on one line */
+        .chat-compose { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); align-items: end; margin: auto 0 0; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--c-border); }
+        .chat-compose > .chat-compose-edit, .chat-compose > .chat-compose__note { grid-column: 1 / -1; margin: 0; }
+        .chat-compose__field { grid-column: 2; grid-row: 2; min-width: 0; }
+        .chat-compose__attach { grid-column: 1; grid-row: 2; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0; cursor: pointer; }
+        .chat-compose__send { grid-column: 3; grid-row: 2; height: 40px; }
+        .communications-page .chat-composer-textarea { display: block; width: 100%; min-height: 40px; max-height: 120px; padding: 8px var(--sp-3); line-height: 22px; }
+        .chat-composer-preview { display: flex; align-items: center; gap: var(--sp-2); width: fit-content; max-width: 100%; margin: 0 0 var(--sp-2); padding: var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface-muted); font-size: var(--fs-xs); color: var(--c-text-muted); }
+        .chat-composer-preview.d-none { display: none; }
+        .chat-composer-preview__image { width: 72px; height: 72px; flex: 0 0 auto; border-radius: var(--r-sm); object-fit: cover; }
+        .chat-composer-preview__meta { min-width: 0; }
+        .chat-composer-preview__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-semibold); color: var(--c-text); }
+        .chat-composer-preview__remove { flex: 0 0 auto; align-self: flex-start; }
+
+        /* Older chats and messages */
+        .communications-more { flex: 0 0 auto; margin: 0 var(--sp-3) var(--sp-2); }
+        .chat-load-older { align-self: center; flex: 0 0 auto; }
+
+        .communications-page .chat-message-system span { border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text-muted); }
+
+        /* Group window */
+        .chat-group .modal-header, .chat-group .modal-footer { border-color: var(--c-border); }
+        .chat-group .close { color: var(--c-text); text-shadow: none; }
+        .chat-new .modal-content { overflow: hidden; }
+        .chat-new .ds-card__header .ds-sub { display: block; }
+        .chat-new__name { margin-bottom: var(--sp-3); }
+        .chat-new__name.d-none { display: none; }
+        .chat-new .ds-input { width: 100%; }
+        .chat-new__chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-2); }
+        .chat-new__chips:empty { display: none; }
+        .chat-new__chip { padding: 2px var(--sp-2); border: 0; border-radius: 999px; background: var(--c-primary-soft); color: var(--c-primary); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+        .chat-new__list { height: min(320px, 45vh); overflow: auto; margin-top: var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-md); }
+        .chat-new__person { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--c-border); font-weight: var(--fw-regular); cursor: pointer; }
+        .chat-new__person.d-none { display: none; }
+        .chat-new__person:hover, .chat-new__person:has(input:checked) { background: var(--c-primary-soft); }
+        .chat-new__person input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--c-primary); }
+        .chat-new__who { flex: 1 1 auto; min-width: 0; }
+        .chat-new__title, .chat-new__who .ds-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .chat-new__title { font-weight: var(--fw-semibold); color: var(--c-text); }
+        .chat-new__who .ds-sub { font-weight: var(--fw-regular); }
+        .chat-new__empty { margin: 0; padding: var(--sp-4); text-align: center; color: var(--c-text-muted); font-size: var(--fs-sm); }
+        .chat-new__footer { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+        .chat-group__list { max-height: 220px; overflow: auto; border: 1px solid var(--c-border); border-radius: var(--r-md); }
+        .chat-group__row { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--c-border); }
+        .chat-group__row:last-child { border-bottom: 0; }
+        .chat-group__row.d-none { display: none; }
+        .chat-group__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* Phones and small tablets: the chat list slides in over the conversation */
         @media (max-width: 991.98px) {
-            .communications-page {
-                min-height: calc(100dvh - 120px);
-                padding-bottom: 0.5rem;
-            }
-
-            .communications-hero {
-                margin-bottom: 0.75rem;
-                padding: 1rem;
-            }
-
-            .communications-hero h2 {
-                font-size: 1.35rem;
-            }
-
-            .communications-grid {
-                grid-template-columns: 1fr;
-                position: relative;
-            }
-
-            .conversation-list {
-                max-height: none;
-            }
-
-            .communications-panel {
-                border-radius: 1.1rem;
-            }
-
-            .communications-panel--info {
-                display: none;
-            }
-
-            .communications-panel--inbox {
-                background: #ffffff;
-                position: fixed;
-                inset: 0 auto 0 0;
-                width: min(88vw, 22rem);
-                max-width: 88vw;
-                z-index: 1085;
-                transform: translateX(-105%);
-                transition: transform 0.24s ease;
-                border-radius: 0 1.1rem 1.1rem 0;
-                box-shadow: 20px 0 42px rgba(15, 23, 42, 0.2);
-            }
-
-            .communications-page.is-mobile-inbox-open .communications-panel--inbox {
-                transform: translateX(0);
-            }
-
-            .communications-page.is-mobile-people-open .communications-panel--info {
-                display: flex;
-                position: fixed;
-                inset: 0 0 0 auto;
-                width: min(88vw, 22rem);
-                max-width: 88vw;
-                z-index: 1085;
-                transform: translateX(105%);
-                transition: transform 0.24s ease;
-                border-radius: 1.1rem 0 0 1.1rem;
-                box-shadow: -20px 0 42px rgba(15, 23, 42, 0.2);
-            }
-
-            .communications-page.is-mobile-people-open .communications-panel--info {
-                transform: translateX(0);
-            }
-
-            .communications-page.is-mobile-inbox-open .communications-mobile-backdrop,
-            .communications-page.is-mobile-people-open .communications-mobile-backdrop {
-                display: block;
-                position: fixed;
-                inset: 0;
-                z-index: 1080;
-                background: rgba(15, 23, 42, 0.46);
-                backdrop-filter: blur(2px);
-            }
-
-            .communications-panel--thread {
-                min-height: calc(100dvh - 240px);
-                max-height: calc(100dvh - 160px);
-            }
-
-            .communications-panel--info {
-                max-height: none;
-                overflow: hidden;
-            }
-
-            .chat-thread-shell {
-                min-height: calc(100dvh - 300px);
-            }
-
-            .chat-thread-shell__header {
-                padding: 0.85rem 0.9rem;
-            }
-
-            .chat-thread-shell__avatar {
-                width: 2.6rem;
-                height: 2.6rem;
-            }
-
-            .chat-thread-shell__name {
-                font-size: 0.95rem;
-            }
-
-            .chat-thread-shell__sub {
-                font-size: 0.76rem;
-            }
-
-            .chat-thread-shell__body {
-                padding: 0.85rem 0.85rem 0.65rem;
-                gap: 0.6rem;
-            }
-
-            .chat-compose {
-                padding: 0.85rem;
-            }
-
-            .chat-compose textarea {
-                min-height: 4.5rem;
-                resize: none;
-            }
-
-            .conversation-card {
-                padding: 0.75rem;
-            }
-
-            .conversation-card__preview,
-            .conversation-card__meta {
-                font-size: 0.75rem;
-            }
-
-            .communications-people {
-                padding-inline: 0.75rem;
-            }
-
-            .communications-people__item {
-                gap: 0.45rem 0.75rem;
-                min-height: 4.8rem;
-                padding: 0.8rem 0.85rem;
-            }
-
-            .communications-people__main {
-                display: contents;
-            }
-
-            .communications-search__result-avatar {
-                grid-area: avatar;
-                align-self: start;
-                margin-top: 0.05rem;
-            }
-
-            .communications-people__copy {
-                display: contents;
-            }
-
-            .communications-people__name {
-                grid-area: name;
-                font-size: 0.88rem;
-            }
-
-            .communications-people__meta {
-                grid-area: meta;
-                margin-top: 0;
-                font-size: 0.7rem;
-                line-height: 1.25;
-            }
-
-            .communications-people__copy {
-                min-width: 0;
-            }
+            .communications-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: calc(100dvh - 190px); min-height: 420px; }
+            .communications-panel--inbox { position: fixed; top: 0; bottom: 0; left: 0; z-index: 1085; width: min(88vw, 22rem); border-radius: 0; box-shadow: 0 0 42px rgba(15, 23, 42, .3); transform: translateX(-105%); transition: transform .24s ease; }
+            .communications-page.is-mobile-inbox-open .communications-panel--inbox { transform: translateX(0); }
+            .communications-page.is-mobile-inbox-open .communications-mobile-backdrop { display: block; position: fixed; inset: 0; z-index: 1080; background: rgba(15, 23, 42, .5); }
         }
     </style>
 
-    <div class="communications-hero">
-        <div class="communications-hero__row">
-            <h2 class="communications-hero__title">{{ __('Communications') }}</h2>
-            <div class="communications-hero__actions">
-                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" data-toggle="modal" data-target="#newConversationModal" data-chat-new-conversation>
-                    <i class="fas fa-plus mr-1"></i> {{ __('New chat') }}
-                </button>
-                <a href="{{ route('dashboard') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                    {{ __('Dashboard') }}
-                </a>
-            </div>
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <h1 class="ds-page-header__title">{{ __('Communications') }}</h1>
         </div>
-    </div>
+        <div class="ds-page-header__actions">
+            <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-toggle="modal" data-target="#newConversationModal" data-chat-new-conversation>
+                <i class="fas fa-plus" aria-hidden="true"></i>{{ __('New chat') }}
+            </button>
+        </div>
+    </header>
+
+    <x-flash />
 
     <div class="communications-grid">
         <section class="communications-panel communications-panel--inbox">
                 <div class="communications-panel__header">
-                <div>
-                    <h3 class="communications-panel__title">{{ __('Inbox') }}</h3>
-                    <div class="communications-panel__subtitle">{{ __('Recent direct chats and groups.') }}</div>
+                    <h2 class="communications-panel__title">{{ __('Chats') }} <span class="communications-panel__count">{{ localized_number($conversations->count()) }}</span></h2>
+                    <div class="communications-panel__actions">
+                        <span class="conversation-card__count {{ $totalUnreadCount > 0 ? '' : 'd-none' }}" data-chat-inbox-unread-badge title="{{ __('Unread messages') }}">{{ $totalUnreadCount > 0 ? localized_number($totalUnreadCount) : '' }}</span>
+                        {{-- On phones the list opens over the page header, so it needs its own "New chat" button. --}}
+                        <button type="button" class="ds-btn ds-btn--primary ds-btn--sm d-lg-none" data-toggle="modal" data-target="#newConversationModal" data-chat-new-conversation>{{ __('New chat') }}</button>
+                        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm d-lg-none" data-chat-mobile-inbox-close>{{ __('Close') }}</button>
+                    </div>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="conversation-card__count {{ $totalUnreadCount > 0 ? '' : 'd-none' }}" data-chat-inbox-unread-badge>{{ $totalUnreadCount > 0 ? localized_number($totalUnreadCount) : '' }}</span>
-                    {{-- On phones the inbox drawer opens over the page hero, so it needs its own "New chat" entry point. --}}
-                    <button type="button" class="btn btn-sm btn-primary rounded-pill text-nowrap d-lg-none" data-toggle="modal" data-target="#newConversationModal" data-chat-new-conversation>
-                        <i class="fas fa-plus mr-1"></i> {{ __('New chat') }}
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill d-lg-none" data-chat-mobile-inbox-close>
-                        {{ __('Close') }}
-                    </button>
-                </div>
-            </div>
             <div class="communications-search">
                 <form action="{{ route('communications.index') }}" method="GET" class="communications-search__wrap">
-                    <i class="fas fa-search"></i>
+                    <i class="fas fa-search" aria-hidden="true"></i>
                     <input
                         type="search"
                         name="q"
@@ -875,11 +188,6 @@
                 </form>
                 <div class="communications-search__results d-none" data-chat-user-autocomplete></div>
             </div>
-            <div class="communications-section">
-                <div class="communications-section__heading">
-                    <h4 class="communications-section__title">{{ __('Chats') }}</h4>
-                    <span class="communications-section__hint">{{ localized_number($conversations->count()) }} {{ __('threads') }}</span>
-                </div>
                 <div class="conversation-list" data-chat-conversations-list>
                     @forelse($conversations as $conversation)
                         <a
@@ -904,7 +212,7 @@
                                 <span class="conversation-card__preview">{{ $conversation['last_message_preview'] ?: __('Start the conversation') }}</span>
                                 <span class="conversation-card__meta">
                                     <span>{{ $conversation['subtitle'] }}</span>
-                                    <span>{{ $conversation['last_message_at'] ? \Illuminate\Support\Carbon::parse($conversation['last_message_at'])->diffForHumans() : __('Just now') }}</span>
+                                    <span>{{ $conversation['last_message_at'] ? \Illuminate\Support\Carbon::parse($conversation['last_message_at'])->diffForHumans(null, true, true) : '' }}</span>
                                 </span>
                             </span>
                         </a>
@@ -916,8 +224,7 @@
                         </div>
                     @endforelse
                 </div>
-            </div>
-
+                <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm communications-more {{ $hasMoreChats ? '' : 'd-none' }}" data-chat-more-chats>{{ __('Show older chats') }}</button>
         </section>
 
         <section class="communications-panel communications-panel--thread">
@@ -931,11 +238,11 @@
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill d-lg-none" data-chat-mobile-inbox-toggle>
+                            <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm d-lg-none" data-chat-mobile-inbox-toggle>
                             {{ __('Inbox') }}
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill d-lg-none" data-chat-mobile-people-toggle>
-                            {{ __('People') }}
+                        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm {{ $activeConversation?->is_group ? '' : 'd-none' }}" data-chat-group-button data-toggle="modal" data-target="#chatGroupModal">
+                            <i class="fas fa-users" aria-hidden="true"></i> {{ __('Group') }}
                         </button>
                         <span class="conversation-card__count d-none" data-chat-unread-badge></span>
                     </div>
@@ -951,11 +258,19 @@
                     data-empty-state-html="{{ $emptyStateHtml }}"
                 >
                     @if($activeConversation)
+                        @if($hasOlder)
+                            <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm chat-load-older" data-chat-load-older>{{ __('Load older messages') }}</button>
+                        @endif
                         @forelse($messages as $message)
                             @php $currentDay = optional($message->created_at)?->format('Y-m-d'); @endphp
                             @if($currentDay !== $lastMessageDay)
                                 <div class="chat-date-divider">{{ optional($message->created_at)?->format('M d, Y') }}</div>
                                 @php $lastMessageDay = $currentDay; @endphp
+                            @endif
+
+                            @if($message->is_system)
+                                <div class="chat-message-system" data-chat-message-id="{{ $message->id }}"><span>{{ $message->body }}</span></div>
+                                @continue
                             @endif
 
                             <article class="chat-message {{ (int) $message->sender_id === $currentUser->id ? 'chat-message--mine' : '' }}" data-chat-message-id="{{ $message->id }}" data-chat-message-body="{{ $message->body ?? '' }}">
@@ -1053,8 +368,11 @@
                     @endif
                 </div>
 
-                @if($activeConversation)
-                    <form class="chat-compose" method="POST" action="{{ route('communications.messages.store', $activeConversation->id) }}" enctype="multipart/form-data" data-chat-message-form>
+                {{-- Always present, so it is there when the first conversation is opened. --}}
+                    <div class="chat-compose {{ $activeConversation ? 'd-none' : '' }}" data-chat-no-conversation>
+                        <div class="chat-compose__note text-muted small">{{ __('Pick a conversation to start chatting.') }}</div>
+                    </div>
+                    <form class="chat-compose {{ $activeConversation ? '' : 'd-none' }}" method="POST" action="{{ $activeConversation ? route('communications.messages.store', $activeConversation->id) : '' }}" enctype="multipart/form-data" data-chat-message-form>
                         @csrf
                         <div class="chat-compose-edit d-none" data-chat-compose-edit-bar>
                             <div>
@@ -1063,141 +381,174 @@
                             </div>
                             <button type="button" class="chat-compose-edit__cancel" data-chat-compose-edit-cancel>{{ __('Cancel') }}</button>
                         </div>
-                        <div class="form-group mb-2">
-                            <textarea name="body" class="form-control chat-composer-textarea" rows="1" placeholder="{{ __('Write a message...') }}" data-chat-message-input>{{ old('body') }}</textarea>
+                        <div class="chat-compose__note text-muted small {{ ($activePayload['can_send'] ?? true) ? 'd-none' : '' }}" data-chat-closed-note>{{ __('Nobody else in this chat can open it, so new messages cannot be sent.') }}</div>
+                        <div class="chat-compose__field">
                             <div class="chat-composer-preview d-none" data-chat-attachment-preview>
                                 <img data-chat-attachment-preview-image alt="{{ __('Selected attachment preview') }}" class="chat-composer-preview__image d-none">
                                 <div class="chat-composer-preview__meta">
                                     <div class="chat-composer-preview__label" data-chat-attachment-preview-label></div>
-                                    <div class="chat-composer-preview__hint">{{ __('Attachment ready to send') }}</div>
+                                    <div class="chat-composer-preview__hint" data-chat-attachment-preview-hint aria-live="polite">{{ __('Attachment ready to send') }}</div>
                                 </div>
+                                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm chat-composer-preview__remove" data-chat-attachment-remove aria-label="{{ __('Remove image') }}" title="{{ __('Remove image') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
                             </div>
+                            <textarea name="body" class="form-control chat-composer-textarea" rows="1" maxlength="5000" aria-label="{{ __('Message') }}" placeholder="{{ __('Write a message...') }}" data-chat-message-input @disabled(! ($activePayload['can_send'] ?? true))>{{ old('body') }}</textarea>
                         </div>
-                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                            <div class="d-flex align-items-center gap-2">
-                                <label class="btn btn-sm btn-outline-secondary rounded-pill mb-0">
-                                    <i class="fas fa-image mr-1"></i>
-                                    <span data-chat-attachment-label>{{ __('Attach image') }}</span>
-                                    <input type="file" name="attachment" class="d-none" accept="image/*" data-chat-attachment-input>
-                                </label>
-                            </div>
-                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3" data-chat-submit>
-                                <span data-chat-submit-label>{{ __('Send') }}</span>
-                            </button>
-                        </div>
-                    </form>
-                @else
-                    <div class="chat-compose">
-                        <div class="text-muted small">{{ __('Pick a conversation to start chatting.') }}</div>
-                    </div>
-                @endif
-            </div>
-        </section>
-
-        <section class="communications-panel communications-panel--info">
-            <div class="chat-info">
-                <div class="chat-info-card">
-                    <div class="d-flex justify-content-end d-lg-none mb-2">
-                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-chat-mobile-people-close>
-                            {{ __('Close') }}
+                        <label class="ds-btn ds-btn--secondary chat-compose__attach" title="{{ __('Attach image') }}">
+                            <i class="fas fa-image" aria-hidden="true"></i>
+                            <span class="sr-only" data-chat-attachment-label>{{ __('Attach image') }}</span>
+                            <input type="file" name="attachment" class="d-none" accept="image/*" data-chat-attachment-input data-max-kb="{{ \App\Rules\MaxImageSize::KB - 5 }}" @disabled(! ($activePayload['can_send'] ?? true))>
+                        </label>
+                        <button type="submit" class="ds-btn ds-btn--primary chat-compose__send" data-chat-submit @disabled(! ($activePayload['can_send'] ?? true))>
+                            <span data-chat-submit-label>{{ __('Send') }}</span>
                         </button>
-                    </div>
-                    <div class="chat-info-card__label">{{ __('People') }}</div>
-                    <div class="chat-info-card__value">{{ __('Start a direct chat') }}</div>
-                    <div class="small text-muted mt-1">{{ __('Select a user below to open a new conversation.') }}</div>
-                </div>
-
-                @if($quickPeople->isNotEmpty())
-                    <div class="communications-people">
-                        <div class="communications-people__heading">
-                            <h4 class="communications-people__title">{{ __('People') }}</h4>
-                            <span class="communications-people__hint">{{ localized_number($quickPeople->count()) }} {{ __('shown') }}</span>
-                        </div>
-                        <div class="communications-people__list">
-                            @foreach($quickPeople as $person)
-                                <div
-                                    class="communications-people__item"
-                                    data-chat-user-result
-                                    data-user-id="{{ $person->id }}"
-                                    data-user-name="{{ $person->name }}"
-                                    data-user-email="{{ $person->email }}"
-                                    data-user-phone="{{ $person->employee?->phone ?? '' }}"
-                                    role="button"
-                                    tabindex="0"
-                                >
-                                    <div class="communications-people__main">
-                                        <span class="communications-search__result-avatar">{{ strtoupper(mb_substr($person->name ?? 'U', 0, 2)) }}</span>
-                                        <span class="communications-people__copy">
-                                            <span class="communications-people__name">{{ $person->name }}</span>
-                                            <span class="communications-people__meta">
-                                                {{ $person->email }}
-                                            </span>
-                                        </span>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-                @else
-                    <div class="chat-empty-state">
-                        <div class="chat-thread-avatar">P</div>
-                        <div class="font-weight-bold text-dark">{{ __('No people available') }}</div>
-                        <div class="small">{{ __('Try again later or use the search box to find someone.') }}</div>
-                    </div>
-                @endif
+                    </form>
             </div>
         </section>
 
     </div>
 </div>
 
-<div class="modal fade" id="newConversationModal" tabindex="-1" role="dialog" aria-labelledby="newConversationModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
+<div class="modal fade chat-new" id="newConversationModal" tabindex="-1" role="dialog" aria-labelledby="newConversationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content ds-card">
+            <div class="ds-card__header">
                 <div>
-                    <h5 class="modal-title" id="newConversationModalLabel">{{ __('New direct chat or group') }}</h5>
-                    <small class="text-muted">{{ __('Choose one user for a direct message or several for a group.') }}</small>
+                    <h2 class="ds-card__title" id="newConversationModalLabel">{{ __('New chat') }}</h2>
+                    <span class="ds-sub">{{ __('Pick one person for a direct message, or more for a group.') }}</span>
                 </div>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dismiss="modal" aria-label="{{ __('Close') }}"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
-            <form method="POST" action="{{ route('communications.conversations.store') }}" data-chat-new-form>
+            <form method="POST" action="{{ route('communications.conversations.store') }}" data-chat-new-form data-chat-new-picker>
                 @csrf
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label for="newConversationName">{{ __('Group name') }}</label>
-                        <input type="text" name="name" id="newConversationName" class="form-control" placeholder="{{ __('Optional group name') }}">
-                        <small class="form-text text-muted">{{ __('Leave blank for a direct message.') }}</small>
+                <div class="ds-section">
+                    <div class="ds-field chat-new__name d-none" data-chat-new-name>
+                        <label class="ds-field__label" for="newConversationName">{{ __('Group name') }}</label>
+                        <input type="text" name="name" id="newConversationName" class="ds-input" maxlength="120" placeholder="{{ __('Optional') }}" disabled>
                     </div>
-                    <div class="form-group">
-                        <label for="newConversationParticipants">{{ __('Participants') }}</label>
-                        <select
-                            name="participant_ids[]"
-                            id="newConversationParticipants"
-                            class="form-control select2-checkboxes"
-                            multiple
-                            data-placeholder="{{ __('Search users') }}"
-                            data-select2-checkboxes="1"
-                        >
-                            @foreach($users as $user)
-                                <option
-                                    value="{{ $user->id }}"
-                                    data-search-text="{{ strtolower(trim($user->name . ' ' . ($user->email ?? '') . ' ' . ($user->employee?->phone ?? ''))) }}"
-                                >
-                                    {{ $user->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <small class="form-text text-muted">{{ __('Select at least one person. One participant creates a direct chat, more than one creates a group.') }}</small>
+                    <input type="search" class="ds-input" data-chat-new-search aria-label="{{ __('Search people') }}" placeholder="{{ __('Search by name, email or phone') }}" autocomplete="off">
+                    <div class="chat-new__chips" data-chat-new-chips aria-live="polite"></div>
+                    <div class="chat-new__list" role="group" aria-label="{{ __('People') }}">
+                        @forelse($users as $user)
+                            <label class="chat-new__person" for="newChatPerson{{ $user->id }}" data-search-text="{{ mb_strtolower(trim($user->name . ' ' . $user->email . ' ' . ($user->employee?->phone ?? ''))) }}">
+                                <span class="ds-avatar" aria-hidden="true">@if($user->image && file_exists(public_path($user->image)))<img src="{{ asset($user->image) }}" alt="">@else{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}@endif</span>
+                                <span class="chat-new__who">
+                                    <span class="chat-new__title">{{ $user->name }}</span>
+                                    <span class="ds-sub">{{ $user->email }}</span>
+                                </span>
+                                <input type="checkbox" id="newChatPerson{{ $user->id }}" name="participant_ids[]" value="{{ $user->id }}" data-name="{{ $user->name }}">
+                            </label>
+                        @empty
+                            <p class="chat-new__empty">{{ __('There is no one else to chat with yet.') }}</p>
+                        @endforelse
+                        <p class="chat-new__empty d-none" data-chat-new-none>{{ __('No one matches that search.') }}</p>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill" data-dismiss="modal">{{ __('Cancel') }}</button>
-                    <button type="submit" class="btn btn-primary rounded-pill">{{ __('Create conversation') }}</button>
+                <div class="ds-card__footer chat-new__footer">
+                    <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">{{ __('Cancel') }}</button>
+                    <button type="submit" class="ds-btn ds-btn--primary" data-chat-new-submit data-direct="{{ __('Start chat') }}" data-group="{{ __('Create group') }}" disabled>{{ __('Start chat') }}</button>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const modal = document.getElementById('newConversationModal');
+        const search = modal.querySelector('[data-chat-new-search]');
+        const chips = modal.querySelector('[data-chat-new-chips]');
+        const nameField = modal.querySelector('[data-chat-new-name]');
+        const nameInput = nameField.querySelector('input');
+        const submit = modal.querySelector('[data-chat-new-submit]');
+        const rows = Array.from(modal.querySelectorAll('.chat-new__person'));
+        const picked = () => rows.map((row) => row.querySelector('input')).filter((box) => box.checked);
+
+        function update() {
+            const boxes = picked();
+            const isGroup = boxes.length > 1;
+
+            chips.replaceChildren(...boxes.map((box) => {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'chat-new__chip';
+                chip.textContent = box.dataset.name + ' ×';
+                chip.setAttribute('aria-label', @json(__('Remove')) + ' ' + box.dataset.name);
+                chip.addEventListener('click', () => { box.checked = false; update(); });
+                return chip;
+            }));
+
+            // A disabled field is not sent, so a direct chat never carries a stale group name.
+            nameField.classList.toggle('d-none', !isGroup);
+            nameInput.disabled = !isGroup;
+
+            submit.disabled = boxes.length === 0;
+            submit.textContent = isGroup ? `${submit.dataset.group} (${boxes.length})` : submit.dataset.direct;
+        }
+
+        function filter() {
+            const term = search.value.trim().toLowerCase();
+            let shown = 0;
+            rows.forEach((row) => {
+                const match = row.dataset.searchText.includes(term);
+                row.classList.toggle('d-none', !match);
+                shown += match ? 1 : 0;
+            });
+            modal.querySelector('[data-chat-new-none]').classList.toggle('d-none', shown > 0 || rows.length === 0);
+        }
+
+        rows.forEach((row) => row.querySelector('input').addEventListener('change', update));
+        search.addEventListener('input', filter);
+        // Enter in the search box must not start a chat by accident.
+        search.addEventListener('keydown', (event) => { if (event.key === 'Enter') event.preventDefault(); });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            window.jQuery(modal)
+                .on('show.bs.modal', function () {
+                    modal.querySelector('form').reset();
+                    filter();
+                    update();
+                })
+                .on('shown.bs.modal', () => search.focus());
+        });
+    })();
+</script>
+
+<div class="modal fade" id="chatGroupModal" tabindex="-1" role="dialog" aria-labelledby="chatGroupModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content chat-group">
+            <div class="modal-header">
+                <h5 class="modal-title" id="chatGroupModalLabel">{{ __('Group') }}</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('Close') }}"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <form class="form-group" data-chat-group-rename data-chat-group-admin>
+                    <label for="chatGroupName">{{ __('Group name') }}</label>
+                    <div class="input-group">
+                        <input type="text" id="chatGroupName" name="name" class="form-control" maxlength="120" required data-chat-group-name>
+                        <div class="input-group-append"><button type="submit" class="ds-btn ds-btn--secondary">{{ __('Save') }}</button></div>
+                    </div>
+                </form>
+                <div class="form-group">
+                    <label>{{ __('Members') }}</label>
+                    <div class="chat-group__list" data-chat-group-members></div>
+                </div>
+                <form class="form-group mb-0" data-chat-group-add data-chat-group-admin>
+                    <label for="chatGroupFilter">{{ __('Add people') }}</label>
+                    <input type="search" id="chatGroupFilter" class="form-control mb-2" placeholder="{{ __('Search users') }}" autocomplete="off" data-chat-group-filter>
+                    <div class="chat-group__list mb-2">
+                        @foreach($users as $user)
+                            <label class="chat-group__row" data-chat-group-candidate="{{ $user->id }}" data-search-text="{{ strtolower(trim($user->name . ' ' . $user->email . ' ' . ($user->employee?->phone ?? ''))) }}">
+                                <input type="checkbox" name="participant_ids[]" value="{{ $user->id }}">
+                                <span class="chat-group__name">{{ $user->name }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <button type="submit" class="ds-btn ds-btn--primary ds-btn--sm">{{ __('Add to group') }}</button>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-chat-group-leave>{{ __('Leave group') }}</button>
+            </div>
         </div>
     </div>
 </div>

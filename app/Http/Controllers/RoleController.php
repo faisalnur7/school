@@ -50,6 +50,8 @@ class RoleController extends Controller
             if (str_starts_with($name, $prefix)) {
                 $resource = substr($name, strlen($prefix));
                 $resource = preg_replace('/^all_/', '', $resource);
+                // The card-view permissions spell these modules differently; keep each module on one row.
+                $resource = ['class_rooms' => 'classrooms', 'class_routine' => 'routines'][$resource] ?? $resource;
 
                 return [$column, $resource];
             }
@@ -133,13 +135,20 @@ class RoleController extends Controller
             ->all();
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
+
         $roles = Role::query()
             ->when(!auth()->user()?->isPlatformAdmin(), fn ($query) => $query->where('is_reserved', false))
-            ->withCount('permissions')
-            ->paginate(15);
-        return view('pages.roles.index', compact('roles'));
+            ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('description', 'like', "%{$search}%")))
+            ->withCount(['permissions', 'users' => fn ($query) => $query->withoutPlatformAdmins()])
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('pages.roles.index', compact('roles', 'search'));
     }
 
     public function create()

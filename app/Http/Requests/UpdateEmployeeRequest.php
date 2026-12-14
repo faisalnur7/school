@@ -80,7 +80,8 @@ class UpdateEmployeeRequest extends FormRequest
     {
         $rows = collect($this->input('qualifications', []))
             ->filter(fn ($row) => collect($row)->except('document')->contains(fn ($value) => filled($value)))
-            ->values()
+            // Keep the original keys: uploaded documents stay under qualifications.{n}.document,
+            // so renumbering the rows would attach a file to the wrong qualification.
             ->all();
 
         $this->merge(['qualifications' => $rows]);

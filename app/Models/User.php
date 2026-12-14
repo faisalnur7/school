@@ -195,6 +195,20 @@ class User extends Authenticatable
         return $this->role?->isPlatformAdmin() === true;
     }
 
+    /** Users who can open the chat page: the same rule as hasPermission('view_communications'). */
+    public function scopeCanUseChat($query)
+    {
+        return $query->where(fn ($inner) => $inner
+            ->where('users.is_super_admin', true)
+            ->orWhereIn('users.role_id', Role::query()
+                ->select('roles.id')
+                ->where('roles.system_key', 'platform_admin')
+                ->orWhereIn('roles.id', Permission::query()
+                    ->join('role_permissions', 'role_permissions.permission_id', '=', 'permissions.id')
+                    ->where('permissions.name', 'view_communications')
+                    ->select('role_permissions.role_id'))));
+    }
+
     public function scopeWithoutPlatformAdmins($query)
     {
         return $query->whereDoesntHave('role', fn ($roleQuery) => $roleQuery->where('system_key', 'platform_admin'));

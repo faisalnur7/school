@@ -1,161 +1,165 @@
 @extends('layouts.master')
 
+{{-- Form page in the compact style: see docs/design/compact-admin-ui.md ("Form") --}}
 @section('contents')
-<div class="container-fluid px-3 py-3">
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-gradient-primary text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0 font-weight-bold text-white">
-                    <i class="fas fa-calendar-plus mr-2"></i>New Facility Booking
-                </h4>
-                <a href="{{ route('facilities.bookings.index') }}" class="btn btn-light btn-sm">
-                    <i class="fas fa-arrow-left mr-1"></i> Back
-                </a>
+@php
+    $methods = ['Cash' => __('Cash'), 'Bank Transfer' => __('Bank transfer'), 'Cheque' => __('Cheque'), 'Mobile Banking' => __('Mobile banking'), 'Other' => __('Other')];
+    $statuses = ['confirmed' => __('Confirmed'), 'pending' => __('Pending'), 'cancelled' => __('Cancelled')];
+    $accountOptions = [
+        'Cash' => $handCashes->map(fn ($a) => ['id' => $a->id, 'label' => $a->label])->values(),
+        'Bank Transfer' => $bankAccounts->map(fn ($a) => ['id' => $a->id, 'label' => $a->bank_name . ' — ' . $a->account_number])->values(),
+        'Mobile Banking' => $mobileAccounts->map(fn ($a) => ['id' => $a->id, 'label' => $a->provider . ' — ' . $a->account_number])->values(),
+    ];
+    $accountOptions['Cheque'] = $accountOptions['Bank Transfer'];
+@endphp
+<div class="container-fluid py-3">
+    <form method="POST" action="{{ route('facilities.bookings.store') }}" id="bookingForm">
+        @csrf
+
+        <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+            <div>
+                <div class="ds-crumb"><a href="{{ route('assets.hub') }}">{{ __('Assets & Facilities') }}</a> / <a href="{{ route('facilities.bookings.index') }}">{{ __('Facility bookings') }}</a> / {{ __('New') }}</div>
+                <h1 class="ds-page-header__title">{{ __('New booking') }}</h1>
             </div>
-        </div>
+            <div class="ds-page-header__actions">
+                <a class="ds-btn ds-btn--secondary" href="{{ route('facilities.bookings.index') }}">{{ __('Cancel') }}</a>
+                <button class="ds-btn ds-btn--primary" type="submit"><i class="fas fa-check" aria-hidden="true"></i>{{ __('Save booking') }}</button>
+            </div>
+        </header>
 
-        <form method="POST" action="{{ route('facilities.bookings.store') }}">
-            @csrf
-            <div class="card-body p-3">
-                @if($errors->any())
-                    <div class="alert alert-danger alert-dismissible fade show border-0 mb-3">
-                        <ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
-                        <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
-                    </div>
-                @endif
+        <x-flash />
+        @if($errors->any())
+            <div class="alert alert-danger" role="alert">
+                <strong>{{ __('Please check the form.') }}</strong>
+                <ul class="mb-0 mt-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
+        @endif
 
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="facilities-create-title">Title <span class="text-danger">*</span></label>
-                            <input id="facilities-create-title" type="text" name="title" class="form-control @error('title') is-invalid @enderror"
-                                   value="{{ old('title') }}" required>
-                            @error('title')<span class="invalid-feedback">{{ $message }}</span>@enderror
+        <div class="ds-split">
+            <div class="ds-card ds-split__main">
+                <div class="ds-section">
+                    <h2 class="ds-section__title">{{ __('Booking') }}</h2>
+                    <div class="ds-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                        <div class="ds-field">
+                            <label class="ds-field__label" for="bookingTitle">{{ __('Title') }} <b>*</b></label>
+                            <input id="bookingTitle" type="text" name="title" maxlength="255" required
+                                   class="ds-input @error('title') is-invalid @enderror" value="{{ old('title') }}" placeholder="{{ __('e.g. Wedding reception') }}">
+                            @error('title')<p class="ds-field__error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="ds-field">
+                            <label class="ds-field__label" for="bookingFacility">{{ __('Facility') }} <b>*</b></label>
+                            <input id="bookingFacility" type="text" name="facility_name" maxlength="255" required list="bookingFacilityList"
+                                   class="ds-input @error('facility_name') is-invalid @enderror" value="{{ old('facility_name') }}" placeholder="{{ __('e.g. Main hall') }}">
+                            <datalist id="bookingFacilityList">
+                                @foreach($facilities as $name)<option value="{{ $name }}">@endforeach
+                            </datalist>
+                            @error('facility_name')<p class="ds-field__error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="ds-field">
+                            <label class="ds-field__label" for="bookingBookedBy">{{ __('Booked by') }}</label>
+                            <input id="bookingBookedBy" type="text" name="booked_by" maxlength="255"
+                                   class="ds-input @error('booked_by') is-invalid @enderror" value="{{ old('booked_by') }}" placeholder="{{ __('Name and phone') }}">
+                            @error('booked_by')<p class="ds-field__error">{{ $message }}</p>@enderror
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="facilities-create-facility-name">Facility Name <span class="text-danger">*</span></label>
-                            <input id="facilities-create-facility-name" type="text" name="facility_name" class="form-control @error('facility_name') is-invalid @enderror"
-                                   value="{{ old('facility_name') }}" required>
-                            @error('facility_name')<span class="invalid-feedback">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="ds-section">
+                    <h2 class="ds-section__title">{{ __('When') }}</h2>
+                    <div class="ds-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                        <div class="ds-field">
+                            <label class="ds-field__label" for="bookingDate">{{ __('Date') }} <b>*</b></label>
+                            <input id="bookingDate" type="text" name="booking_date" datepicker datepicker-format="dd/mm/yyyy" autocomplete="off" required
+                                   class="ds-input @error('booking_date') is-invalid @enderror" value="{{ old('booking_date') }}" placeholder="dd/mm/yyyy">
+                            @error('booking_date')<p class="ds-field__error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="ds-field">
+                            <label class="ds-field__label" for="bookingStart">{{ __('Start time') }}</label>
+                            <input id="bookingStart" type="time" name="start_time" class="ds-input @error('start_time') is-invalid @enderror" value="{{ old('start_time') }}">
+                            @error('start_time')<p class="ds-field__error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="ds-field">
+                            <label class="ds-field__label" for="bookingEnd">{{ __('End time') }}</label>
+                            <input id="bookingEnd" type="time" name="end_time" class="ds-input @error('end_time') is-invalid @enderror" value="{{ old('end_time') }}">
+                            @error('end_time')<p class="ds-field__error">{{ $message }}</p>@enderror
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label for="facilities-create-booking-date">Booking Date <span class="text-danger">*</span></label>
-                            <input id="facilities-create-booking-date" type="text" name="booking_date" datepicker datepicker-format="dd/mm/yyyy"
-                                   class="form-control @error('booking_date') is-invalid @enderror"
-                                   value="{{ old('booking_date') }}" placeholder="dd/mm/yyyy" autocomplete="off" required>
-                            @error('booking_date')<span class="invalid-feedback">{{ $message }}</span>@enderror
-                        </div>
+                    <div class="ds-field" style="margin-top: var(--sp-3);">
+                        <label class="ds-field__label" for="bookingNotes">{{ __('Notes') }}</label>
+                        <textarea id="bookingNotes" name="notes" class="ds-input" rows="2">{{ old('notes') }}</textarea>
                     </div>
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label for="facilities-create-start-time">Start Time</label>
-                            <input id="facilities-create-start-time" type="time" name="start_time" class="form-control" value="{{ old('start_time') }}">
+                </div>
+            </div>
+
+            <div class="ds-card ds-split__side">
+                <div class="ds-section">
+                    <h2 class="ds-section__title">{{ __('Payment') }}</h2>
+                    <div class="ds-form-grid" style="grid-template-columns: 1fr;">
+                        <div class="ds-field">
+                            <label class="ds-field__label" for="bookingAmount">{{ __('Amount (৳)') }} <b>*</b></label>
+                            <input id="bookingAmount" type="number" name="amount" step="0.01" min="0" required
+                                   class="ds-input @error('amount') is-invalid @enderror" value="{{ old('amount', 0) }}">
+                            @error('amount')<p class="ds-field__error">{{ $message }}</p>@enderror
                         </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label for="facilities-create-end-time">End Time</label>
-                            <input id="facilities-create-end-time" type="time" name="end_time" class="form-control" value="{{ old('end_time') }}">
+                        <div class="ds-field @error('status') has-error @enderror">
+                            <label class="ds-field__label" for="bookingStatus">{{ __('Status') }} <b>*</b></label>
+                            <select id="bookingStatus" name="status" class="ds-input" required>
+                                @foreach($statuses as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('status', 'confirmed') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <p class="ds-field__hint">{{ __('Only a confirmed booking is recorded as income.') }}</p>
                         </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="facilities-create-booked-by">Booked By</label>
-                            <input id="facilities-create-booked-by" type="text" name="booked_by" class="form-control" value="{{ old('booked_by') }}">
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="facilities-create-amount">Amount (BDT) <span class="text-danger">*</span></label>
-                            <input id="facilities-create-amount" type="number" name="amount" step="0.01" min="0"
-                                   class="form-control @error('amount') is-invalid @enderror"
-                                   value="{{ old('amount', 0) }}" required>
-                            @error('amount')<span class="invalid-feedback">{{ $message }}</span>@enderror
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label>Payment Method <span class="text-danger">*</span></label>
-                            <select name="payment_method" id="paymentMethod" class="form-control" required>
-                                @foreach(['Cash','Bank Transfer','Cheque','Mobile Banking','Other'] as $m)
-                                    <option value="{{ $m }}" {{ old('payment_method') == $m ? 'selected' : '' }}>{{ $m }}</option>
+                        <div class="ds-field @error('payment_method') has-error @enderror">
+                            <label class="ds-field__label" for="bookingMethod">{{ __('Payment method') }} <b>*</b></label>
+                            <select id="bookingMethod" name="payment_method" class="ds-input" required>
+                                @foreach($methods as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('payment_method', 'Cash') === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>
                         </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="facilities-create-status">Status <span class="text-danger">*</span></label>
-                            <select id="facilities-create-status" name="status" class="form-control" required>
-                                @foreach(['pending','confirmed','cancelled'] as $s)
-                                    <option value="{{ $s }}" {{ old('status', 'confirmed') == $s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
-                                @endforeach
+                        <div class="ds-field @error('account_id') has-error @enderror" id="bookingAccountField" style="display: none;">
+                            <label class="ds-field__label" for="bookingAccount">{{ __('Received into') }}</label>
+                            <select id="bookingAccount" name="account_id" class="ds-input @error('account_id') is-invalid @enderror">
+                                <option value="">{{ __('No account') }}</option>
                             </select>
-                        </div>
-                    </div>
-
-                    <input type="hidden" name="account_type" id="accountType" value="{{ old('account_type') }}">
-                    <div class="col-12" id="accountWrapper" style="display:none;">
-                        <div class="form-group">
-                            <label>Account</label>
-                            <select name="account_id" id="accountSelect" class="form-control">
-                                <option value="">Select Account</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="col-12">
-                        <div class="form-group">
-                            <label for="facilities-create-notes">Notes</label>
-                            <textarea id="facilities-create-notes" name="notes" class="form-control" rows="2">{{ old('notes') }}</textarea>
+                            <p class="ds-field__hint">{{ __('Choose the account the money went into so its balance updates.') }}</p>
+                            @error('account_id')<p class="ds-field__error">{{ $message }}</p>@enderror
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="card-footer bg-light border-top py-2 px-3 d-flex justify-content-between">
-                <a href="{{ route('facilities.bookings.index') }}" class="btn btn-secondary btn-sm">Cancel</a>
-                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save mr-1"></i>Save Booking</button>
-            </div>
-        </form>
-    </div>
+        </div>
+    </form>
 </div>
 @endsection
 
 @section('scripts')
 <script>
-const bankAccounts   = @json($bankAccounts);
-const mobileAccounts = @json($mobileAccounts);
-const handCashes     = @json($handCashes);
+(function () {
+    var accounts = @json($accountOptions);
+    var initialAccount = @json((string) old('account_id', ''));
+    var noAccount = @json(__('No account'));
+    var method = document.getElementById('bookingMethod');
+    var field = document.getElementById('bookingAccountField');
+    var select = document.getElementById('bookingAccount');
 
-function updateAccountDropdown(method) {
-    const wrapper = document.getElementById('accountWrapper');
-    const select  = document.getElementById('accountSelect');
-    const typeInput = document.getElementById('accountType');
-    select.innerHTML = '<option value="">Select Account</option>';
-
-    let items = [], type = '';
-    if (method === 'Bank Transfer' || method === 'Cheque') {
-        items = bankAccounts; type = 'App\\\\Models\\\\BankAccount';
-        items.forEach(a => select.innerHTML += `<option value="${a.id}">${a.bank_name} — ${a.account_number}</option>`);
-    } else if (method === 'Mobile Banking') {
-        items = mobileAccounts; type = 'App\\\\Models\\\\MobileBankingAccount';
-        items.forEach(a => select.innerHTML += `<option value="${a.id}">${a.provider} — ${a.account_number}</option>`);
-    } else if (method === 'Cash') {
-        items = handCashes; type = 'App\\\\Models\\\\HandCash';
-        items.forEach(a => select.innerHTML += `<option value="${a.id}">${a.label}</option>`);
+    function fill(selected) {
+        var list = accounts[method.value] || [];
+        select.innerHTML = '';
+        select.appendChild(new Option(noAccount, ''));
+        list.forEach(function (account) {
+            // new Option() sets text, so account names can't inject HTML.
+            select.appendChild(new Option(account.label, account.id, false, String(account.id) === String(selected)));
+        });
+        // Preselect the only account, the usual case for cash.
+        if (!selected && list.length === 1) { select.value = String(list[0].id); }
+        field.style.display = list.length === 0 ? 'none' : '';
+        $(select).trigger('change.select2');
     }
 
-    typeInput.value = type;
-    wrapper.style.display = items.length ? 'block' : 'none';
-}
-
-document.getElementById('paymentMethod').addEventListener('change', function () {
-    updateAccountDropdown(this.value);
-});
-updateAccountDropdown(document.getElementById('paymentMethod').value);
+    $(method).on('change', function () { fill(''); });
+    fill(initialAccount);
+})();
 </script>
 @endsection

@@ -1148,6 +1148,8 @@ Route::middleware('permission:view_results')->prefix('result/progress-report')->
     Route::middleware('permission:manage_school_settings')->group(function () {
         Route::get('/school-settings', [\App\Http\Controllers\SchoolSettingController::class, 'index'])->name('school-settings.index');
         Route::put('/school-settings', [\App\Http\Controllers\SchoolSettingController::class, 'update'])->name('school-settings.update');
+        Route::get('/ai-settings', [\App\Http\Controllers\AiModelSettingController::class, 'edit'])->name('ai-settings.edit');
+        Route::put('/ai-settings', [\App\Http\Controllers\AiModelSettingController::class, 'update'])->name('ai-settings.update');
     });
 
     Route::middleware('permission:manage_id_card_templates')->resource('id-card-templates', \App\Http\Controllers\IdCardTemplateController::class)->except(['show']);
@@ -1330,6 +1332,10 @@ Route::middleware('permission:view_results')->prefix('result/progress-report')->
             Route::delete('/conversations/{conversation}/messages/{message}', [ChatController::class, 'destroyMessage'])->name('messages.destroy');
             Route::post('/conversations/{conversation}/messages/{message}/reactions', [ChatController::class, 'toggleMessageReaction'])->name('messages.reactions.toggle');
             Route::post('/conversations/{conversation}/read', [ChatController::class, 'markConversationRead'])->name('conversations.read');
+            Route::get('/conversations/{conversation}/messages/{message}/attachment', [ChatController::class, 'attachment'])->name('messages.attachment');
+            Route::patch('/conversations/{conversation}', [ChatController::class, 'updateConversation'])->name('conversations.update');
+            Route::post('/conversations/{conversation}/participants', [ChatController::class, 'addParticipants'])->name('participants.store');
+            Route::delete('/conversations/{conversation}/participants/{user}', [ChatController::class, 'removeParticipant'])->name('participants.destroy');
         });
     });
 

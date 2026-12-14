@@ -3727,6 +3727,13 @@ body:has(.ds-form-bar), body:has(.ds-form-bar) .content-wrapper { overflow-x: cl
     font-size: var(--fs-xs); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums;
 }
 .ds-rank--top { background: var(--c-accent-soft); color: #7a5f12; }
+
+/* Rows that can be put in order by dragging (AI Model Settings). The handle works with mouse and touch. */
+.ds-drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--r-sm, 6px); color: var(--c-text-muted); cursor: grab; touch-action: none; user-select: none; }
+.ds-drag-handle:hover { background: var(--c-surface-muted); color: var(--c-text); }
+.ds-sortable.is-sorting, .ds-sortable.is-sorting * { cursor: grabbing !important; user-select: none; }
+.ds-sortable tr.is-dragging > td { background: var(--c-primary-soft); }
+.ds-sortable tr.is-dragging { box-shadow: inset 3px 0 0 var(--c-primary); }
 html[data-theme='dark'] .ds-rank { background: var(--c-surface-muted); color: var(--c-text); }
 html[data-theme='dark'] .ds-rank--top { background: var(--c-accent-soft); color: var(--c-accent); }
 

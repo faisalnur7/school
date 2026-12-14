@@ -13,27 +13,46 @@ class UserController extends Controller
 {
     public function index(Request $request)
     {
+        $query = $request->query();
+        $search = is_string($query['search'] ?? null) ? trim($query['search']) : '';
+        $status = in_array($query['status'] ?? null, ['active', 'inactive'], true) ? $query['status'] : 'all';
+        $role = $query['role'] ?? null;
+        $selectedRole = is_string($role) && ctype_digit($role) ? $role : 'all';
+
         $roles = Role::query()
             ->when(!auth()->user()?->isPlatformAdmin(), fn ($query) => $query->where('system_key', '!=', 'platform_admin'))
-            ->withCount(['users' => fn ($query) => $query->withoutPlatformAdmins()])
             ->orderBy('name')
             ->get();
-        $totalUsers = User::withoutPlatformAdmins()->count();
-        $selectedRole = $request->query('role', 'all');
 
-        $usersQuery = User::withoutPlatformAdmins()->with('role')->latest('id');
+        $filtered = User::withoutPlatformAdmins()
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")))
+            ->when($selectedRole !== 'all', fn ($q) => $q->where('role_id', (int) $selectedRole));
 
-        if ($selectedRole === 'make-super-admin') {
-            $usersQuery->where('is_super_admin', false);
-        } elseif ($selectedRole !== 'all' && ctype_digit((string) $selectedRole)) {
-            $usersQuery->where('role_id', (int) $selectedRole);
-        } else {
-            $selectedRole = 'all';
-        }
+        $counts = (clone $filtered)->toBase()
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active')
+            ->selectRaw('SUM(CASE WHEN is_super_admin = 1 THEN 1 ELSE 0 END) as super_admins')
+            ->first();
+        $tabCounts = [
+            'all' => (int) $counts->total,
+            'active' => (int) $counts->active,
+            'inactive' => (int) $counts->total - (int) $counts->active,
+        ];
+        $superAdmins = (int) $counts->super_admins;
 
-        $users = $usersQuery->paginate(15)->withQueryString();
+        $users = $filtered->with('role')
+            ->when($status !== 'all', fn ($q) => $q->where('is_active', $status === 'active'))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('pages.users.index', compact('users', 'roles', 'selectedRole', 'totalUsers'));
+        $hasFilters = $search !== '' || $selectedRole !== 'all';
+
+        return view('pages.users.index', compact(
+            'users', 'roles', 'selectedRole', 'status', 'search', 'tabCounts', 'superAdmins', 'hasFilters'
+        ));
     }
 
     public function create()
@@ -155,8 +174,7 @@ class UserController extends Controller
         $user = User::findOrFail($id);
         $user->update(['is_super_admin' => true]);
 
-        return redirect()->route('users.index', ['role' => 'make-super-admin'])
-            ->with('success', $user->name . ' is now a Super Admin.');
+        return back()->with('success', $user->name . ' is now a Super Admin.');
     }
 
     public function revokeSuperAdmin($id)

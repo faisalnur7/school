@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AiSetting;
 use App\Models\Student;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -65,43 +66,58 @@ class DocumentScanController extends Controller
             $properties += [$key . '_legible' => ['type' => 'BOOLEAN'], $key => ['type' => 'STRING']];
         }
 
-        try {
-            $response = Http::withHeaders(['x-goog-api-key' => config('services.gemini.key')])
-                ->connectTimeout(5)
-                ->timeout(20)
-                // Gemini is sometimes briefly overloaded (503); a second try usually works.
-                ->retry(2, 1000, fn (\Throwable $e) => $e instanceof RequestException && $e->response->status() === 503, throw: false)
-                ->post(sprintf(self::ENDPOINT, config('services.gemini.model')), [
-                    'contents' => [['parts' => [
-                        ['inlineData' => [
-                            'mimeType' => $file->getMimeType(),
-                            'data' => base64_encode($file->getContent()),
-                        ]],
-                        ['text' => $prompt . self::RULES],
-                    ]]],
-                    'generationConfig' => [
-                        'responseMimeType' => 'application/json',
-                        'responseSchema' => [
-                            'type' => 'OBJECT',
-                            'properties' => $properties,
-                            'required' => array_keys($properties),
-                            'propertyOrdering' => array_keys($properties),
-                        ],
-                    ],
-                ]);
-        } catch (ConnectionException) {
-            Log::warning('Document scan: could not connect to Gemini.');
+        $body = [
+            'contents' => [['parts' => [
+                ['inlineData' => [
+                    'mimeType' => $file->getMimeType(),
+                    'data' => base64_encode($file->getContent()),
+                ]],
+                ['text' => $prompt . self::RULES],
+            ]]],
+            'generationConfig' => [
+                'responseMimeType' => 'application/json',
+                'responseSchema' => [
+                    'type' => 'OBJECT',
+                    'properties' => $properties,
+                    'required' => array_keys($properties),
+                    'propertyOrdering' => array_keys($properties),
+                ],
+            ],
+        ];
 
-            return $this->unavailable();
-        }
+        // The models chosen on Settings / AI Model Settings in their order, then the one in .env. Each is asked only if
+        // the one before it refused (its daily limit is used up, it is overloaded or it was retired).
+        $models = array_values(array_unique(array_filter([...AiSetting::scanModels(), config('services.gemini.model')])));
+        $usedUp = true;
+        foreach ($models as $model) {
+            try {
+                $response = Http::withHeaders(['x-goog-api-key' => config('services.gemini.key')])
+                    ->connectTimeout(5)
+                    ->timeout(20)
+                    // Gemini is sometimes briefly overloaded (503); a second try usually works.
+                    ->retry(2, 1000, fn (\Throwable $e) => $e instanceof RequestException && $e->response->status() === 503, throw: false)
+                    ->post(sprintf(self::ENDPOINT, $model), $body);
+            } catch (ConnectionException) {
+                // Not tried on the next model: it would most likely time out too, and the page would wait even longer.
+                Log::warning('Document scan: could not connect to Gemini.', ['model' => $model]);
 
-        if ($response->failed()) {
+                return $this->unavailable();
+            }
+
+            if ($response->successful()) {
+                break;
+            }
+
             Log::warning('Document scan: Gemini returned an error.', [
+                'model' => $model,
                 'http_status' => $response->status(),
                 'error' => $response->json('error.status'),
             ]);
+            $usedUp = $usedUp && $this->usedUpForToday($response->json('error.details'));
+        }
 
-            return $this->usedUpForToday($response->json('error.details')) ? $this->limitReached() : $this->unavailable();
+        if ($response->failed()) {
+            return $usedUp ? $this->limitReached() : $this->unavailable();
         }
 
         $answer = $this->answer($response->json('candidates.0.content.parts'));

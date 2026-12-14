@@ -51,6 +51,12 @@
         padding: 0;
     }
 
+    /* Unread chat messages; a corner dot-sized count when the sidebar is collapsed */
+    #mainSidebar .nav-chat-badge { flex: 0 0 auto; min-width: 18px; margin-left: auto; padding: 0 5px; border-radius: 9px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+    #mainSidebar .nav-chat-badge.d-none { display: none; }
+    body.sidebar-collapse #mainSidebar .nav-chat-badge { position: absolute; top: 1px; right: 6px; min-width: 14px; padding: 0 3px; font-size: 9px; line-height: 14px; }
+    #mainSidebar .nav-link-modern { position: relative; }
+
     /* ---- Group headings ---- */
     #mainSidebar .nav-modern > li.nav-section-modern {
         display: block !important;
@@ -341,6 +347,8 @@
                        class="nav-link-modern {{ request()->routeIs('communications.*', 'chat.*') ? 'active' : '' }}">
                         <span class="nav-icon"><i class="fas fa-comments"></i></span>
                         <span class="nav-text">{{ __('Communications') }}</span>
+                        @php $chatUnread = \App\Models\ChatMessage::unreadCountFor($currentUser->id); @endphp
+                        <span class="nav-chat-badge {{ $chatUnread > 0 ? '' : 'd-none' }}" data-chat-nav-badge>{{ $chatUnread > 99 ? '99+' : $chatUnread }}</span>
                         @if(request()->routeIs('communications.*', 'chat.*'))
                         <span class="nav-indicator"></span>
                         @endif
