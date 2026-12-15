@@ -654,6 +654,12 @@ Route::group(['middleware' => ['auth']], function () {
         Route::get('/attendance/load', [AttendanceController::class, 'load'])->name('attendance.load');
         Route::post('/attendance', [AttendanceController::class, 'store'])->name('attendance.store');
         Route::match(['put', 'patch'], '/attendance/{attendance}', [AttendanceController::class, 'update'])->name('attendance.update');
+        Route::get('/attendance/report/daily', [\App\Http\Controllers\DailyAttendanceReportController::class, 'index'])
+            ->middleware('permission:view_card_monthly_attendance_report')
+            ->name('attendance.report.daily');
+        Route::get('/attendance/report/daily/pdf', [\App\Http\Controllers\DailyAttendanceReportController::class, 'pdf'])
+            ->middleware('permission:view_card_monthly_attendance_report')
+            ->name('attendance.report.daily.pdf');
         Route::get('/attendance/report/monthly', [\App\Http\Controllers\MonthlyAttendanceReportController::class, 'index'])->name('attendance.report.monthly');
         Route::get('/attendance/report/monthly/load', [\App\Http\Controllers\MonthlyAttendanceReportController::class, 'load'])->name('attendance.report.monthly.load');
         Route::get('/attendance/report/monthly/pdf', [\App\Http\Controllers\MonthlyAttendanceReportController::class, 'pdf'])->name('attendance.report.monthly.pdf');
