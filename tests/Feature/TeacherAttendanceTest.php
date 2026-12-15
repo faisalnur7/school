@@ -22,13 +22,13 @@ class TeacherAttendanceTest extends TestCase
 
     public function test_teacher_attendance_view_has_mobile_responsive_layout_hooks(): void
     {
-        $view = file_get_contents(resource_path('views/pages/attendance/index.blade.php'));
+        $view = file_get_contents(resource_path('views/pages/attendance/index.blade.php'))
+            .file_get_contents(resource_path('views/pages/attendance/_students_table.blade.php'));
+        $css = file_get_contents(resource_path('css/admin.css'));
 
-        $this->assertStringContainsString('attendance-mobile-compact', $view);
-        $this->assertStringContainsString('.attendance-mobile-compact .attendance-filter-row', $view);
-        $this->assertStringContainsString('.attendance-mobile-compact .attendance-mark-table', $view);
-        $this->assertStringContainsString('table-layout: fixed', $view);
-        $this->assertStringContainsString('.attendance-mark-table th:first-child', $view);
+        $this->assertStringContainsString('ds-att__filters', $view);
+        $this->assertStringContainsString('ds-att__list', $view);
+        $this->assertStringContainsString('.ds-att__row { display: grid', $css);
     }
 
     public function test_teacher_can_create_attendance(): void
