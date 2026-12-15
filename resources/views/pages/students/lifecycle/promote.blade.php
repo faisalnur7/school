@@ -21,6 +21,8 @@
 
     $hasTarget = $targetReady;
     $rollEnabled = (bool) (session()->hasOldInput() ? old('target_roll_enabled') : $mode === 'custom');
+    $canRepeat = $canRepeat ?? false;
+    $sourceClassName = $classLookup->get((int) $sourceClass)?->name_en ?? '—';
     $failedCount = $students->filter(fn ($row) => (data_get($row, 'failed_subjects') ?? 0) > 0)->count();
 @endphp
 
@@ -142,6 +144,10 @@
                     <span><strong id="selectedCount">{{ $students->count() }}</strong> {{ __('of :total selected', ['total' => $students->count()]) }}</span>
                     @if($hasTarget)
                         <span>{{ __('Promoting to') }} <strong>{{ $targetClassName }}, {{ $targetSessionName }}</strong></span>
+                        @if($canRepeat)
+                            <span><strong id="repeatCount">0</strong> {{ __('repeating :class', ['class' => $sourceClassName]) }}</span>
+                            <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" id="repeatFailed">{{ __('Repeat all failed') }}</button>
+                        @endif
                         <label class="ds-check-row ml-auto" style="margin-top: 0; margin-bottom: 0;">
                             <input type="checkbox" id="targetRollToggle" name="target_roll_enabled" value="1" @checked($rollEnabled)>
                             {{ __('Enable Target Roll') }}
@@ -161,6 +167,9 @@
                                 <th class="ds-num">{{ __('Merit Rank') }}</th>
                                 <th class="ds-num">{{ __('Fail Count') }}</th>
                                 <th>{{ __('Source Status') }}</th>
+                                @if($canRepeat)
+                                    <th>{{ __('Repeat') }}</th>
+                                @endif
                                 <th>{{ __('Target Roll') }}</th>
                             </tr>
                         </thead>
@@ -177,7 +186,8 @@
                                     $rank = data_get($row, 'source_rank');
                                     $selected = session()->hasOldInput() ? (bool) old('promotions.' . $index . '.selected') : true;
                                 @endphp
-                                <tr class="promotion-row" data-bucket="{{ data_get($row, 'target_section_id') }}:{{ data_get($row, 'target_group_id') }}">
+                                <tr class="promotion-row" data-bucket="{{ data_get($row, 'target_section_id') }}:{{ data_get($row, 'target_group_id') }}"
+                                    data-failed="{{ $failed }}" data-repeat-bucket="{{ data_get($row, 'repeat_bucket') }}" data-repeat-base="{{ data_get($row, 'repeat_base', 0) }}">
                                     <td class="ds-check">
                                         <input type="checkbox" name="promotions[{{ $index }}][selected]" value="1" class="row-check" aria-label="{{ __('Select :name', ['name' => $name]) }}" @checked($selected)>
                                         <input type="hidden" name="promotions[{{ $index }}][source_academic_information_id]" value="{{ data_get($academicInfo, 'id') }}">
@@ -193,6 +203,12 @@
                                     <td class="ds-num">@if($rank)<span class="ds-rank {{ $rank <= 3 ? 'ds-rank--top' : '' }}">{{ $rank }}</span>@else — @endif</td>
                                     <td class="ds-num">{{ $failed }}</td>
                                     <td><span class="ds-tag {{ $failed > 0 ? 'ds-tag--danger' : ($status === 'Passed' ? 'ds-tag--success' : '') }}">{{ __($status) }}</span></td>
+                                    @if($canRepeat)
+                                        <td>
+                                            <input type="checkbox" name="promotions[{{ $index }}][repeat]" value="1" class="row-repeat"
+                                                   aria-label="{{ __(':name repeats :class', ['name' => $name, 'class' => $sourceClassName]) }}" @checked(old('promotions.' . $index . '.repeat'))>
+                                        </td>
+                                    @endif
                                     <td>
                                         @if($hasTarget)
                                             <input type="number" min="1" step="1"
@@ -233,7 +249,7 @@
                                             <span class="ds-sub">{{ collect([$info->student?->student_cid, $info->section?->name_en, $info->group?->name_en])->filter()->implode(' · ') }}</span>
                                         </td>
                                         <td class="ds-num">{{ $info->roll ?: '—' }}</td>
-                                        <td class="ds-num"><strong class="existing-roll" data-bucket="{{ $existing['bucket'] }}">{{ $existing['new_roll'] }}</strong></td>
+                                        <td class="ds-num"><strong class="existing-roll" data-bucket="{{ $existing['bucket'] }}" data-current="{{ $info->roll ?: '—' }}">{{ $existing['new_roll'] }}</strong></td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -309,10 +325,16 @@
     const rowChecks = document.querySelectorAll('.row-check');
     const selectedCount = document.getElementById('selectedCount');
     const rollToggle = document.getElementById('targetRollToggle');
+    const repeats = row => !!row.querySelector('.row-repeat')?.checked;
 
     const updateCount = () => {
         const checked = document.querySelectorAll('.row-check:checked').length;
         if (selectedCount) selectedCount.textContent = checked;
+        const repeatCount = document.getElementById('repeatCount');
+        if (repeatCount) {
+            repeatCount.textContent = Array.from(document.querySelectorAll('.promotion-row'))
+                .filter(row => row.querySelector('.row-check').checked && repeats(row)).length;
+        }
         if (selectAll) {
             selectAll.checked = checked === rowChecks.length;
             selectAll.indeterminate = checked > 0 && checked < rowChecks.length;
@@ -320,19 +342,39 @@
     };
 
     // Ticked students take rolls 1, 2, 3… (unless rolls are typed by hand); existing students follow them.
+    // Repeaters stay in their own class and are numbered after its last roll.
     const updateRolls = () => {
         const last = {};
+        const lastRepeat = {};
         document.querySelectorAll('.promotion-row').forEach(row => {
             const input = row.querySelector('.target-roll');
             if (!input) return;
             const bucket = row.dataset.bucket;
             const selected = row.querySelector('.row-check').checked;
+            const repeating = repeats(row);
+            input.readOnly = repeating || !rollToggle?.checked;
+            if (repeating) {
+                if (!('typed' in input.dataset)) input.dataset.typed = input.value;
+                const own = row.dataset.repeatBucket;
+                if (selected) lastRepeat[own] = (lastRepeat[own] ?? Number(row.dataset.repeatBase)) + 1;
+                input.value = selected ? lastRepeat[own] : '';
+                return;
+            }
+            if ('typed' in input.dataset) {
+                input.value = input.dataset.typed;
+                delete input.dataset.typed;
+            }
             if (!rollToggle?.checked) input.value = selected ? (last[bucket] || 0) + 1 : '';
             if (selected) last[bucket] = Math.max(last[bucket] || 0, Number(input.value) || 0);
         });
         document.querySelectorAll('.existing-roll').forEach(cell => {
             const bucket = cell.dataset.bucket;
-            last[bucket] = (last[bucket] || 0) + 1;
+            // Nobody joining this section and group means its rolls stay as they are.
+            if (!last[bucket]) {
+                cell.textContent = cell.dataset.current;
+                return;
+            }
+            last[bucket] += 1;
             cell.textContent = last[bucket];
         });
     };
@@ -346,14 +388,20 @@
         refresh();
     });
     rowChecks.forEach(cb => cb.addEventListener('change', refresh));
+    document.querySelectorAll('.row-repeat').forEach(cb => cb.addEventListener('change', refresh));
+    document.getElementById('repeatFailed')?.addEventListener('click', () => {
+        document.querySelectorAll('.promotion-row').forEach(row => {
+            if (Number(row.dataset.failed) === 0) return;
+            row.querySelector('.row-check').checked = true;
+            row.querySelector('.row-repeat').checked = true;
+        });
+        refresh();
+    });
     document.querySelectorAll('.target-roll').forEach(input => input.addEventListener('input', updateRolls));
     refresh();
 
     // Disabled rolls are read-only rather than disabled, so they are still submitted.
-    rollToggle?.addEventListener('change', function () {
-        document.querySelectorAll('.target-roll').forEach(input => input.readOnly = !this.checked);
-        updateRolls();
-    });
+    rollToggle?.addEventListener('change', updateRolls);
 
     // Bound with jQuery because Select2 does not fire native change events.
     $('#promotion_mode').on('change', function () {
