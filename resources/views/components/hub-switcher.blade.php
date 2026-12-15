@@ -64,6 +64,7 @@
         ],
         'attendance.hub' => [
             ['label' => __('Daily Attendance'), 'route' => 'attendance.index', 'permission' => 'view_card_daily_attendance', 'match' => ['attendance.index']],
+            ['label' => __('Daily Report'), 'route' => 'attendance.report.daily', 'permission' => 'view_card_monthly_attendance_report', 'match' => ['attendance.report.daily']],
             ['label' => __('Monthly Report'), 'route' => 'attendance.report.monthly', 'permission' => 'view_card_monthly_attendance_report', 'match' => ['attendance.report.monthly']],
             ['label' => __('Settings'), 'route' => 'attendance.settings.index', 'permission' => 'view_card_attendance_settings', 'match' => ['attendance.settings.*']],
         ],
