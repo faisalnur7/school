@@ -742,6 +742,27 @@ class StudentLifecycleController extends Controller
         ];
     }
 
+    /** The highest roll already given in the class each student would repeat; repeaters are numbered after it. */
+    private function withRepeatRollBases(\Illuminate\Support\Collection $rows, int $sessionId, int $classId): \Illuminate\Support\Collection
+    {
+        $bases = [];
+
+        return $rows->map(function (array $row) use (&$bases, $sessionId, $classId) {
+            $info = $row['academic_info'];
+            $bucket = $this->rollBucket($info->section_id, $info->group_id);
+
+            $row['repeat_bucket'] = $bucket;
+            $row['repeat_base'] = $bases[$bucket] ??= $this->lastRoll($sessionId, $classId, $info->section_id, $info->group_id);
+
+            return $row;
+        });
+    }
+
+    private function lastRoll(int $sessionId, int $classId, ?int $sectionId, ?int $groupId): int
+    {
+        return (int) $this->targetRollHolders($sessionId, $classId, $sectionId, $groupId)->max(fn (StudentAcademicInformation $info) => (int) $info->roll);
+    }
+
     private function selectedPromotionRows(array $rows): array
     {
         return array_values(array_filter($rows, fn (array $row) => ! empty($row['selected'])));
@@ -796,6 +817,7 @@ class StudentLifecycleController extends Controller
 
         $students = collect();
         $existingStudents = collect();
+        $canRepeat = false;
         $availableSubjects = ! empty($filters['source_class_id'])
             ? $this->promotionAvailableSubjects((int) $filters['source_class_id'])
             : collect();
@@ -805,12 +827,19 @@ class StudentLifecycleController extends Controller
             if ($students->isNotEmpty() && ! empty($filters['target_session_id']) && ! empty($filters['target_class_id'])) {
                 $students = $this->applySequentialTargetRolls($students);
                 $existingStudents = $this->existingTargetStudents($students, (int) $filters['target_session_id'], (int) $filters['target_class_id']);
+
+                // A repeater stays in the source class, so there is nothing to tick when both classes are the same.
+                $canRepeat = (int) $filters['target_class_id'] !== (int) $filters['source_class_id'];
+                if ($canRepeat) {
+                    $students = $this->withRepeatRollBases($students, (int) $filters['target_session_id'], (int) $filters['source_class_id']);
+                }
             }
         }
 
         return view('pages.students.lifecycle.promote', array_merge($this->baseData(), [
             'students' => $students,
             'existingStudents' => $existingStudents,
+            'canRepeat' => $canRepeat,
             'filters' => $filters,
             'promotionModes' => $this->promotionModes(),
             'availableSubjects' => $availableSubjects,
@@ -837,19 +866,23 @@ class StudentLifecycleController extends Controller
             return back()->withErrors(['promotions' => 'Select at least one student to promote.'])->withInput();
         }
 
+        // Rows ticked "Repeat" stay in the source class and get their roll here, not from the form.
+        $canRepeat = (int) $validated['target_class_id'] !== (int) $validated['source_class_id'];
+        $selectedRows = array_map(fn (array $row) => ['repeat' => $canRepeat && ! empty($row['repeat'])] + $row, $selectedRows);
+
         foreach ($selectedRows as $index => $row) {
             Validator::make($row, [
                 'selected' => ['nullable'],
                 'source_academic_information_id' => ['required', 'exists:student_academic_information,id'],
                 'student_id' => ['required'],
-                'target_roll' => ['required', 'integer', 'min:1'],
+                'target_roll' => $row['repeat'] ? ['nullable'] : ['required', 'integer', 'min:1'],
                 'target_section_id' => ['nullable', 'exists:sections,id'],
                 'target_group_id' => ['nullable', 'exists:groups,id'],
             ])->validate();
         }
 
         // Rolls are numbered per section and group, and can be edited in any mode.
-        $rollKeys = collect($selectedRows)->map(fn (array $row) => implode(':', [
+        $rollKeys = collect($selectedRows)->reject(fn (array $row) => $row['repeat'])->map(fn (array $row) => implode(':', [
             $row['target_section_id'] ?? '',
             $row['target_group_id'] ?? '',
             (int) $row['target_roll'],
@@ -860,6 +893,7 @@ class StudentLifecycleController extends Controller
         }
 
         $movedCount = 0;
+        $retainedCount = count(array_filter($selectedRows, fn (array $row) => $row['repeat']));
 
         try {
             DB::transaction(function () use ($validated, $selectedRows, &$movedCount) {
@@ -902,27 +936,39 @@ class StudentLifecycleController extends Controller
                         ->lockForUpdate()
                         ->auditedUpdate(['is_current' => false]);
 
-                    $promotionStatus = ((int) $validated['target_class_id'] === (int) $source->school_class_id)
-                        ? 'retained'
-                        : 'promoted';
+                    $classId = (int) ($row['repeat'] ? $source->school_class_id : $validated['target_class_id']);
+                    $promotionStatus = $classId === (int) $source->school_class_id ? 'retained' : 'promoted';
+
+                    if ($row['repeat']) {
+                        $sectionId = $source->section_id;
+                        $groupId = $source->group_id;
+                        $roll = $this->lastRoll((int) $validated['target_session_id'], $classId, $sectionId, $groupId) + 1;
+                    } else {
+                        $sectionId = filled($row['target_section_id'] ?? null) ? $row['target_section_id'] : $this->targetSectionId($source->section, $classId);
+                        $groupId = filled($row['target_group_id'] ?? null) ? $row['target_group_id'] : $source->group_id;
+                        $roll = $row['target_roll'];
+                    }
 
                     $newAcademicInfo = StudentAcademicInformation::create([
                         'student_id' => $source->student_id,
                         'academic_session_id' => $validated['target_session_id'],
-                        'school_class_id' => $validated['target_class_id'],
-                        'section_id' => filled($row['target_section_id'] ?? null) ? $row['target_section_id'] : $this->targetSectionId($source->section, (int) $validated['target_class_id']),
-                        'group_id' => filled($row['target_group_id'] ?? null) ? $row['target_group_id'] : $source->group_id,
-                        'roll' => $row['target_roll'],
+                        'school_class_id' => $classId,
+                        'section_id' => $sectionId,
+                        'group_id' => $groupId,
+                        'roll' => $roll,
                         'academic_status' => 'active',
                         'promotion_status' => $promotionStatus,
                         'is_current' => true,
                         'previous_academic_information_id' => $source->id,
-                        'is_repeater' => StudentAcademicInformation::suggestRepeater($source->student_id, (int) $validated['target_session_id'], (int) $validated['target_class_id'], $source->id, $promotionStatus),
+                        'is_repeater' => StudentAcademicInformation::suggestRepeater($source->student_id, (int) $validated['target_session_id'], $classId, $source->id, $promotionStatus),
                     ]);
 
                     $newAcademicInfo->loadMissing('student');
                     $this->applyPromotedStudentLifecycleData($newAcademicInfo);
-                    $promoted->push($newAcademicInfo);
+                    // Only those who join the target class push its existing students down.
+                    if (! $row['repeat']) {
+                        $promoted->push($newAcademicInfo);
+                    }
                 }
 
                 $movedCount = $this->moveExistingStudentsAfter($promoted);
@@ -940,7 +986,8 @@ class StudentLifecycleController extends Controller
             'promotion_mode' => $validated['promotion_mode'],
             'fail_threshold' => $validated['fail_threshold'] ?? null,
         ], fn ($value) => $value !== null && $value !== ''))
-            ->with('success', count($selectedRows) . ' student(s) promoted successfully.'
+            ->with('success', (count($selectedRows) - $retainedCount) . ' student(s) promoted successfully.'
+                . ($retainedCount ? ' ' . $retainedCount . ' student(s) retained in the same class.' : '')
                 . ($movedCount ? ' ' . $movedCount . ' student(s) already in the class moved to later rolls.' : ''));
     }
 

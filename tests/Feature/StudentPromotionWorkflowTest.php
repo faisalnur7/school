@@ -711,6 +711,72 @@ class StudentPromotionWorkflowTest extends TestCase
         $this->assertSame('7', (string) $elsewhere->fresh()->roll);
     }
 
+    public function test_rows_ticked_repeat_stay_in_the_source_class_after_its_existing_rolls(): void
+    {
+        $scenario = $this->buildScenario([
+            ['name' => 'Alpha Student', 'cid' => 'CID-001', 'totals' => [95, 95]],
+            ['name' => 'Beta Student', 'cid' => 'CID-002', 'totals' => [20, 20]],
+            ['name' => 'Gamma Student', 'cid' => 'CID-003', 'totals' => [85, 85]],
+        ]);
+        // Someone is already in next year's source class with roll 4.
+        $there = Student::create(['full_name_en' => 'Already Below', 'student_cid' => 'CID-BELOW', 'status' => 1]);
+        $existing = StudentAcademicInformation::create([
+            'student_id' => $there->id,
+            'academic_session_id' => $scenario['targetSession']->id,
+            'school_class_id' => $scenario['sourceClass']->id,
+            'section_id' => $scenario['section']->id,
+            'roll' => '4',
+            'academic_status' => 'active',
+            'promotion_status' => 'new_admission',
+            'is_current' => true,
+        ]);
+        $section = $this->targetSection($scenario);
+
+        $rows = $scenario['students']->map(fn (array $row, int $index) => [
+            'selected' => 1,
+            'source_academic_information_id' => $row['academic_info']->id,
+            'student_id' => $row['student']->id,
+            'target_section_id' => $section->id,
+            'target_group_id' => null,
+            // The repeater's roll is left to the server.
+            'target_roll' => $index === 1 ? '' : ($index === 0 ? 1 : 2),
+            'repeat' => $index === 1 ? 1 : null,
+        ])->all();
+
+        $this->withoutMiddleware()->actingAs($scenario['user'])
+            ->post(route('students.promote.store'), $this->promotionPostPayload($scenario, $rows))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', '2 student(s) promoted successfully. 1 student(s) retained in the same class.');
+
+        $record = fn (int $index) => StudentAcademicInformation::query()
+            ->where('student_id', $scenario['students'][$index]['student']->id)
+            ->where('academic_session_id', $scenario['targetSession']->id)
+            ->firstOrFail();
+
+        $this->assertSame($scenario['sourceClass']->id, (int) $record(1)->school_class_id);
+        $this->assertSame($scenario['section']->id, (int) $record(1)->section_id);
+        $this->assertSame('retained', $record(1)->promotion_status);
+        $this->assertTrue($record(1)->is_repeater);
+        $this->assertSame('5', (string) $record(1)->roll);
+        $this->assertSame('4', (string) $existing->fresh()->roll);
+        $this->assertSame($scenario['targetClass']->id, (int) $record(0)->school_class_id);
+        $this->assertSame('promoted', $record(2)->promotion_status);
+        $this->assertSame('2', (string) $record(2)->roll);
+    }
+
+    public function test_repeat_column_shows_only_when_the_target_class_differs(): void
+    {
+        $scenario = $this->buildScenario([
+            ['name' => 'Alpha Student', 'cid' => 'CID-001', 'totals' => [95, 95]],
+        ]);
+
+        $this->loadPromotionPage($scenario)->assertSee('promotions[0][repeat]', false);
+
+        $scenario['targetClass'] = $scenario['sourceClass'];
+
+        $this->loadPromotionPage($scenario)->assertDontSee('promotions[0][repeat]', false);
+    }
+
     public function test_promotion_in_december_dates_fees_in_the_target_session_year(): void
     {
         \Carbon\Carbon::setTestNow('2025-12-15');
