@@ -34,6 +34,14 @@
     </div>
 </dialog>
 
+<dialog class="ds-crop-dialog ds-view-dialog" id="{{ $prefix }}PhotoView" aria-labelledby="{{ $prefix }}PhotoViewTitle">
+    <div class="ds-crop-dialog__head">
+        <h2 class="ds-crop-dialog__title" id="{{ $prefix }}PhotoViewTitle">{{ __('Photo') }}</h2>
+        <button type="button" class="ds-crop-dialog__close" data-view-close aria-label="{{ __('Close') }}">&times;</button>
+    </div>
+    <div class="ds-crop-dialog__body"><img src="" alt="" class="ds-view-dialog__img"></div>
+</dialog>
+
 <script>
     (function () {
         // ============= PHOTO =============
@@ -45,6 +53,8 @@
         const photoActions = photo.parentElement.querySelector('.ds-photo__actions');
         const savedPhoto = photo.dataset.existingImageUrl || '';
         let photoUrl = null;
+
+        const editButton = photo.querySelector('[data-photo-edit]');
 
         function showPhoto(url) {
             if (photoUrl && photoUrl !== url) URL.revokeObjectURL(photoUrl);
@@ -58,7 +68,9 @@
 
         function resetPhoto(message) {
             photoInput.value = '';
+            photoInput.dispatchEvent(new Event('input', { bubbles: true }));
             acceptedPhoto = null;
+            cropSource = null;
             photoError.textContent = message || '';
             showPhoto(null);
         }
@@ -80,6 +92,7 @@
             const transfer = new DataTransfer();
             if (file) transfer.items.add(file);
             photoInput.files = transfer.files;
+            photoInput.dispatchEvent(new Event('input', { bubbles: true }));  // lets a form notice the photo changed (not 'change': that runs checkPhoto)
         }
 
         function clampCrop() {
@@ -311,10 +324,12 @@
             const out = document.createElement('canvas');
             out.width = CROP_W;
             out.height = CROP_H;
-            drawCrop(out.getContext('2d'), 1);
+            try { drawCrop(out.getContext('2d'), 1); } catch (error) { console.error(error); photoError.textContent = @json(__('This photo could not be prepared. Try another one.')); cropDialog.close(); return; }
+            // The frame is already copied to `out`, so close at once; the file is prepared in the background.
+            cropDialog.close();
             // Lower the JPEG quality step by step until the file is under the size limit.
             (function encode(quality) {
-                out.toBlob(function(blob) {
+                try { out.toBlob(function(blob) {
                     if (!blob) { photoError.textContent = @json(__('This photo could not be prepared. Try another one.')); cropDialog.close(); return; }
                     if (blob.size > CROP_MAX_BYTES && quality > 0.5) { encode(quality - 0.08); return; }
                     acceptedPhoto = new File([blob], 'photo.jpg', { type: 'image/jpeg', lastModified: Date.now() });
@@ -322,11 +337,46 @@
                     photoError.textContent = '';
                     showPhoto(URL.createObjectURL(blob));
                     cropDialog.close();
-                }, 'image/jpeg', quality);
+                }, 'image/jpeg', quality); } catch (error) { console.error(error); photoError.textContent = @json(__('This photo could not be prepared. Try another one.')); cropDialog.close(); }
             })(0.92);
         });
 
+        const viewDialog = document.getElementById(@json($prefix . 'PhotoView'));
+        photo.querySelector('[data-photo-view]').addEventListener('click', function() {
+            if (!photoImage.src) return;
+            const view = viewDialog.querySelector('img');
+            view.src = photoImage.src;
+            view.alt = photoImage.alt;
+            viewDialog.showModal();
+        });
+        viewDialog.querySelector('[data-view-close]').addEventListener('click', () => viewDialog.close());
+        viewDialog.addEventListener('click', event => { if (event.target === viewDialog) viewDialog.close(); });
+
         photoInput.addEventListener('change', checkPhoto);
+        photo.querySelector('[data-photo-upload]').addEventListener('click', () => photoInput.click());
+        // With a photo showing, only the Upload icon opens the picker (the rest of the image is for the hover icons).
+        photo.addEventListener('click', event => {
+            if (photo.classList.contains('has-image') && !event.target.closest('[data-photo-upload]')) event.preventDefault();
+        });
+        // Edit: crop and change the background of the photo already chosen (its original), or of the saved one.
+        editButton.addEventListener('click', function(event) {
+            event.stopPropagation();
+            if (cropSource) { startCrop(cropSource); return; }
+            if (!savedPhoto) return;
+            // The saved photo's URL is built from APP_URL, which can be another host than this page; a cross-origin
+            // image would taint the canvas and block saving. Fetch it from this site's own path as a blob instead.
+            const failed = () => { photoError.textContent = @json(__('This file is not a photo we can read.')); };
+            fetch(new URL(savedPhoto, location.href).pathname, { credentials: 'same-origin' })
+                .then(response => { if (!response.ok) throw new Error(response.status); return response.blob(); })
+                .then(blob => {
+                    const image = new Image();
+                    image.onload = function() { cropSource = image; startCrop(image); };
+                    image.onerror = failed;
+                    image.src = URL.createObjectURL(blob);
+                })
+                .catch(failed);
+        });
+        editButton.hidden = !canSetFiles;
         photoActions.querySelector('[data-photo-undo]').addEventListener('click', () => resetPhoto());
         photoActions.querySelector('[data-photo-adjust]').addEventListener('click', () => { if (cropSource) startCrop(cropSource); });
         photoActions.querySelector('[data-photo-adjust]').hidden = !canSetFiles;

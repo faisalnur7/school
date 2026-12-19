@@ -9,7 +9,7 @@ class ClassroomController extends Controller
 {
     public function index(Request $request)
     {
-        $classrooms = Classroom::query()
+        $filtered = Classroom::query()
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->search;
 
@@ -18,12 +18,12 @@ class ClassroomController extends Controller
                         ->orWhere('name_bn', 'like', "%{$search}%")
                         ->orWhere('location', 'like', "%{$search}%");
                 });
-            })
-            ->orderBy('name_en')
-            ->paginate(20)
-            ->withQueryString();
+            });
 
-        return view('pages.classrooms.index', compact('classrooms'));
+        $totalCapacity = (int) (clone $filtered)->sum('capacity');
+        $classrooms = $filtered->orderBy('name_en')->paginate(20)->withQueryString();
+
+        return view('pages.classrooms.index', compact('classrooms', 'totalCapacity'));
     }
 
     public function create()

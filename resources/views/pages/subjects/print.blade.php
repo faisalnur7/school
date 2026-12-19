@@ -10,23 +10,24 @@
     <style>
         @page { size: landscape; margin: 12mm 10mm; }
         * { box-sizing: border-box; }
-        body { margin: 0; color: #172033; font-family: Arial, Helvetica, sans-serif; font-size: 11px; }
-        .report-header { display: table; width: 100%; table-layout: fixed; margin-bottom: 14px; }
-        .report-header > div { display: table-cell; width: 50%; vertical-align: top; }
+        body { margin: 0; color: #1e293b; font-family: Arial, Helvetica, sans-serif; font-size: 11px; }
+        .report-header { display: table; width: 100%; table-layout: fixed; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid #1e3a5f; }
+        .report-header > div { display: table-cell; width: 50%; vertical-align: bottom; }
         .report-header > div:last-child { text-align: right; }
-        h1 { margin: 0 0 4px; font-size: 22px; }
-        .meta { color: #64748b; font-size: 11px; }
-        .class-section { margin-top: 16px; }
+        h1 { margin: 0 0 3px; color: #1e3a5f; font-size: 20px; }
+        .meta { color: #64748b; font-size: 10px; }
+        .class-section { margin-top: 12px; }
         .class-section.is-not-last { page-break-after: always; }
-        .class-heading { margin: 0 0 6px; padding: 7px 9px; border: 1px solid #cbd6e3; background: #e8f0f8; color: #1e3a5f; font-size: 14px; font-weight: 700; }
+        .class-heading { margin: 0 0 6px; padding: 6px 9px; border-left: 4px solid #1e3a5f; background: #eef3f9; color: #1e3a5f; font-size: 13px; font-weight: 700; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #d7dee8; padding: 5px 4px; vertical-align: middle; }
-        th { background: #eff4fa; color: #24344d; font-size: 10px; text-align: left; text-transform: uppercase; }
-        td { font-size: 9px; }
+        th, td { border-bottom: 1px solid #e2e8f0; padding: 5px 5px; vertical-align: middle; }
+        th { border-bottom: 1.5px solid #94a3b8; background: #f8fafc; color: #475569; font-size: 9px; letter-spacing: .03em; text-align: left; text-transform: uppercase; }
+        td { font-size: 10px; }
+        tbody tr:nth-child(even) td { background: #fafbfd; }
         .text-center { text-align: center; }
         .class-cell { font-weight: 700; }
         .group-cell { color: #475569; font-weight: 600; }
-        .badge { display: inline-block; border-radius: 999px; padding: 3px 7px; font-size: 9px; font-weight: 700; }
+        .badge { display: inline-block; border-radius: 999px; padding: 2px 7px; font-size: 9px; font-weight: 700; }
         .badge-success { background: #dcfce7; color: #166534; }
         .badge-danger { background: #fee2e2; color: #991b1b; }
         .badge-info { background: #dbeafe; color: #1d4ed8; }

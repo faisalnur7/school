@@ -5,25 +5,47 @@ namespace App\Http\Controllers;
 use App\Models\ClassSchedule;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 
 class ClassScheduleController extends Controller
 {
     public function index(Request $request)
     {
-        $schedules = ClassSchedule::query()
-            ->when($request->filled('search'), fn ($query) => $query->where('name', 'like', '%' . $request->search . '%'))
+        $search = trim((string) $request->query('search', ''));
+        $kind = in_array($request->query('kind'), ['teaching', 'assembly', 'tiffin', 'prayer'], true) ? $request->query('kind') : null;
+        $status = in_array($request->query('status'), ['active', 'inactive'], true) ? $request->query('status') : 'all';
+
+        $filtered = ClassSchedule::query()
+            ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))
+            ->when($kind, fn ($query) => $query->where('kind', $kind));
+
+        $counts = (clone $filtered)->toBase()
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active')
+            ->first();
+        $tabCounts = [
+            'all' => (int) $counts->total,
+            'active' => (int) $counts->active,
+            'inactive' => (int) $counts->total - (int) $counts->active,
+        ];
+
+        $schedules = $filtered
+            ->when($status !== 'all', fn ($query) => $query->where('is_active', $status === 'active'))
+            ->withCount('routines')
             ->orderBy('sort_order')
             ->orderBy('start_time')
             ->paginate(20)
             ->withQueryString();
 
-        return view('pages.class-schedules.index', compact('schedules'));
+        return view('pages.class-schedules.index', compact('schedules', 'search', 'kind', 'status', 'tabCounts'));
     }
 
     public function create()
     {
-        return view('pages.class-schedules.create');
+        $otherSchedules = ClassSchedule::orderBy('start_time')->get();
+
+        return view('pages.class-schedules.create', compact('otherSchedules'));
     }
 
     public function store(Request $request)
@@ -37,7 +59,9 @@ class ClassScheduleController extends Controller
     {
         $schedule = ClassSchedule::findOrFail($id);
 
-        return view('pages.class-schedules.edit', compact('schedule'));
+        $otherSchedules = ClassSchedule::whereKeyNot($id)->orderBy('start_time')->get();
+
+        return view('pages.class-schedules.edit', compact('schedule', 'otherSchedules'));
     }
 
     public function update(Request $request, int $id)
@@ -88,10 +112,17 @@ class ClassScheduleController extends Controller
             ->where('id', '<>', $schedule?->id ?? 0)
             ->where('start_time', '<', $data['end_time'])
             ->where('end_time', '>', $data['start_time'])
-            ->exists();
+            ->orderBy('start_time')
+            ->first();
 
         if ($overlap) {
-            abort(422, 'This time overlaps an existing schedule.');
+            throw ValidationException::withMessages([
+                'start_time' => __('This time overlaps :name (:start – :end).', [
+                    'name' => $overlap->name,
+                    'start' => $overlap->formatted_start_time,
+                    'end' => $overlap->formatted_end_time,
+                ]),
+            ]);
         }
 
         if ($data['kind'] === 'teaching' && empty($data['is_active'])) {

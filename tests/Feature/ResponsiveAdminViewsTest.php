@@ -599,27 +599,15 @@ class ResponsiveAdminViewsTest extends TestCase
         $this->assertStringNotContainsString("toggle.matches(':checkbox')", $source);
     }
 
-    public function test_routines_mobile_switcher_and_filters_use_compact_contained_layout(): void
+    public function test_routines_report_views_use_the_compact_layout(): void
     {
-        $source = file_get_contents(resource_path('views/pages/routines/index.blade.php'));
+        $source = file_get_contents(resource_path('views/pages/routines/_reports.blade.php'));
 
-        $this->assertStringContainsString('routine-header-actions', $source);
-        $this->assertStringNotContainsString('routine-add-btn', $source);
-        $this->assertStringContainsString('overflow-x: visible;', $source);
-        $this->assertStringContainsString('flex: 0 0 auto;', $source);
-        $this->assertStringContainsString('.routines-filter-row {', $source);
-        $this->assertStringContainsString('padding: .65rem;', $source);
-        $this->assertStringContainsString(
-            "display: grid;\n            grid-template-columns: repeat(2, minmax(0, 1fr));",
-            $source
-        );
-        $this->assertStringContainsString(
-            ".routines-page .routine-view-switcher .btn {\n            width: 100%;",
-            $source
-        );
-        $this->assertStringContainsString('padding: .55rem .5rem;', $source);
-        $this->assertStringContainsString('min-height: 2.35rem;', $source);
-        $this->assertStringContainsString('margin-top: 0 !important;', $source);
+        $this->assertStringContainsString('ds-toolbar', $source);
+        $this->assertStringContainsString('cp-board', $source);
+        $this->assertStringContainsString("@include('pages.routines._view-tabs')", $source);
+        $this->assertStringContainsString('id="routine-section-filter"', $source);
+        $this->assertStringNotContainsString('table-bordered', $source);
     }
 
     public function test_hub_card_browser_has_a_responsive_card_list_view(): void

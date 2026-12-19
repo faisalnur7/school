@@ -247,6 +247,9 @@ class StudentController extends Controller
                   ->orWhere('full_name_en', 'like', "%{$search}%")
                   ->orWhere('full_name_bn', 'like', "%{$search}%")
                   ->orWhere('birth_certificate_number', 'like', "%{$search}%")
+                  ->orWhere('father_phone', 'like', "%{$search}%")
+                  ->orWhere('mother_phone', 'like', "%{$search}%")
+                  ->orWhere('guardian_phone', 'like', "%{$search}%")
                   ->orWhereHas('academicInformations', function($subQ) use ($search) {
                       $subQ->where('roll', 'like', "%{$search}%");
                   });
@@ -302,9 +305,16 @@ class StudentController extends Controller
         $groups = Group::where('status', 1)->get();
         $pdfColumnOptions = $this->pdfColumnOptions();
          $divisions = Division::where('status', 1)->get();
-         
+
+        // Active / Inactive tab counts: same filters as the list, only the status changes.
+        $statusCounts = [
+            'active' => $this->filteredStudentsQuery($request->duplicate(array_merge($request->query(), ['status' => '1'])))->count(),
+            'inactive' => $this->filteredStudentsQuery($request->duplicate(array_merge($request->query(), ['status' => '0'])))->count(),
+        ];
+
         return view('pages.students.index', compact(
             'students',
+            'statusCounts',
             'groupedStudents',
             'perPage',
             'academicSessions',
@@ -656,7 +666,7 @@ class StudentController extends Controller
         }
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $student = Student::with([
             'academicInformations.academicSession',
@@ -689,13 +699,24 @@ class StudentController extends Controller
             ->sortByDesc('id')
             ->first();
 
+        // Optional session filter for the fee, transport and inventory tabs. Fees follow their fee
+        // set's session, transport its own session, and inventory purchases the year of the payment.
+        $sessions = AcademicSession::orderByDesc('id')->get();
+        $selectedSession = $sessions->firstWhere('id', (int) $request->query('session'));
+
         $inventorySales = $student->inventorySales
             ->sortByDesc(fn ($sale) => $sale->payment?->payment_date?->format('Y-m-d') ?? '')
+            ->when($selectedSession, fn ($sales) => $sales->filter(
+                fn ($sale) => $sale->payment?->payment_date?->year === $selectedSession->year()
+            ))
             ->values();
 
         $studentFees = $student->fees()->with(['feeSet', 'feeSet.items'])->latest()->get();
         // Due amounts after scholarships and free studentships, as fee collection charges them.
         app(\App\Services\FeeWaiverService::class)->apply($studentFees);
+        if ($selectedSession) {
+            $studentFees = $studentFees->filter(fn ($fee) => (int) ($fee->feeSet->academic_session_id ?? 0) === $selectedSession->id)->values();
+        }
 
         $transportCategory = FeeCategory::where('is_transport', 1)->first();
         $transportFeeSetIds = collect();
@@ -725,11 +746,12 @@ class StudentController extends Controller
 
         $transports = Transport::with(['academicSession', 'feeCategory'])
             ->where('student_id', $id)
+            ->when($selectedSession, fn ($query) => $query->where('academic_session_id', $selectedSession->id))
             ->get();
 
         return view(
             'pages.students.show',
-            compact('student', 'currentAcademicInfo', 'inventorySales', 'regularFees', 'transportFeesFromBilling', 'totalDue', 'totalPaid', 'totalAmount', 'transports')
+            compact('student', 'currentAcademicInfo', 'sessions', 'selectedSession', 'inventorySales', 'regularFees', 'transportFeesFromBilling', 'totalDue', 'totalPaid', 'totalAmount', 'transports')
         );
     }
 

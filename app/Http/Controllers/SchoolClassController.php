@@ -2,15 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SplitsByActiveStatus;
 use App\Models\SchoolClass;
+use App\Models\Section;
 use Illuminate\Http\Request;
 
 class SchoolClassController extends Controller
 {
+    use SplitsByActiveStatus;
+
     public function index()
     {
-        $data['classes'] = SchoolClass::orderBy('order')->orderBy('id')->get();
-        return view('pages.classes.index', $data);
+        [$classes, $status, $tabCounts] = $this->splitByActiveStatus(SchoolClass::orderBy('order')->orderBy('id')->get(), request('status'));
+
+        return view('pages.classes.index', [
+            'classes' => $classes,
+            'status' => $status,
+            'tabCounts' => $tabCounts,
+            'sectionNames' => Section::query()->orderBy('name_en')->orderBy('id')->get(['school_class_id', 'name_en'])
+                ->groupBy('school_class_id')
+                ->map(fn ($rows) => $rows->pluck('name_en')->all()),
+        ]);
     }
 
     public function create()
