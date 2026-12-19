@@ -206,8 +206,37 @@ class SubjectController extends Controller
             'subject' => new Subject(),
             'classes' => $classes,
             'groups' => $groups,
+            'choiceGroups' => $this->choiceGroups(),
             'isCreate' => true,
         ]);
+    }
+
+    /**
+     * Existing choice groups (optional subjects only) with the other subjects in each, for the picker on the subject form.
+     * Read-only: the form still submits the group name as plain text.
+     *
+     * @return array<string, array<int, string>>
+     */
+    private function choiceGroups(?int $exceptSubjectId = null): array
+    {
+        return SubjectClassAssignment::query()
+            ->where('is_active', true)
+            // Only "students choose" groups matter: the key does nothing on compulsory subjects
+            ->where('is_optional', true)
+            ->whereNotNull('exclusive_group_key')
+            ->where('exclusive_group_key', '!=', '')
+            ->with('subject:id,name')
+            ->get()
+            ->groupBy('exclusive_group_key')
+            ->map(fn ($rows) => $rows
+                ->filter(fn ($row) => $row->subject && $row->subject_id !== $exceptSubjectId)
+                ->map(fn ($row) => $row->subject->name)
+                ->unique()
+                ->sort()
+                ->values()
+                ->all())
+            ->sortKeys()
+            ->all();
     }
 
     /**
@@ -282,7 +311,9 @@ class SubjectController extends Controller
         ]);
         $duplicateAssignments = $this->subjectService->getDuplicateAssignments($subject);
 
-        return view('pages.subjects.edit', compact('subject', 'classes', 'groups', 'duplicateAssignments'));
+        $choiceGroups = $this->choiceGroups($subject->id);
+
+        return view('pages.subjects.edit', compact('subject', 'classes', 'groups', 'duplicateAssignments', 'choiceGroups'));
     }
 
     /**

@@ -1,39 +1,5 @@
 <script>
 $(document).ready(function() {
-    const filterFields = $(
-        'input[name="search"], input[name="phone"], select[name="academic_session_id"], select[name="school_class_id"], ' +
-        'select[name="section_id"], select[name="group_id"], select[name="gender"], select[name="status"], ' +
-        'select[name="present_division_id"], select[name="present_district_id"], ' +
-        'select[name="present_police_station_id"], select[name="present_post_office_id"]'
-    );
-
-    function setFilterCount() {
-        let count = 0;
-
-        filterFields.each(function() {
-            const value = $(this).val();
-            // "All Sessions" is no filter.
-            if (Array.isArray(value) ? value.length : value !== null && value !== '' && value !== 'all') {
-                count++;
-            }
-        });
-
-        $('[data-filter-count]').text(count);
-    }
-
-    function refreshFilterPanelState() {
-        // Only the advanced fields live in #filterCollapse; open it when one of those is in use.
-        const panel = $('#filterCollapse');
-        const advancedActive = $('#filterCollapse').find('input, select').filter(function () {
-            const value = $(this).val();
-            return Array.isArray(value) ? value.length : value !== null && value !== '';
-        }).length;
-
-        if (advancedActive > 0) {
-            panel.removeClass('hidden');
-        }
-    }
-
     $("select[name='present_division_id']").change(function() {
         const divisionId = $(this).val();
         const districtDropdown = $("select[name='present_district_id']");
@@ -134,9 +100,5 @@ $(document).ready(function() {
         }
     });
 
-    filterFields.on('change keyup', setFilterCount);
-
-    setFilterCount();
-    refreshFilterPanelState();
 });
 </script>

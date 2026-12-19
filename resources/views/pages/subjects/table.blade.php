@@ -1,66 +1,50 @@
-<div class="table-responsive">
-    <table class="table table-bordered table-striped">
+<div class="ds-table-wrap">
+    <table class="ds-table ds-table--compact">
         <thead>
             <tr>
-                <th>SL</th>
-                <th>Name</th>
-                <th>Code</th>
-                <th>Type</th>
-                <th>Papers</th>
-                <th>Total Marks</th>
-                <th>Pass Mark</th>
-                <th>Status</th>
-                <th>Tutorial Exam</th>
-                <th>Assigned Classes</th>
-                <th>Actions</th>
+                <th data-stack-title>{{ __('Subject') }}</th>
+                <th>{{ __('Type') }}</th>
+                <th class="ds-num">{{ __('Total marks') }}</th>
+                <th class="ds-num">{{ __('Pass mark') }}</th>
+                <th>{{ __('Classes') }}</th>
+                <th>{{ __('Tutorial Exam') }}</th>
+                <th>{{ __('Status') }}</th>
+                <th class="ds-actions">{{ __('Actions') }}</th>
             </tr>
         </thead>
         <tbody>
-            @forelse($subjects as $key => $subject)
+            @forelse($subjects as $subject)
                 <tr>
-                    <td>{{ $key + 1 }}</td>
-                    <td>
-                        {{ $subject->name }}
+                    <td style="min-width: 200px;">
+                        <span style="font-weight: var(--fw-semibold)">{{ $subject->name }}</span>
                         @if($subject->is_parent)
-                            <span class="badge badge-warning" title="Combined Subject (Parent)">Parent</span>
+                            <span class="ds-tag ds-tag--warning" title="{{ __('Combined subject (parent)') }}">{{ __('Parent') }}</span>
                         @endif
                         @if($subject->is_paper)
-                            <span class="badge badge-info" title="Paper of {{ $subject->parent?->name }}">Paper</span>
+                            <span class="ds-tag ds-tag--info" title="{{ __('Paper of :name', ['name' => $subject->parent?->name]) }}">{{ __('Paper') }}</span>
                         @endif
-                    </td>
-                    <td>{{ $subject->code ?? 'N/A' }}</td>
-                    <td>
-                        <span class="badge badge-{{ $subject->type == 'mandatory' ? 'primary' : 'info' }}">
-                            {{ ucfirst($subject->type) }}
+                        <span class="ds-sub">
+                            @if($subject->code)<span class="ds-code">{{ $subject->code }}</span>@endif
+                            @if($subject->is_parent)
+                                {{ trans_choice(':count paper|:count papers', $subject->papers_count ?? 0) }}
+                            @elseif($subject->is_paper && $subject->parent)
+                                {{ __('Part of :name', ['name' => $subject->parent->name]) }}
+                            @endif
                         </span>
                     </td>
-                    <td>
-                        @if($subject->is_parent)
-                            <span class="badge badge-warning">{{ $subject->papers_count ?? $subject->papers()->count() }} papers</span>
-                        @elseif($subject->is_paper)
-                            <small>Part of: {{ $subject->parent?->name ?? 'N/A' }}</small>
-                        @else
-                            <span class="text-muted">-</span>
-                        @endif
-                    </td>
-                    <td>{{ number_format($subject->total_marks, 2) }}</td>
-                    <td>{{ number_format($subject->pass_mark, 2) }}</td>
-                    <td>
-                        <span class="badge badge-{{ $subject->is_active ? 'success' : 'danger' }}">
-                            {{ $subject->is_active ? 'Active' : 'Inactive' }}
-                        </span>
-                    </td>
-                    <td>@include('pages.subjects._tutorial-exam-toggle', ['subject' => $subject])</td>
-                    <td>
-                        @forelse($subject->classAssignments as $assignment)
-                            <span class="badge badge-secondary mr-1">
-                                {{ $assignment->schoolClass->name_en ?? 'N/A' }}
-                            </span>
+                    <td><span class="ds-tag {{ $subject->type === 'optional' ? 'ds-tag--warning' : '' }}">{{ ucfirst($subject->type) }}</span></td>
+                    <td class="ds-num">{{ number_format($subject->total_marks, 2) }}</td>
+                    <td class="ds-num">{{ number_format($subject->pass_mark, 2) }}</td>
+                    <td style="max-width: 280px;">
+                        @forelse($subject->classAssignments->pluck('schoolClass.name_en')->filter()->unique() as $className)
+                            <span class="ds-tag">{{ $className }}</span>
                         @empty
-                            <span class="text-muted">Not assigned</span>
+                            <span class="ds-muted">{{ __('Not assigned') }}</span>
                         @endforelse
                     </td>
-                    <td>
+                    <td>@include('pages.subjects._tutorial-exam-toggle', ['subject' => $subject])</td>
+                    <td><span class="ds-tag {{ $subject->is_active ? 'ds-tag--success' : '' }}">{{ $subject->is_active ? __('Active') : __('Inactive') }}</span></td>
+                    <td class="ds-actions">
                         <x-row-actions :label="__('Actions for :name', ['name' => $subject->name])">
                             @if(auth()->user()?->hasPermission('view_subjects'))
                                 <x-row-actions.item :href="route('subjects.show', $subject->id)" icon="fa-eye">{{ __('View') }}</x-row-actions.item>
@@ -76,12 +60,12 @@
                     </td>
                 </tr>
             @empty
-                <tr>
-                    <td colspan="11" class="text-center">No subjects found.</td>
-                </tr>
+                <tr><td colspan="8" class="ds-table__empty">{{ __('No subjects match these filters.') }}</td></tr>
             @endforelse
         </tbody>
     </table>
 </div>
 
-{{ $subjects->links() }}
+@if($subjects->hasPages())
+    <div class="ds-pager-row">{{ $subjects->links() }}</div>
+@endif

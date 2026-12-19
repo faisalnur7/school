@@ -57,7 +57,7 @@
         <div class="print-toolbar">
             <strong>Routine print view</strong>
             <span>
-                <a href="javascript:history.back()">Back</a>
+                <a href="{{ route('routines.index') }}" id="print-back">Close</a>
                 <button type="button" onclick="window.print()">Print routine</button>
             </span>
         </div>
@@ -183,5 +183,17 @@
             window.setTimeout(function () { window.print(); }, 150);
         });
     </script>
+<script>
+    // Print opens in its own tab, so Close shuts it. If the browser refuses, go back instead.
+    document.getElementById('print-back')?.addEventListener('click', function (event) {
+        event.preventDefault();
+        var fallback = this.href;
+        window.close();
+        setTimeout(function () {
+            if (window.history.length > 1) window.history.back();
+            else window.location.href = fallback;
+        }, 250);
+    });
+</script>
 </body>
 </html>

@@ -73,7 +73,8 @@
                 <button type="button" id="clearPresetBtn" class="ds-btn ds-btn--ghost">{{ __('Clear preset') }}</button>
             @endunless
             <a class="ds-btn ds-btn--secondary" href="{{ route('students.index') }}">{{ __('Cancel') }}</a>
-            <button class="ds-btn ds-btn--primary ds-hide-phone" type="submit"><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
+            @if($isEdit)<span class="ds-unsaved ds-hide-phone" data-unsaved hidden><i class="fas fa-circle" aria-hidden="true"></i>{{ __('Unsaved changes') }}</span>@endif
+            <button class="ds-btn ds-btn--primary ds-hide-phone" type="submit" @if($isEdit) data-save-changes disabled @endif><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
         </div>
     </header>
 
@@ -287,8 +288,46 @@
         @unless($isEdit)
             <button class="ds-btn ds-btn--secondary" type="submit" name="save_action" value="another">{{ __('Save and add another') }}</button>
         @endunless
-        <button class="ds-btn ds-btn--primary" type="submit"><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
+        @if($isEdit)<span class="ds-unsaved" data-unsaved hidden><i class="fas fa-circle" aria-hidden="true"></i>{{ __('Unsaved changes') }}</span>@endif
+        <button class="ds-btn ds-btn--primary" type="submit" @if($isEdit) data-save-changes disabled @endif><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
     </div>
 </form>
+
+@if($isEdit)
+<script>
+    // Save changes stays dimmed until something on the form changes; "Unsaved changes" shows beside it meanwhile.
+    (function () {
+        const form = document.getElementById('studentForm');
+        const buttons = form.querySelectorAll('[data-save-changes]');
+        const notes = form.querySelectorAll('[data-unsaved]');
+        const forced = @json($errors->any());  // the page came back with errors: the typed values are not saved yet
+        let baseline = null;
+
+        function state() {
+            const parts = [];
+            new FormData(form).forEach((value, key) => {
+                if (key === '_token') return;
+                parts.push(key + '=' + (value instanceof File ? 'file:' + value.name + ':' + value.size + ':' + value.lastModified : value));
+            });
+            return parts.join('&');
+        }
+
+        function refresh() {
+            if (baseline === null) return;
+            const dirty = forced || state() !== baseline;
+            buttons.forEach(button => { button.disabled = !dirty; });
+            notes.forEach(note => { note.hidden = !dirty; });
+        }
+
+        // Other scripts fill and cascade fields while the page loads: take the baseline once they are done.
+        function start() { baseline = state(); refresh(); }
+        if (document.readyState === 'complete') setTimeout(start, 800); else window.addEventListener('load', () => setTimeout(start, 800));
+
+        ['input', 'change'].forEach(type => form.addEventListener(type, refresh));
+        if (window.jQuery) window.jQuery(form).on('input change', refresh);  // Select2 and friends trigger jQuery events only
+        form.addEventListener('submit', () => { baseline = null; });
+    })();
+</script>
+@endif
 
 @include('partials.photo-crop', ['prefix' => 'student'])

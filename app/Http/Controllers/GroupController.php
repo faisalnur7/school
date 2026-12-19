@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SplitsByActiveStatus;
 use Illuminate\Http\Request;
 use App\Models\Group;
 
 class GroupController extends Controller
 {
+    use SplitsByActiveStatus;
+
     public function index()
     {
-        $groups = Group::latest()->get();
-        return view('pages.groups.index', compact('groups'));
+        [$groups, $status, $tabCounts] = $this->splitByActiveStatus(Group::latest()->get(), request('status'));
+
+        return view('pages.groups.index', compact('groups', 'status', 'tabCounts'));
     }
 
     public function create()
