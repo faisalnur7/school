@@ -52,11 +52,11 @@ class EmployeeIdCardGeneratorTest extends TestCase
             ->get(route('hr.employee-id-cards.settings.edit', ['employee_type' => 'staff', 'employee_search' => 'EMP-001']))
             ->assertOk()
             ->assertSee('Employee ID Card Settings')
-            ->assertSee('Layout &amp; Grid', false)
-            ->assertSee('Photo &amp; Logo', false)
-            ->assertSee('Typography &amp; Colors', false)
+            ->assertSee('Paper &amp; card size', false)
+            ->assertSee('Photo &amp; logo', false)
+            ->assertSee('Text &amp; colors', false)
             ->assertSee('Background')
-            ->assertSee('Visibility')
+            ->assertSee('Show or hide')
             ->assertDontSee('Student Name')
             ->assertSee('Back to cards');
 

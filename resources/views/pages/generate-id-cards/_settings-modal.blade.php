@@ -25,22 +25,22 @@
     $cardTypeLabel = $employeeMode ? 'Employee ID Card Settings' : ($isLibraryCard ? 'Library Card Settings' : 'ID Card Settings');
     // 'side' groups the switches into the Front / Back sections; 'default' is used when nothing is saved yet.
     $visibilityRows = [
-        ['side' => 'front', 'name' => 'card_show_logo_front', 'id' => 'idCardShowLogoFront', 'label' => 'Logo'],
-        ['side' => 'front', 'name' => 'card_show_photo_front', 'id' => 'idCardShowPhotoFront', 'label' => 'Photo'],
-        ['side' => 'front', 'name' => 'card_show_school_detail_front', 'id' => 'idCardShowSchoolDetailFront', 'label' => 'School Detail (address)', 'default' => false],
-        ['side' => 'front', 'name' => 'card_show_slogan_front', 'id' => 'idCardShowSloganFront', 'label' => 'Slogan'],
-        ['side' => 'front', 'name' => 'card_show_title_front', 'id' => 'idCardShowTitleFront', 'label' => 'Title'],
-        ['side' => 'front', 'name' => 'card_show_footer_front', 'id' => 'idCardShowFooterFront', 'label' => 'Footer'],
-        ['side' => 'back', 'name' => 'card_show_logo_back', 'id' => 'idCardShowLogoBack', 'label' => 'Logo'],
-        ['side' => 'back', 'name' => 'card_show_school_detail_back', 'id' => 'idCardShowSchoolDetailBack', 'label' => 'School Detail (address)'],
-        ['side' => 'back', 'name' => 'card_show_slogan_back', 'id' => 'idCardShowSloganBack', 'label' => 'Slogan'],
-        ['side' => 'back', 'name' => 'card_show_title_back', 'id' => 'idCardShowTitleBack', 'label' => 'Title'],
-        ['side' => 'back', 'name' => 'card_show_back_student_details', 'id' => 'idCardShowBackStudentDetails', 'label' => $employeeMode ? 'Employee Details' : 'Student Details'],
-        ['side' => 'back', 'name' => 'card_show_back_school_contact', 'id' => 'idCardShowBackSchoolContact', 'label' => 'School Contact'],
-        ['side' => 'back', 'name' => 'card_show_back_qr', 'id' => 'idCardShowBackQr', 'label' => 'QR Code'],
-        ['side' => 'back', 'name' => 'card_show_back_signature', 'id' => 'idCardShowBackSignature', 'label' => 'Signature'],
-        ['side' => 'back', 'name' => 'card_show_back_notice', 'id' => 'idCardShowBackNotice', 'label' => 'Notice'],
-        ['side' => 'back', 'name' => 'card_show_footer_back', 'id' => 'idCardShowFooterBack', 'label' => 'Footer'],
+        ['area' => 'Top band', 'side' => 'front', 'name' => 'card_show_logo_front', 'id' => 'idCardShowLogoFront', 'label' => 'Logo'],
+        ['area' => 'Top band', 'side' => 'front', 'name' => 'card_show_school_detail_front', 'id' => 'idCardShowSchoolDetailFront', 'label' => 'School address', 'default' => false],
+        ['area' => 'Top band', 'side' => 'front', 'name' => 'card_show_slogan_front', 'id' => 'idCardShowSloganFront', 'label' => 'Slogan'],
+        ['area' => 'Top band', 'side' => 'front', 'name' => 'card_show_title_front', 'id' => 'idCardShowTitleFront', 'label' => 'Card title'],
+        ['area' => 'Middle', 'side' => 'front', 'name' => 'card_show_photo_front', 'id' => 'idCardShowPhotoFront', 'label' => 'Photo'],
+        ['area' => 'Bottom', 'side' => 'front', 'name' => 'card_show_footer_front', 'id' => 'idCardShowFooterFront', 'label' => 'Footer'],
+        ['area' => 'Top band', 'side' => 'back', 'name' => 'card_show_logo_back', 'id' => 'idCardShowLogoBack', 'label' => 'Logo'],
+        ['area' => 'Top band', 'side' => 'back', 'name' => 'card_show_school_detail_back', 'id' => 'idCardShowSchoolDetailBack', 'label' => 'School address'],
+        ['area' => 'Top band', 'side' => 'back', 'name' => 'card_show_slogan_back', 'id' => 'idCardShowSloganBack', 'label' => 'Slogan'],
+        ['area' => 'Top band', 'side' => 'back', 'name' => 'card_show_title_back', 'id' => 'idCardShowTitleBack', 'label' => 'Card title'],
+        ['area' => 'Middle', 'side' => 'back', 'name' => 'card_show_back_student_details', 'id' => 'idCardShowBackStudentDetails', 'label' => $employeeMode ? 'Employee details' : 'Student details'],
+        ['area' => 'Middle', 'side' => 'back', 'name' => 'card_show_back_school_contact', 'id' => 'idCardShowBackSchoolContact', 'label' => 'School contact'],
+        ['area' => 'Middle', 'side' => 'back', 'name' => 'card_show_back_qr', 'id' => 'idCardShowBackQr', 'label' => 'QR code'],
+        ['area' => 'Middle', 'side' => 'back', 'name' => 'card_show_back_signature', 'id' => 'idCardShowBackSignature', 'label' => 'Principal signature'],
+        ['area' => 'Middle', 'side' => 'back', 'name' => 'card_show_back_notice', 'id' => 'idCardShowBackNotice', 'label' => 'Return notice'],
+        ['area' => 'Bottom', 'side' => 'back', 'name' => 'card_show_footer_back', 'id' => 'idCardShowFooterBack', 'label' => 'Footer'],
     ];
 @endphp
 
@@ -52,8 +52,7 @@
                 <div class="modal-header id-card-settings-modal-header card-settings-modal-header">
                     <div>
                         <h5 class="ds-card__title mb-1" id="idCardSettingsModalLabel">{{ $cardTypeLabel }}</h5>
-                        <small class="text-muted d-block" id="idCardSettingsModalTypeLabel">{{ $employeeMode ? 'Customize the employee card layout and output.' : 'Switch between ID and library card presets.' }}</small>
-                        <small class="text-muted d-block">Save one layout profile for search, print, and PDF output.</small>
+                        <small class="text-muted d-block">The preview updates as you change things. Press Save Settings to use them on printed cards.</small>
                     </div>
                     <div class="btn-group btn-group-sm id-card-settings-type-switcher card-settings-type-switcher {{ $employeeMode ? 'd-none' : '' }}" role="group" aria-label="Card type selector">
                         <button type="button" class="btn {{ !$isLibraryCard ? 'btn-primary active' : 'btn-outline-primary' }} js-card-type-switch" data-card-type="id_card">ID Card</button>
@@ -199,19 +198,19 @@
                         <div class="col-12 col-lg-9 admit-seat-cards-modal-settings">
                             <ul class="nav nav-tabs csm-section-tabs mb-2" id="idCardSettingsTabs" role="tablist">
                                 <li class="nav-item">
-                                    <a class="nav-link active" id="idCardLayoutTab" data-toggle="tab" href="#idCardLayoutPane" role="tab" aria-controls="idCardLayoutPane" aria-selected="true">Layout &amp; Grid</a>
+                                    <a class="nav-link active" id="idCardLayoutTab" data-toggle="tab" href="#idCardLayoutPane" role="tab" aria-controls="idCardLayoutPane" aria-selected="true">Paper &amp; card size</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" id="idCardPhotoTab" data-toggle="tab" href="#idCardPhotoPane" role="tab" aria-controls="idCardPhotoPane" aria-selected="false">Photo &amp; Logo</a>
+                                    <a class="nav-link" id="idCardPhotoTab" data-toggle="tab" href="#idCardPhotoPane" role="tab" aria-controls="idCardPhotoPane" aria-selected="false">Photo &amp; logo</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" id="idCardTypographyTab" data-toggle="tab" href="#idCardTypographyPane" role="tab" aria-controls="idCardTypographyPane" aria-selected="false">Typography &amp; Colors</a>
+                                    <a class="nav-link" id="idCardTypographyTab" data-toggle="tab" href="#idCardTypographyPane" role="tab" aria-controls="idCardTypographyPane" aria-selected="false">Text &amp; colors</a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" id="idCardBackgroundTab" data-toggle="tab" href="#idCardBackgroundPane" role="tab" aria-controls="idCardBackgroundPane" aria-selected="false">Background</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" id="idCardVisibilityTab" data-toggle="tab" href="#idCardVisibilityPane" role="tab" aria-controls="idCardVisibilityPane" aria-selected="false">Visibility</a>
+                                    <a class="nav-link" id="idCardVisibilityTab" data-toggle="tab" href="#idCardVisibilityPane" role="tab" aria-controls="idCardVisibilityPane" aria-selected="false">Show or hide</a>
                                 </li>
                             </ul>
 
@@ -230,10 +229,13 @@
                                         <div class="card-body">
                                             @php
                                                 $lv = fn ($name, $default) => old($name, $cardSettings?->{$name} ?? $default);
-                                                $num = function (string $name, string $id, string $label, string $tip, $default, array $attrs = [], string $col = 'col-6 col-xl-3') use ($lv) {
+                                                $unit = $lv('card_dimension_unit', 'cm') === 'px' ? 'px' : 'cm';
+                                                $num = function (string $name, string $id, string $label, string $tip, $default, array $attrs = [], string $col = 'col-6 col-xl-3') use ($lv, $unit) {
+                                                    // Every *_value field is a length, so it is labelled with the chosen unit.
+                                                    $suffix = str_ends_with($name, '_value') ? ' <span class="id-card-settings-unit">' . $unit . '</span>' : '';
                                                     $extra = collect($attrs)->map(fn ($v, $k) => $k . '="' . e($v) . '"')->implode(' ');
                                                     return '<div class="' . $col . ' mb-2"><div class="id-card-settings-field">'
-                                                        . '<label class="id-card-settings-label" for="' . $id . '" data-toggle="tooltip" data-placement="top" title="' . e($tip) . '">' . e($label) . '</label>'
+                                                        . '<label class="id-card-settings-label" for="' . $id . '" data-toggle="tooltip" data-placement="top" title="' . e($tip) . '">' . e($label) . $suffix . '</label>'
                                                         . '<input type="number" name="' . $name . '" id="' . $id . '" class="form-control form-control-sm id-card-settings-control csm-input" ' . $extra . ' value="' . e($lv($name, $default)) . '">'
                                                         . '<div class="invalid-feedback" data-feedback-for="' . $name . '"></div>'
                                                         . '</div></div>';
@@ -252,16 +254,15 @@
                                             <div class="csm-group">
                                                 <div class="csm-group__title"><i class="fas fa-file-alt"></i>Sheet <small>paper and how many cards print on it</small></div>
                                                 <div class="row align-items-start">
-                                                    <div class="col-12 col-lg-8">
+                                                    <div class="col-12 col-lg-9">
                                                         <div class="row">
-                                                            {!! $sel('card_page_size', 'cardPageSize', 'Paper Size', 'Paper used for print and PDF.', 'a4', ['a4' => 'A4', 'letter' => 'Letter'], 'col-6 col-md-4') !!}
-                                                            {!! $sel('card_page_orientation', 'cardPageOrientation', 'Orientation', 'Sheet orientation for print and PDF.', 'landscape', ['landscape' => 'Landscape', 'portrait' => 'Portrait'], 'col-6 col-md-4') !!}
-                                                            {!! $num('cards_per_page', 'cardCardsPerPage', 'Cards / Page', 'Total cards (front + back pairs) on a page.', 4, ['min' => 1, 'max' => 12], 'col-6 col-md-4') !!}
-                                                            {!! $num('cards_per_row', 'cardCardsPerRow', 'Cards / Row', 'How many front + back pairs sit side by side.', 2, ['min' => 1, 'max' => 10], 'col-6 col-md-4') !!}
-                                                            {!! $num('grid_gap_value', 'cardGridGap', 'Grid Gap', 'Spacing between cards on the sheet.', 0.5, ['min' => 0.1, 'step' => 0.01], 'col-6 col-md-4') !!}
+                                                            {!! $sel('card_page_size', 'cardPageSize', 'Paper Size', 'Paper used for print and PDF.', 'a4', ['a4' => 'A4', 'letter' => 'Letter'], 'col-6 col-md-3') !!}
+                                                            {!! $sel('card_page_orientation', 'cardPageOrientation', 'Orientation', 'Sheet orientation for print and PDF.', 'landscape', ['landscape' => 'Landscape', 'portrait' => 'Portrait'], 'col-6 col-md-3') !!}
+                                                            {!! $num('cards_per_page', 'cardCardsPerPage', 'Cards per page', 'Total cards (front + back pairs) on a page.', 4, ['min' => 1, 'max' => 12], 'col-6 col-md-3') !!}
+                                                            {!! $num('cards_per_row', 'cardCardsPerRow', 'Cards across', 'How many front + back pairs sit side by side.', 2, ['min' => 1, 'max' => 10], 'col-6 col-md-3') !!}
                                                         </div>
                                                     </div>
-                                                    <div class="col-12 col-lg-4 mb-2">
+                                                    <div class="col-12 col-lg-3 mb-2">
                                                         <div class="csm-sheet" id="idCardSheetDiagram" role="img" aria-label="Sheet layout preview"></div>
                                                     </div>
                                                 </div>
@@ -286,17 +287,18 @@
                                                 </div>
                                             </div>
 
-                                            <div class="csm-group mb-0">
-                                                <div class="csm-group__title"><i class="fas fa-align-center"></i>Alignment &amp; spacing</div>
+                                            <details class="csm-advanced csm-group mb-0">
+                                                <summary><i class="fas fa-chevron-right" aria-hidden="true"></i>Alignment &amp; spacing <small>optional, the standard values suit most schools</small></summary>
                                                 <div class="row">
-                                                    {!! $sel('card_front_alignment', 'cardFrontAlignment', 'Front Alignment', 'Controls the front card content alignment.', 'center', $align) !!}
-                                                    {!! $sel('card_back_alignment', 'cardBackAlignment', 'Back Alignment', 'Controls the back card content alignment.', 'center', $align) !!}
-                                                    {!! $num('card_front_padding_value', 'cardFrontPadding', 'Front Body Padding', 'Inner spacing around the front card content (photo, name, details).', 0.8, ['min' => 0, 'step' => 0.01]) !!}
-                                                    {!! $num('card_back_padding_value', 'cardBackPadding', 'Back Body Padding', 'Inner spacing around the back card content.', 0.8, ['min' => 0, 'step' => 0.01]) !!}
-                                                    {!! $num('card_front_header_padding_value', 'cardFrontHeaderPadding', 'Front Header Padding', 'Spacing inside the coloured header on the front (logo, school name, title).', 0.3, ['min' => 0, 'max' => 5, 'step' => 0.01]) !!}
-                                                    {!! $num('card_back_header_padding_value', 'cardBackHeaderPadding', 'Back Header Padding', 'Spacing inside the coloured header on the back.', 0.3, ['min' => 0, 'max' => 5, 'step' => 0.01]) !!}
+                                                    {!! $num('grid_gap_value', 'cardGridGap', 'Space between cards', 'Spacing between cards on the sheet.', 0.5, ['min' => 0.1, 'step' => 0.01], 'col-6 col-xl-3') !!}
+                                                    {!! $sel('card_front_alignment', 'cardFrontAlignment', 'Front text position', 'Controls the front card content alignment.', 'center', $align) !!}
+                                                    {!! $sel('card_back_alignment', 'cardBackAlignment', 'Back text position', 'Controls the back card content alignment.', 'center', $align) !!}
+                                                    {!! $num('card_front_padding_value', 'cardFrontPadding', 'Front edge space', 'Inner spacing around the front card content (photo, name, details).', 0.8, ['min' => 0, 'step' => 0.01]) !!}
+                                                    {!! $num('card_back_padding_value', 'cardBackPadding', 'Back edge space', 'Inner spacing around the back card content.', 0.8, ['min' => 0, 'step' => 0.01]) !!}
+                                                    {!! $num('card_front_header_padding_value', 'cardFrontHeaderPadding', 'Front top band space', 'Spacing inside the coloured header on the front (logo, school name, title).', 0.3, ['min' => 0, 'max' => 5, 'step' => 0.01]) !!}
+                                                    {!! $num('card_back_header_padding_value', 'cardBackHeaderPadding', 'Back top band space', 'Spacing inside the coloured header on the back.', 0.3, ['min' => 0, 'max' => 5, 'step' => 0.01]) !!}
                                                 </div>
-                                            </div>
+                                            </details>
 
                                             <div id="idCardLayoutFitNotice" class="alert alert-info py-2 px-3 mt-3 mb-0" style="font-size:12px" role="status" aria-live="polite"></div>
                                         </div>
@@ -304,86 +306,72 @@
                                 </div>
 
                                 <div class="tab-pane fade" id="idCardPhotoPane" role="tabpanel" aria-labelledby="idCardPhotoTab">
+                                    @php
+                                        $num = fn (string $name, $default) => old($name, $cardSettings?->{$name} ?? $default);
+                                        $lengthUnit = $num('card_dimension_unit', 'cm') === 'px' ? 'px' : 'cm';
+                                        $fits = ['cover' => 'Fill the frame', 'contain' => 'Show the whole image'];
+                                        // [input id, file field, title, hint, accept, preview id, current url, empty text]
+                                        $uploads = [
+                                            ['cardLogoInput', 'card_logo', 'School logo', 'Shown in the top band.', 'image/*', 'cardLogoPreview', $currentCardLogoUrl, 'No logo'],
+                                            ['cardPrincipalSignatureInput', 'card_principal_signature', 'Principal signature', 'Shown on the back. PNG or JPG.', 'image/png,image/jpeg', 'cardPrincipalSignaturePreview', $currentCardPrincipalSignatureUrl, 'No signature'],
+                                        ];
+                                    @endphp
                                     <div class="card mb-2 shadow-sm">
-                                        <div class="card-header id-card-settings-section-header">
-                                            <div class="d-flex align-items-center">
-                                                <span class="badge badge-primary mr-2"><i class="fas fa-image"></i></span>
-                                                <h6 class="mb-0 font-weight-bold">Photo &amp; Logo</h6>
-                                            </div>
-                                        </div>
                                         <div class="card-body">
                                             <div class="csm-group">
-                                                <div class="csm-group__title"><i class="fas fa-image"></i>Sizes &amp; fit <small>photo and logo dimensions</small></div>
+                                                <div class="csm-group__title">Student photo</div>
                                                 <div class="row">
-                                                    <div class="col-6 col-md-4 col-xl mb-2">
-                                                        <div class="id-card-settings-field id-card-settings-field--compact">
-                                                            <label class="id-card-settings-label" for="cardPhotoWidth">Photo W <span class="id-card-settings-unit">cm</span></label>
-                                                            <input type="number" name="card_photo_width_value" id="cardPhotoWidth" class="form-control form-control-sm id-card-settings-control csm-input" min="0.1" step="0.01" value="{{ old('card_photo_width_value', $cardSettings?->card_photo_width_value ?? 1.8) }}">
+                                                    @foreach([['card_photo_width_value', 'cardPhotoWidth', 'Width', 1.8], ['card_photo_height_value', 'cardPhotoHeight', 'Height', 2.7]] as [$name, $id, $label, $default])
+                                                        <div class="col-6 col-md-4 mb-2">
+                                                            <label class="id-card-settings-label" for="{{ $id }}">{{ $label }} <span class="id-card-settings-unit">{{ $lengthUnit }}</span></label>
+                                                            <input type="number" name="{{ $name }}" id="{{ $id }}" class="form-control form-control-sm id-card-settings-control csm-input" min="0.1" step="0.01" value="{{ $num($name, $default) }}">
                                                         </div>
-                                                    </div>
-                                                    <div class="col-6 col-md-4 col-xl mb-2">
-                                                        <div class="id-card-settings-field id-card-settings-field--compact">
-                                                            <label class="id-card-settings-label" for="cardPhotoHeight">Photo H <span class="id-card-settings-unit">cm</span></label>
-                                                            <input type="number" name="card_photo_height_value" id="cardPhotoHeight" class="form-control form-control-sm id-card-settings-control csm-input" min="0.1" step="0.01" value="{{ old('card_photo_height_value', $cardSettings?->card_photo_height_value ?? 2.7) }}">
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-6 col-md-4 col-xl mb-2">
-                                                        <div class="id-card-settings-field id-card-settings-field--compact">
-                                                            <label class="id-card-settings-label" for="cardPhotoFit">Photo fit</label>
-                                                            <select name="card_photo_fit" id="cardPhotoFit" class="form-control form-control-sm id-card-settings-control csm-select">
-                                                                <option value="cover" {{ $currentCardPhotoFit === 'cover' ? 'selected' : '' }}>Cover</option>
-                                                                <option value="contain" {{ $currentCardPhotoFit === 'contain' ? 'selected' : '' }}>Contain</option>
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-6 col-md-4 col-xl mb-2">
-                                                        <div class="id-card-settings-field id-card-settings-field--compact">
-                                                            <label class="id-card-settings-label" for="cardLogoSize">Logo size <span class="id-card-settings-unit">cm</span></label>
-                                                            <input type="number" name="card_logo_size_value" id="cardLogoSize" class="form-control form-control-sm id-card-settings-control csm-input" min="0.1" step="0.01" value="{{ old('card_logo_size_value', $cardSettings?->card_logo_size_value ?? 0.8) }}">
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-6 col-md-4 col-xl mb-2">
-                                                        <div class="id-card-settings-field id-card-settings-field--compact">
-                                                            <label class="id-card-settings-label" for="cardLogoFit">Logo fit</label>
-                                                            <select name="card_logo_fit" id="cardLogoFit" class="form-control form-control-sm id-card-settings-control csm-select">
-                                                                <option value="contain" {{ $currentCardLogoFit === 'contain' ? 'selected' : '' }}>Contain</option>
-                                                                <option value="cover" {{ $currentCardLogoFit === 'cover' ? 'selected' : '' }}>Cover</option>
-                                                            </select>
-                                                        </div>
+                                                    @endforeach
+                                                    <div class="col-12 col-md-4 mb-2">
+                                                        <label class="id-card-settings-label" for="cardPhotoFit">Fit</label>
+                                                        <select name="card_photo_fit" id="cardPhotoFit" class="form-control form-control-sm id-card-settings-control csm-select">
+                                                            @foreach($fits as $value => $text)
+                                                                <option value="{{ $value }}" {{ $currentCardPhotoFit === $value ? 'selected' : '' }}>{{ $text }}</option>
+                                                            @endforeach
+                                                        </select>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div class="csm-group mb-0">
-                                                <div class="csm-group__title"><i class="fas fa-upload"></i>Images <small>uploads replace the current file for this card preset</small></div>
-                                                <div class="row">
-                                                    <div class="col-12 col-lg-6 mb-2">
-                                                        <div class="id-card-upload-box id-card-upload-box--compact h-100">
-                                                            <div class="id-card-upload-box__main">
-                                                                <label class="id-card-settings-label d-block mb-1" for="cardLogoInput"><i class="fas fa-upload mr-1"></i>School logo</label>
-                                                                <input type="file" name="card_logo" id="cardLogoInput" class="form-control form-control-sm" accept="image/*">
-                                                                <small class="text-muted d-block mt-1">Logo shown in the card header. Max 100 KB.</small>
-                                                            </div>
-                                                            <div class="id-card-upload-preview__stage id-card-upload-preview__stage--thumb">
-                                                                <img id="cardLogoPreview" src="{{ $currentCardLogoUrl ?? '' }}" alt="Logo preview" class="{{ $currentCardLogoUrl ? '' : 'd-none' }}" style="max-width:100%; max-height:72px; object-fit: contain;">
-                                                                <div class="small text-muted text-center {{ $currentCardLogoUrl ? 'd-none' : '' }}">No logo</div>
-                                                            </div>
+
+                                            @foreach($uploads as [$inputId, $field, $title, $hint, $accept, $previewId, $url, $empty])
+                                                <div class="csm-group {{ $loop->last ? 'mb-0' : '' }}">
+                                                    <div class="csm-group__title">{{ $title }} <small>{{ $hint }}</small></div>
+                                                    <div class="csm-upload">
+                                                        <div class="id-card-upload-preview__stage id-card-upload-preview__stage--thumb">
+                                                            <img id="{{ $previewId }}" src="{{ $url ?? '' }}" alt="{{ $title }} preview" class="{{ $url ? '' : 'd-none' }}" style="max-width:100%; object-fit: contain;">
+                                                            <div class="small text-muted text-center {{ $url ? 'd-none' : '' }}">{{ $empty }}</div>
                                                         </div>
-                                                    </div>
-                                                    <div class="col-12 col-lg-6 mb-2">
-                                                        <div class="id-card-upload-box id-card-upload-box--compact h-100">
-                                                            <div class="id-card-upload-box__main">
-                                                                <label class="id-card-settings-label d-block mb-1" for="cardPrincipalSignatureInput"><i class="fas fa-upload mr-1"></i>Principal signature</label>
-                                                                <input type="file" name="card_principal_signature" id="cardPrincipalSignatureInput" class="form-control form-control-sm" accept="image/png,image/jpeg">
-                                                                <small class="text-muted d-block mt-1">PNG, JPG or JPEG. Max 100 KB.</small>
+                                                        <div class="csm-upload__main">
+                                                            <input type="file" name="{{ $field }}" id="{{ $inputId }}" class="d-none" accept="{{ $accept }}">
+                                                            <div class="csm-upload__buttons">
+                                                                <label class="ds-btn ds-btn--secondary ds-btn--sm mb-0" for="{{ $inputId }}"><i class="fas fa-upload mr-1"></i>Upload</label>
+                                                                <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-edit-image="{{ $inputId }}"><i class="fas fa-crop-alt mr-1"></i>Crop / remove background</button>
                                                             </div>
-                                                            <div class="id-card-upload-preview__stage id-card-upload-preview__stage--thumb">
-                                                                <img id="cardPrincipalSignaturePreview" src="{{ $currentCardPrincipalSignatureUrl ?? '' }}" alt="Principal signature preview" class="{{ $currentCardPrincipalSignatureUrl ? '' : 'd-none' }}" style="max-width:100%; max-height:72px; object-fit: contain;">
-                                                                <div class="small text-muted text-center {{ $currentCardPrincipalSignatureUrl ? 'd-none' : '' }}">No signature</div>
-                                                            </div>
+                                                            @if($field === 'card_logo')
+                                                                <div class="row mt-2">
+                                                                    <div class="col-6">
+                                                                        <label class="id-card-settings-label" for="cardLogoSize">Size <span class="id-card-settings-unit">{{ $lengthUnit }}</span></label>
+                                                                        <input type="number" name="card_logo_size_value" id="cardLogoSize" class="form-control form-control-sm id-card-settings-control csm-input" min="0.1" step="0.01" value="{{ $num('card_logo_size_value', 0.8) }}">
+                                                                    </div>
+                                                                    <div class="col-6">
+                                                                        <label class="id-card-settings-label" for="cardLogoFit">Fit</label>
+                                                                        <select name="card_logo_fit" id="cardLogoFit" class="form-control form-control-sm id-card-settings-control csm-select">
+                                                                            @foreach(array_reverse($fits, true) as $value => $text)
+                                                                                <option value="{{ $value }}" {{ $currentCardLogoFit === $value ? 'selected' : '' }}>{{ $text }}</option>
+                                                                            @endforeach
+                                                                        </select>
+                                                                    </div>
+                                                                </div>
+                                                            @endif
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
+                                            @endforeach
                                         </div>
                                     </div>
                                 </div>
@@ -392,57 +380,49 @@
                                     @php
                                         $typo = fn (string $name, $default) => old($name, $cardSettings?->{$name} ?? $default);
                                         $who = $employeeMode ? 'Employee' : 'Student';
-                                        // [label, where it applies, size field/id/default, colour field/id/default]
-                                        $frontTypography = [
-                                            ['School Name', 'front + back header', ['card_school_name_font_size', 'cardSchoolNameFontSize', 7.2], ['card_school_name_text_color', 'cardSchoolNameColor', '#ffffff']],
-                                            ['School Detail (address)', 'front header · size also sets the back notice', ['card_school_detail_font_size', 'cardSchoolDetailFontSize', 5.4], ['card_school_detail_text_color', 'cardSchoolDetailColor', '#e5e7eb']],
-                                            ['Slogan', 'front + back header', ['card_slogan_font_size', 'cardSloganFontSize', 4.8], ['card_slogan_text_color', 'cardSloganColor', '#e5e7eb']],
-                                            ['Card Title', 'front + back badge', ['card_title_font_size', 'cardTitleFontSize', 4.7], ['card_title_text_color', 'cardTitleColor', '#ffffff']],
-                                            [$who . ' Name', 'front', ['card_name_font_size', 'cardNameFontSize', 7.2], ['card_name_text_color', 'cardNameColor', '#1e3a5f']],
-                                            [$who . ' Detail', 'front rows + back details', ['card_student_detail_font_size', 'cardStudentDetailFontSize', 4.6], ['card_student_detail_text_color', 'cardStudentDetailColor', '#111827']],
-                                        ];
-                                        $backColours = [
-                                            ['Back Notice', 'back', 'card_back_notice_text_color', 'cardBackNoticeColor', '#94a3b8'],
-                                            ['Footer', 'front + back footer', 'card_footer_text_color', 'cardFooterColor', '#e5e7eb'],
+                                        // group => [label, where it shows, [size field, id, default] or null, [colour field, id, default]]
+                                        $textGroups = [
+                                            'Top band' => [
+                                                ['School name', 'front and back', ['card_school_name_font_size', 'cardSchoolNameFontSize', 7.2], ['card_school_name_text_color', 'cardSchoolNameColor', '#ffffff']],
+                                                ['School address', 'front, size also sets the return notice', ['card_school_detail_font_size', 'cardSchoolDetailFontSize', 5.4], ['card_school_detail_text_color', 'cardSchoolDetailColor', '#e5e7eb']],
+                                                ['Slogan', 'front and back', ['card_slogan_font_size', 'cardSloganFontSize', 4.8], ['card_slogan_text_color', 'cardSloganColor', '#e5e7eb']],
+                                                ['Card title', 'front and back', ['card_title_font_size', 'cardTitleFontSize', 4.7], ['card_title_text_color', 'cardTitleColor', '#ffffff']],
+                                            ],
+                                            $who => [
+                                                [$who . ' name', 'front', ['card_name_font_size', 'cardNameFontSize', 7.2], ['card_name_text_color', 'cardNameColor', '#1e3a5f']],
+                                                [$who . ' details', 'front and back', ['card_student_detail_font_size', 'cardStudentDetailFontSize', 4.6], ['card_student_detail_text_color', 'cardStudentDetailColor', '#111827']],
+                                            ],
+                                            'Back and footer' => [
+                                                ['Return notice', 'back', null, ['card_back_notice_text_color', 'cardBackNoticeColor', '#94a3b8']],
+                                                ['Footer', 'front and back', null, ['card_footer_text_color', 'cardFooterColor', '#e5e7eb']],
+                                            ],
                                         ];
                                     @endphp
-                                    <div class="row">
-                                        <div class="col-12 col-xl-7 mb-2">
-                                            <div class="card shadow-sm h-100">
-                                                <div class="card-header id-card-settings-section-header">
-                                                    <div class="d-flex align-items-center">
-                                                        <span class="badge badge-primary mr-2"><i class="fas fa-id-card"></i></span>
+                                    <div class="card mb-2 shadow-sm">
+                                        <div class="card-body">
+                                            <div class="csm-text-row csm-text-row--head" aria-hidden="true">
+                                                <span>Text</span><span>Size (pt)</span><span>Color</span>
+                                            </div>
+                                            @foreach($textGroups as $group => $items)
+                                                <div class="csm-toggle-area">{{ $group }}</div>
+                                                @foreach($items as [$label, $where, $size, $colour])
+                                                    <div class="csm-text-row">
+                                                        <label class="csm-text-row__name" for="{{ $size[1] ?? $colour[1] }}">{{ $label }} <small>{{ $where }}</small></label>
                                                         <div>
-                                                            <h6 class="mb-0 font-weight-bold">Typography &amp; Colors — Front side</h6>
-                                                            <small class="text-muted d-block">Font size (pt) and colour. Header texts and detail rows are shared with the back.</small>
+                                                            @if($size)
+                                                                <input type="number" name="{{ $size[0] }}" id="{{ $size[1] }}" aria-label="{{ $label }} size in points" class="form-control form-control-sm id-card-settings-control csm-input" min="1" max="24" step="0.1" value="{{ $typo($size[0], $size[2]) }}">
+                                                            @endif
+                                                        </div>
+                                                        <div>
+                                                            <input type="color" name="{{ $colour[0] }}" id="{{ $colour[1] }}" aria-label="{{ $label }} color" class="id-card-settings-color-native csm-color-native" value="{{ $typo($colour[0], $colour[2]) }}">
+                                                            <span id="{{ $colour[1] }}Preview" class="d-none"></span>
                                                         </div>
                                                     </div>
-                                                </div>
-                                                <div class="card-body">
-                                                    @foreach($frontTypography as [$label, $where, $size, $colour])
-                                                        <div class="row align-items-center mb-3">
-                                                            <div class="col-12 col-md-5 mb-1 mb-md-0">
-                                                                <strong class="d-block">{{ $label }}</strong>
-                                                                <small class="text-muted">{{ $where }}</small>
-                                                            </div>
-                                                            <div class="col-6 col-md-3">
-                                                                <input type="number" name="{{ $size[0] }}" id="{{ $size[1] }}" class="form-control form-control-sm id-card-settings-control csm-input" min="1" max="24" step="0.1" value="{{ $typo($size[0], $size[2]) }}">
-                                                            </div>
-                                                            <div class="col-6 col-md-4">
-                                                                <div class="id-card-settings-color-row">
-                                                                    <input type="color" name="{{ $colour[0] }}" id="{{ $colour[1] }}" class="id-card-settings-color-native csm-color-native" value="{{ $typo($colour[0], $colour[2]) }}">
-                                                                    <span id="{{ $colour[1] }}Preview" class="id-card-settings-color-preview d-inline-block rounded ml-2" style="background: {{ $typo($colour[0], $colour[2]) }};"></span>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    @endforeach
-
-                                                    <div class="row align-items-center mb-0">
-                                                        <div class="col-12 col-md-5 mb-1 mb-md-0">
-                                                            <strong class="d-block">{{ $who }} Detail Alignment</strong>
-                                                            <small class="text-muted">front rows + back details</small>
-                                                        </div>
-                                                        <div class="col-12 col-md-7">
+                                                @endforeach
+                                                @if($group === $who)
+                                                    <div class="csm-text-row">
+                                                        <label class="csm-text-row__name" for="cardStudentDetailAlignment">Details position <small>front and back</small></label>
+                                                        <div class="csm-text-row__wide">
                                                             <select name="card_student_detail_alignment" id="cardStudentDetailAlignment" class="form-control form-control-sm id-card-settings-control csm-select">
                                                                 @foreach(['left' => 'Left', 'center' => 'Center', 'right' => 'Right'] as $value => $text)
                                                                     <option value="{{ $value }}" {{ $typo('card_student_detail_alignment', 'left') === $value ? 'selected' : '' }}>{{ $text }}</option>
@@ -450,42 +430,9 @@
                                                             </select>
                                                         </div>
                                                     </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12 col-xl-5 mb-2">
-                                            <div class="card shadow-sm h-100">
-                                                <div class="card-header id-card-settings-section-header">
-                                                    <div class="d-flex align-items-center">
-                                                        <span class="badge badge-primary mr-2"><i class="fas fa-clone"></i></span>
-                                                        <div>
-                                                            <h6 class="mb-0 font-weight-bold">Typography &amp; Colors — Back side</h6>
-                                                            <small class="text-muted d-block">Colours that only the back (or both footers) use.</small>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="card-body">
-                                                    @foreach($backColours as [$label, $where, $name, $id, $default])
-                                                        <div class="row align-items-center mb-3">
-                                                            <div class="col-12 col-md-5 mb-1 mb-md-0">
-                                                                <strong class="d-block">{{ $label }}</strong>
-                                                                <small class="text-muted">{{ $where }}</small>
-                                                            </div>
-                                                            <div class="col-12 col-md-7">
-                                                                <div class="id-card-settings-color-row">
-                                                                    <input type="color" name="{{ $name }}" id="{{ $id }}" class="id-card-settings-color-native csm-color-native" value="{{ $typo($name, $default) }}">
-                                                                    <span id="{{ $id }}Preview" class="id-card-settings-color-preview d-inline-block rounded ml-2" style="background: {{ $typo($name, $default) }};"></span>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    @endforeach
-                                                    <p class="id-card-settings-note mb-0">
-                                                        The back's section titles use the card colour (Background tab). Its header, title badge and
-                                                        detail rows use the sizes and colours set on the Front side.
-                                                    </p>
-                                                </div>
-                                            </div>
+                                                @endif
+                                            @endforeach
+                                            <p class="id-card-settings-note">Headings on the back use the Background color.</p>
                                         </div>
                                     </div>
                                 </div>
@@ -499,96 +446,99 @@
                                             </div>
                                         </div>
                                         <div class="card-body">
-                                            <div class="form-group mb-2">
-                                                <div class="custom-control custom-checkbox">
-                                                    <input type="checkbox" class="custom-control-input" name="card_is_transparent" id="cardIsTransparent" value="1" {{ $selectedTransparent ? 'checked' : '' }}>
-                                                    <label class="custom-control-label" for="cardIsTransparent">Transparent Background</label>
+                                            @php
+                                                // [name, solid / blend start, blend end]
+                                                $colorPresets = [
+                                                    ['Green', '#137a00', '#2fae1c'], ['Navy', '#1e3a5f', '#2563eb'], ['Blue', '#1d4ed8', '#38bdf8'],
+                                                    ['Maroon', '#7f1d1d', '#b91c1c'], ['Purple', '#5b21b6', '#8b5cf6'], ['Charcoal', '#111827', '#475569'],
+                                                ];
+                                                $colorFields = [
+                                                    ['card_solid_color', 'cardSolidColor', 'Color', '#1e3a5f', 'card-color-solid-field', $selectedColorType === 'solid'],
+                                                    ['card_color_gradient_1', 'cardColorGradient1', 'From', '#1e3a5f', 'card-color-gradient-field', $selectedColorType !== 'solid'],
+                                                    ['card_color_gradient_2', 'cardColorGradient2', 'To', '#2563eb', 'card-color-gradient-field', $selectedColorType !== 'solid'],
+                                                ];
+                                            @endphp
+                                            <p class="csm-bg-intro">Color of the top and bottom bands on the card.</p>
+
+                                            <div class="id-card-background-settings">
+                                                <div class="csm-bg-row">
+                                                    <span class="csm-bg-row__label">Style</span>
+                                                    <div class="btn-group btn-group-toggle csm-bg-toggle d-flex" data-toggle="buttons">
+                                                        @foreach(['solid' => 'One color', 'gradient' => 'Two-color blend'] as $type => $typeLabel)
+                                                            <label class="btn btn-outline-primary btn-sm {{ $selectedColorType === $type ? 'active' : '' }}">
+                                                                <input type="radio" name="card_color_type" value="{{ $type }}" {{ $selectedColorType === $type ? 'checked' : '' }}> {{ $typeLabel }}
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+
+                                                <div class="csm-bg-row">
+                                                    <span class="csm-bg-row__label">Quick picks</span>
+                                                    <div class="csm-presets">
+                                                        @foreach($colorPresets as [$presetName, $from, $to])
+                                                            <button type="button" class="csm-preset js-color-preset" data-from="{{ $from }}" data-to="{{ $to }}">
+                                                                <span style="background: {{ $from }}"></span>{{ $presetName }}
+                                                            </button>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+
+                                                <div class="csm-bg-row">
+                                                    <span class="csm-bg-row__label">Your own</span>
+                                                    <div class="csm-bg-colors">
+                                                        @foreach($colorFields as [$name, $id, $label, $default, $class, $visible])
+                                                            @php $value = old($name, $cardSettings?->{$name} ?? $default); @endphp
+                                                            <label class="csm-color-field {{ $class }} {{ $visible ? '' : 'd-none' }}" for="{{ $id }}">
+                                                                <input type="color" name="{{ $name }}" id="{{ $id }}" class="id-card-settings-color-native csm-color-native" value="{{ $value }}">
+                                                                <span>{{ $label }} <code data-hex-for="{{ $id }}">{{ $value }}</code></span>
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+
+                                                <div class="csm-bg-row">
+                                                    <span class="csm-bg-row__label">Result</span>
+                                                    <div id="cardThemePreview" class="border rounded flex-fill" style="height: 30px;"></div>
                                                 </div>
                                             </div>
 
-                                            <div class="id-card-background-settings">
-                                                <div class="row">
-                                                    <div class="col-12 col-md-4 mb-2">
-                                                        <div class="id-card-settings-field">
-                                                            <label class="id-card-settings-label">Background Type</label>
-                                                            <div class="btn-group btn-group-toggle csm-bg-toggle d-flex" data-toggle="buttons">
-                                                                <label class="btn btn-outline-primary btn-sm flex-fill {{ $selectedColorType === 'gradient' ? 'active' : '' }}">
-                                                                    <input type="radio" name="card_color_type" value="gradient" {{ $selectedColorType === 'gradient' ? 'checked' : '' }}> Gradient
-                                                                </label>
-                                                                <label class="btn btn-outline-primary btn-sm flex-fill {{ $selectedColorType === 'solid' ? 'active' : '' }}">
-                                                                    <input type="radio" name="card_color_type" value="solid" {{ $selectedColorType === 'solid' ? 'checked' : '' }}> Solid
-                                                                </label>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-12 col-md-4 mb-2 card-color-gradient-field {{ $selectedColorType === 'solid' ? 'd-none' : '' }}">
-                                                        <div class="id-card-settings-field">
-                                                            <label class="id-card-settings-label" for="cardColorGradient1">Gradient Start</label>
-                                                            <div class="id-card-settings-color-row">
-                                                                <input type="color" name="card_color_gradient_1" id="cardColorGradient1" class="id-card-settings-color-native csm-color-native" value="{{ old('card_color_gradient_1', $cardSettings?->card_color_gradient_1 ?? '#1e3a5f') }}">
-                                                                <span id="cardColorGradient1Preview" class="id-card-settings-color-preview d-inline-block rounded ml-2" style="background: {{ old('card_color_gradient_1', $cardSettings?->card_color_gradient_1 ?? '#1e3a5f') }};"></span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-12 col-md-4 mb-2 card-color-gradient-field {{ $selectedColorType === 'solid' ? 'd-none' : '' }}">
-                                                        <div class="id-card-settings-field">
-                                                            <label class="id-card-settings-label" for="cardColorGradient2">Gradient End</label>
-                                                            <div class="id-card-settings-color-row">
-                                                                <input type="color" name="card_color_gradient_2" id="cardColorGradient2" class="id-card-settings-color-native csm-color-native" value="{{ old('card_color_gradient_2', $cardSettings?->card_color_gradient_2 ?? '#2563eb') }}">
-                                                                <span id="cardColorGradient2Preview" class="id-card-settings-color-preview d-inline-block rounded ml-2" style="background: {{ old('card_color_gradient_2', $cardSettings?->card_color_gradient_2 ?? '#2563eb') }};"></span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-12 col-md-4 mb-2 card-color-solid-field {{ $selectedColorType === 'solid' ? '' : 'd-none' }}">
-                                                        <div class="id-card-settings-field">
-                                                            <label class="id-card-settings-label" for="cardSolidColor">Solid Color</label>
-                                                            <div class="id-card-settings-color-row">
-                                                                <input type="color" name="card_solid_color" id="cardSolidColor" class="id-card-settings-color-native csm-color-native" value="{{ old('card_solid_color', $cardSettings?->card_solid_color ?? '#1e3a5f') }}">
-                                                                <span id="cardSolidColorPreview" class="id-card-settings-color-preview d-inline-block rounded ml-2" style="background: {{ old('card_solid_color', $cardSettings?->card_solid_color ?? '#1e3a5f') }};"></span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div class="form-group mb-0 mt-2">
-                                                    <label class="d-block mb-1 small font-weight-bold text-dark">Preview</label>
-                                                    <div id="cardThemePreview" class="border rounded" style="height: 36px;"></div>
-                                                </div>
+                                            <div class="custom-control custom-switch csm-bg-none">
+                                                <input type="checkbox" class="custom-control-input" name="card_is_transparent" id="cardIsTransparent" value="1" {{ $selectedTransparent ? 'checked' : '' }}>
+                                                <label class="custom-control-label" for="cardIsTransparent">Transparent Background<small>No band color; white text changes to dark.</small></label>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
 
                                 <div class="tab-pane fade" id="idCardVisibilityPane" role="tabpanel" aria-labelledby="idCardVisibilityTab">
-                                    @foreach(['front' => ['Front side', 'fa-id-card'], 'back' => ['Back side', 'fa-clone']] as $side => [$sideTitle, $sideIcon])
-                                        <div class="card mb-2 shadow-sm">
-                                            <div class="card-header id-card-settings-section-header">
-                                                <div class="d-flex align-items-center">
-                                                    <span class="badge badge-primary mr-2"><i class="fas {{ $sideIcon }}"></i></span>
-                                                    <h6 class="mb-0 font-weight-bold">Visibility — {{ $sideTitle }}</h6>
+                                    <div class="row">
+                                        @foreach(['front' => 'Front side', 'back' => 'Back side'] as $side => $sideTitle)
+                                            <div class="col-12 col-md-6 mb-2">
+                                                <div class="card shadow-sm h-100">
+                                                    <div class="card-header id-card-settings-section-header">
+                                                        <h6 class="mb-0 font-weight-bold">Visibility — {{ $sideTitle }}</h6>
+                                                    </div>
+                                                    <div class="card-body">
+                                                        @foreach(collect($visibilityRows)->where('side', $side)->groupBy('area') as $area => $areaRows)
+                                                            <div class="csm-toggle-area">{{ $area }}</div>
+                                                            @foreach($areaRows as $row)
+                                                                <div class="custom-control custom-switch csm-toggle">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        class="custom-control-input"
+                                                                        name="{{ $row['name'] }}"
+                                                                        id="{{ $row['id'] }}"
+                                                                        {{ ($errors->any() ? old($row['name']) : ($cardSettings?->{$row['name']} ?? ($row['default'] ?? true))) ? 'checked' : '' }}>
+                                                                    <label class="custom-control-label" for="{{ $row['id'] }}">{{ $row['label'] }}</label>
+                                                                </div>
+                                                            @endforeach
+                                                        @endforeach
+                                                    </div>
                                                 </div>
                                             </div>
-                                            <div class="card-body">
-                                                <div class="row">
-                                                    @foreach(array_filter($visibilityRows, fn ($row) => $row['side'] === $side) as $row)
-                                                        <div class="col-12 col-sm-6 col-lg-4 mb-2">
-                                                            <div class="custom-control custom-switch">
-                                                                <input
-                                                                    type="checkbox"
-                                                                    class="custom-control-input"
-                                                                    name="{{ $row['name'] }}"
-                                                                    id="{{ $row['id'] }}"
-                                                                    {{ ($errors->any() ? old($row['name']) : ($cardSettings?->{$row['name']} ?? ($row['default'] ?? true))) ? 'checked' : '' }}>
-                                                                <label class="custom-control-label" for="{{ $row['id'] }}">{{ $row['label'] }}</label>
-                                                            </div>
-                                                        </div>
-                                                    @endforeach
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endforeach
-
-                                <p class="id-card-settings-note">These settings are saved once and used by search and PDF output.</p>
+                                        @endforeach
+                                    </div>
+                                    <p class="id-card-settings-note">Switch off anything you don't want printed on the card.</p>
                             </div>
                         </div>
                     </div>
@@ -607,13 +557,14 @@
                     </div>
                     <span id="idCardFooterDirty" class="csm-dirty d-none" role="status"><i class="fas fa-circle"></i>Unsaved changes</span>
                     @if($settingsOnly)
-                        <a href="{{ $settingsBackUrl }}" class="ds-btn ds-btn--secondary js-id-card-settings-back">Back to cards</a>
+                        <a href="{{ $settingsBackUrl }}" class="ds-btn ds-btn--secondary js-id-card-settings-back d-md-none">Back to cards</a>
                     @else
                         <button type="button" class="ds-btn ds-btn--secondary" data-dismiss="modal">Close</button>
                     @endif
                     <button type="submit" class="ds-btn ds-btn--primary">Save Settings</button>
                 </div>
             </form>
+            @include('pages.generate-id-cards._image-editor')
         </div>
     </div>
 </div>
