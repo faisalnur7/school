@@ -389,6 +389,27 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     let settingsDirty = false;
+    let savedSnapshot = null; // null = nothing to compare with (after a rejected save), so stay dirty
+
+    function settingsSnapshot() {
+        return JSON.stringify(Array.from(new FormData(settingsForm))
+            .filter(([name]) => name !== '_token')
+            .map(([name, value]) => {
+                if (value instanceof File) return [name, value.name];
+                return [name, value !== '' && !Number.isNaN(Number(value)) ? Number(value) : value];
+            }));
+    }
+
+    function refreshDirty() {
+        if (settingsForm) setDirtyState(savedSnapshot === null || settingsSnapshot() !== savedSnapshot);
+    }
+
+    function markSaved() {
+        if (!settingsForm) return;
+        savedSnapshot = settingsSnapshot();
+        setDirtyState(false);
+    }
+
     function setDirtyState(isDirty) {
         settingsDirty = !!isDirty;
         dirtyBadge?.classList.toggle('d-none', !isDirty);
@@ -643,7 +664,7 @@ document.addEventListener('DOMContentLoaded', function () {
         cardWidth.value = convert(preset[0]);
         cardHeight.value = convert(preset[1]);
         cardWidth.dispatchEvent(new Event('input', { bubbles: true }));
-        setDirtyState(true);
+        refreshDirty();
     }
 
     if (window.jQuery) {
@@ -750,9 +771,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (copySourceLabel) copySourceLabel.textContent = (cardType || defaultCardType) === 'library_card' ? 'ID card' : 'Library card';
 
         syncCardTypeSwitcher(cardType || defaultCardType);
-        setDirtyState(!!copyFromType);
-
         refreshCardColorControls();
+
+        if (copyFromType) {
+            refreshDirty();
+        } else {
+            markSaved();
+        }
     }
 
     function refreshCardColorControls() {
@@ -1076,7 +1101,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!stage || !pair) return;
         idCardLivePreview.style.setProperty('--preview-zoom', '1');
         const natural = pair.getBoundingClientRect().width || 1;
-        const fit = Math.max(0.4, Math.min(1.4, (stage.clientWidth - 4) / natural));
+        let available = (stage.clientWidth - 4) / natural;
+        if (window.matchMedia('(max-width: 1199.98px)').matches) {
+            const card = Array.from(pair.querySelectorAll('.id-card')).find((el) => el.offsetParent);
+            const height = card?.getBoundingClientRect().height;
+            if (height) available = Math.min(available, Math.max(150, window.innerHeight * 0.4 - 100) / height);
+        }
+        const fit = Math.max(0.4, Math.min(1.4, available));
         const zoom = manualZoom ?? fit;
         idCardLivePreview.style.setProperty('--preview-zoom', String(zoom));
         if (label) {
@@ -1115,6 +1146,19 @@ document.addEventListener('DOMContentLoaded', function () {
     settingsForm?.addEventListener('change', scheduleZoom);
     scheduleZoom();
 
+    // Narrow screens show one side at a time.
+    document.querySelectorAll('.js-preview-side').forEach((button) => {
+        button.addEventListener('click', function () {
+            if (idCardLivePreview) idCardLivePreview.dataset.side = this.dataset.side;
+            document.querySelectorAll('.js-preview-side').forEach((other) => {
+                const active = other === this;
+                other.classList.toggle('active', active);
+                other.setAttribute('aria-pressed', String(active));
+            });
+            scheduleZoom();
+        });
+    });
+
     // ---- Preview PDF: opens the real mPDF output for one card (uses the last SAVED settings) ----
     document.getElementById('idCardPreviewPdf')?.addEventListener('click', function (event) {
         if (settingsDirty && !window.confirm('You have unsaved changes. The PDF uses the last saved settings. Open it anyway?')) {
@@ -1134,7 +1178,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.getElementById('idCardResetPositions')?.addEventListener('click', function () {
         loadPositionInputs({});
-        setDirtyState(true);
+        refreshDirty();
     });
 
     let dragState = null;
@@ -1178,7 +1222,7 @@ document.addEventListener('DOMContentLoaded', function () {
         dragState.lastX = event.clientX;
         dragState.lastY = event.clientY;
         applyPreviewPositions();
-        setDirtyState(true);
+        refreshDirty();
     });
 
     function finishDrag(event) {
@@ -1221,7 +1265,7 @@ document.addEventListener('DOMContentLoaded', function () {
         lastDimensionUnit = cardDimensionUnit?.value === 'px' ? 'px' : 'cm';
         syncLengthFieldSteps(lastDimensionUnit);
         refreshCardColorControls();
-        setDirtyState(true);
+        refreshDirty();
     });
 
     document.getElementById('idCardCopySettings')?.addEventListener('click', function () {
@@ -1277,7 +1321,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (settingsForm && window.jQuery) {
         $(settingsForm).on('change', 'select', function () {
             refreshCardColorControls();
-            setDirtyState(true);
             scheduleZoom();
         });
     }
@@ -1285,14 +1328,23 @@ document.addEventListener('DOMContentLoaded', function () {
     if (settingsForm) {
         settingsForm.addEventListener('input', refreshCardColorControls);
         settingsForm.addEventListener('change', refreshCardColorControls);
-        settingsForm.addEventListener('input', function () {
-            setDirtyState(true);
-        });
-        settingsForm.addEventListener('change', function () {
-            setDirtyState(true);
-        });
+        // Unnamed controls (preview student, size preset) are not saved, so they never count as changes.
+        $(settingsForm).on('input change', 'input[name], select[name]', refreshDirty);
+        // F-03: show that the save is running and block a second click.
+        const saveButton = settingsForm.querySelector('button[type="submit"]');
+        const saveLabel = saveButton?.textContent;
         settingsForm.addEventListener('submit', function () {
             setDirtyState(false);
+            if (saveButton) {
+                saveButton.disabled = true;
+                saveButton.textContent = 'Saving…';
+            }
+        });
+        window.addEventListener('pageshow', function () {
+            if (saveButton) {
+                saveButton.disabled = false;
+                saveButton.textContent = saveLabel;
+            }
         });
     }
 
@@ -1404,10 +1456,20 @@ document.addEventListener('DOMContentLoaded', function () {
         // Dedicated page: there is no modal show/shown event, so initialise immediately.
         if (!hasValidationErrors) {
             applyCardSettings(defaultCardType);
+        } else {
+            activeCardSettings = cardSettingsMap[settingKeyFromCardType(defaultCardType)] || {};
         }
         initializeSettingTooltips($('#idCardSettingsModal'));
         refreshCardColorControls();
-        setDirtyState(false);
+        if (!hasValidationErrors) {
+            markSaved();
+        } else {
+            // Nothing was saved: keep the form marked unsaved and open the first field to fix.
+            setDirtyState(true);
+            const field = settingsForm?.elements.namedItem(@json($errors->keys()[0] ?? ''));
+            const pane = field?.closest?.('.tab-pane');
+            if (pane) $(`#idCardSettingsTabs a[href="#${pane.id}"]`).tab('show');
+        }
     @elseif($errors->any())
         $('#idCardSettingsModal').modal('show');
     @endif
@@ -1730,8 +1792,8 @@ document.addEventListener('DOMContentLoaded', function () {
     font-size: 0.45rem;
 }
 
-/* Wide screens: preview stays in view on the left while you tweak settings on the right */
-@media (min-width: 1500px) {
+/* Laptop and up: preview stays in view on the left while you tweak settings on the right */
+@media (min-width: 1200px) {
     .id-card-dedicated-settings .admit-seat-cards-modal-layout {
         flex-direction: row;
         flex-wrap: nowrap;
@@ -1739,8 +1801,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     .id-card-dedicated-settings .admit-seat-cards-modal-preview {
-        flex: 0 0 540px;
-        max-width: 540px;
+        flex: 0 0 420px;
+        max-width: 420px;
+        align-self: stretch;
         padding-right: 1.25rem;
         margin-bottom: 0 !important;
     }
@@ -1757,6 +1820,149 @@ document.addEventListener('DOMContentLoaded', function () {
         max-width: none;
         margin: 0;
     }
+}
+
+/* The settings column is narrow here, so its grids go to two-up and single column. */
+@media (min-width: 1200px) and (max-width: 1499.98px) {
+    .id-card-dedicated-settings .admit-seat-cards-modal-settings .csm-group .row > [class*="col-xl"],
+    .id-card-dedicated-settings .admit-seat-cards-modal-settings .csm-group .row > .col-md-4 {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+
+    .id-card-dedicated-settings .admit-seat-cards-modal-settings .csm-group .row > .col-lg-8,
+    .id-card-dedicated-settings .admit-seat-cards-modal-settings .csm-group .row > .col-lg-4,
+    .id-card-dedicated-settings #idCardTypographyPane > .row > div,
+    .id-card-dedicated-settings #idCardPhotoPane .col-lg-6 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+.csm-side-toggle {
+    display: none !important;
+}
+
+/* Below laptop width: a short preview pinned above the settings, one card side at a time. */
+@media (max-width: 1199.98px) {
+    .id-card-dedicated-settings .admit-seat-cards-modal-preview {
+        position: sticky;
+        top: 64px;
+        z-index: 15;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        background: var(--c-surface, #fff);
+        border-bottom: 1px solid var(--c-border, #e2e8f0);
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        margin-bottom: 6px;
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar__student {
+        flex: 1 1 0;
+        width: auto;
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar > .btn-group[aria-label="Zoom"],
+    .id-card-dedicated-settings .card-preview-shell__header,
+    .id-card-dedicated-settings .card-preview-mobile-caption,
+    .id-card-dedicated-settings .card-preview-shell[data-side="front"] #idCardLivePreviewBack,
+    .id-card-dedicated-settings .card-preview-shell[data-side="back"] #idCardLivePreviewFront,
+    .id-card-dedicated-settings .card-preview-side-label {
+        display: none !important;
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar > .csm-side-toggle {
+        display: inline-flex !important;
+        flex: 0 0 auto;
+        width: auto;
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar > .csm-side-toggle > .btn {
+        flex: 0 0 auto;
+        width: auto;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar #idCardResetPositions,
+    .id-card-dedicated-settings .csm-preview-toolbar #idCardPreviewPdf {
+        flex: 0 0 44px;
+        width: 44px;
+        margin: 0;
+        padding: 0;
+        font-size: 0;
+    }
+
+    .id-card-dedicated-settings #idCardResetPositions i,
+    .id-card-dedicated-settings #idCardPreviewPdf i {
+        margin: 0 !important;
+        font-size: 0.95rem;
+    }
+
+    .id-card-dedicated-settings .card-preview-shell,
+    .id-card-dedicated-settings .card-preview-stage,
+    .id-card-dedicated-settings .card-preview-card {
+        min-height: 0;
+        margin: 0;
+        padding: 4px;
+    }
+}
+
+/* The layout's overflow on <body> and .content-wrapper stops position: sticky from working. */
+html:has(.id-card-dedicated-settings) body,
+html:has(.id-card-dedicated-settings) .content-wrapper {
+    overflow-x: clip !important; /* clips like hidden, without becoming a scroll container */
+    overflow-y: visible !important;
+}
+
+@media (min-width: 1500px) {
+    .id-card-dedicated-settings .admit-seat-cards-modal-preview {
+        flex-basis: 540px;
+        max-width: 540px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    /* Both are repeated elsewhere (the footer has its own Back button) and push the settings down. */
+    .id-card-dedicated-settings .id-card-settings-modal-header small,
+    .id-card-dedicated-settings .id-card-settings-modal-header .js-id-card-settings-back {
+        display: none !important;
+    }
+
+    /* Keep the pinned action bar short so it leaves room for the fields. */
+    .id-card-dedicated-settings .id-card-settings-modal-footer {
+        padding: 6px 8px;
+        gap: 6px;
+        justify-content: flex-end;
+    }
+
+    .id-card-dedicated-settings .id-card-settings-modal-footer > * {
+        margin: 0;
+    }
+
+    .id-card-dedicated-settings .id-card-settings-modal-footer > .mr-auto {
+        flex: 1 1 100%;
+        flex-wrap: nowrap !important;
+    }
+
+    .id-card-dedicated-settings .id-card-settings-modal-footer > .mr-auto > .ds-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-left: 6px;
+        padding-right: 6px;
+        font-size: 0.75rem;
+    }
+}
+
+/* An oversized card scrolls inside the preview instead of covering the settings. */
+.id-card-dedicated-settings .card-preview-stage--pair {
+    max-width: 100%;
+    overflow: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

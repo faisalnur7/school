@@ -4,7 +4,7 @@
     $settingsBackUrl = route($employeeMode ? 'hr.employee-id-cards' : 'students.id-cards', request()->query());
     $selectedCardType = old('card_type', $cardType ?? 'id_card');
     $selectedColorType = old('card_color_type', $cardSettings?->card_color_type ?? 'gradient');
-    $selectedTransparent = old('card_is_transparent', $cardSettings?->card_is_transparent ?? false);
+    $selectedTransparent = $errors->any() ? old('card_is_transparent') : ($cardSettings?->card_is_transparent ?? false);
     $isLibraryCard = $selectedCardType === 'library_card';
 
     $resolveLogoUrl = function (?string $path): ?string {
@@ -72,6 +72,17 @@
                 </div>
 
                 <div class="modal-body id-card-settings-modal-body card-settings-modal-body">
+                    <x-flash />
+                    @if($errors->any())
+                        <div class="alert alert-danger" role="alert">
+                            <strong>{{ __('Settings were not saved.') }}</strong>
+                            <ul class="mb-0 pl-3">
+                                @foreach($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
                     <input type="hidden" name="card_type" value="{{ $selectedCardType }}">
                     <div class="d-none" aria-hidden="true">
                         @foreach(\App\Models\AdmitSeatCardSetting::ID_CARD_POSITION_KEYS as $positionKey)
@@ -101,6 +112,10 @@
                                     @else
                                         <span class="csm-preview-toolbar__student text-muted small">Sample data</span>
                                     @endif
+                                    <div class="btn-group btn-group-sm csm-side-toggle" role="group" aria-label="Card side">
+                                        <button type="button" class="btn btn-outline-primary js-preview-side active" data-side="front" aria-pressed="true">Front</button>
+                                        <button type="button" class="btn btn-outline-primary js-preview-side" data-side="back" aria-pressed="false">Back</button>
+                                    </div>
                                     <div class="btn-group btn-group-sm" role="group" aria-label="Zoom">
                                         <button type="button" class="btn btn-outline-secondary" id="idCardZoomOut" title="Zoom out" aria-label="Zoom out"><i class="fas fa-search-minus"></i></button>
                                         <button type="button" class="btn btn-outline-secondary csm-zoom-level" id="idCardZoomLevel" title="Fit to panel" aria-label="Fit to panel">Fit</button>
@@ -346,7 +361,7 @@
                                                             <div class="id-card-upload-box__main">
                                                                 <label class="id-card-settings-label d-block mb-1" for="cardLogoInput"><i class="fas fa-upload mr-1"></i>School logo</label>
                                                                 <input type="file" name="card_logo" id="cardLogoInput" class="form-control form-control-sm" accept="image/*">
-                                                                <small class="text-muted d-block mt-1">Logo shown in the card header.</small>
+                                                                <small class="text-muted d-block mt-1">Logo shown in the card header. Max 100 KB.</small>
                                                             </div>
                                                             <div class="id-card-upload-preview__stage id-card-upload-preview__stage--thumb">
                                                                 <img id="cardLogoPreview" src="{{ $currentCardLogoUrl ?? '' }}" alt="Logo preview" class="{{ $currentCardLogoUrl ? '' : 'd-none' }}" style="max-width:100%; max-height:72px; object-fit: contain;">
@@ -359,7 +374,7 @@
                                                             <div class="id-card-upload-box__main">
                                                                 <label class="id-card-settings-label d-block mb-1" for="cardPrincipalSignatureInput"><i class="fas fa-upload mr-1"></i>Principal signature</label>
                                                                 <input type="file" name="card_principal_signature" id="cardPrincipalSignatureInput" class="form-control form-control-sm" accept="image/png,image/jpeg">
-                                                                <small class="text-muted d-block mt-1">PNG, JPG or JPEG.</small>
+                                                                <small class="text-muted d-block mt-1">PNG, JPG or JPEG. Max 100 KB.</small>
                                                             </div>
                                                             <div class="id-card-upload-preview__stage id-card-upload-preview__stage--thumb">
                                                                 <img id="cardPrincipalSignaturePreview" src="{{ $currentCardPrincipalSignatureUrl ?? '' }}" alt="Principal signature preview" class="{{ $currentCardPrincipalSignatureUrl ? '' : 'd-none' }}" style="max-width:100%; max-height:72px; object-fit: contain;">
@@ -563,7 +578,7 @@
                                                                     class="custom-control-input"
                                                                     name="{{ $row['name'] }}"
                                                                     id="{{ $row['id'] }}"
-                                                                    {{ old($row['name'], $cardSettings?->{$row['name']} ?? ($row['default'] ?? true)) ? 'checked' : '' }}>
+                                                                    {{ ($errors->any() ? old($row['name']) : ($cardSettings?->{$row['name']} ?? ($row['default'] ?? true))) ? 'checked' : '' }}>
                                                                 <label class="custom-control-label" for="{{ $row['id'] }}">{{ $row['label'] }}</label>
                                                             </div>
                                                         </div>
