@@ -198,6 +198,7 @@
 <div
     id="{{ $prefix }}LivePreview"
     class="card-preview-shell"
+    data-side="front"
     data-fit='@json($previewFitData)'
     style="
         --preview-bg:{{ $previewAccent }};
@@ -324,7 +325,6 @@
                         <div
                             id="{{ $prefix }}LivePreviewFront"
                             class="id-card"
-                            style="width: {{ $previewCardWidthCss }}; height: {{ $previewCardHeightCss }};"
                         >
                             <div class="id-card__header id-card__header--front card-preview-clickable" data-preview-focus-target="{{ $focusFor('school_name') }}" style="background: var(--card-theme-bg);">
                                     <div class="card-preview-clickable{{ $hide($showLogoFront) }}" {!! $posAttr('front_logo') !!} data-preview-focus-target="{{ $focusFor('logo') }}">
@@ -402,7 +402,6 @@
                             <div
                                 id="{{ $prefix }}LivePreviewBack"
                                 class="id-card id-card--back"
-                                style="width: {{ $previewCardWidthCss }}; height: {{ $previewCardHeightCss }};"
                             >
                                 <div class="id-card__header id-card__header--back card-preview-clickable" data-preview-focus-target="{{ $focusFor('school_name') }}" style="background: var(--card-theme-bg);">
                                         <div class="card-preview-clickable{{ $hide($showLogoBack) }}" {!! $posAttr('back_logo') !!} data-preview-focus-target="{{ $focusFor('logo') }}">
