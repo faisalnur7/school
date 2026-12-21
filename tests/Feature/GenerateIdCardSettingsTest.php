@@ -456,7 +456,7 @@ class GenerateIdCardSettingsTest extends TestCase
 
         $withoutSection = $this->cardPage(['session_id' => $session->id, 'class_id' => $class->id]);
         $this->assertStringNotContainsString('class="id-card-pages"', $withoutSection);
-        $this->assertStringContainsString('Section</strong>', $withoutSection);
+        $this->assertStringContainsString('Select a year, class and section', $withoutSection);
 
         $complete = $this->cardPage(['session_id' => $session->id, 'class_id' => $class->id, 'section_id' => $section->id]);
         $this->assertStringContainsString('class="id-card-pages"', $complete);
