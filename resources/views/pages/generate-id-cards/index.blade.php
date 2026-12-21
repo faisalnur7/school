@@ -5,10 +5,19 @@
     $employeeMode = $employeeMode ?? false;
     $settingsOnly = $settingsOnly ?? false;
 @endphp
-<div class="container-fluid">
+<div class="container-fluid w-100 py-3">
 
     @unless($settingsOnly)
-    <header class="ds-page-header no-print" style="margin: var(--sp-3) 0;">
+    @php
+        $records = $employeeMode ? $employees : $students;
+        $indexRoute = $employeeMode ? 'hr.employee-id-cards' : 'students.id-cards';
+        $hasFilters = $employeeMode
+            ? request()->filled('employee_type') || request()->filled('employee_search')
+            : request()->filled('session_id') || request()->filled('class_id') || request()->filled('section_id')
+                || request()->filled('group_id') || request()->filled('student_cid');
+        $awaitingFilters = $employeeMode ? ! $hasFilters : ! ($readyToLoad ?? false);
+    @endphp
+    <header class="ds-page-header no-print" style="margin-bottom: var(--sp-3);">
         <div>
             <div class="ds-crumb">
                 @if($employeeMode)
@@ -19,159 +28,92 @@
             </div>
             <h1 class="ds-page-header__title">{{ $employeeMode ? __('Generate Employee ID Cards') : __('Generate ID Cards') }}</h1>
         </div>
-    </header>
-    <div class="card no-print id-card-filter-shell">
-        <div class="card-body pb-2 id-card-filter-body">
-            <div class="id-card-filter-panel">
-            <form method="GET" action="{{ $employeeMode ? route('hr.employee-id-cards') : route('students.id-cards') }}" id="filterForm">
-                @if($employeeMode)
-                <div class="row id-card-filter-grid">
-                    <div class="col-md-3 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-employee-type" class="font-weight-bold id-card-filter-label">Employee Type</label>
-                            <select id="generate-id-cards-index-employee-type" name="employee_type" class="form-control form-control-sm">
-                                <option value="all" {{ request('employee_type') === 'all' ? 'selected' : '' }}>All Employees</option>
-                                <option value="teacher" {{ request('employee_type') === 'teacher' ? 'selected' : '' }}>Teachers</option>
-                                <option value="staff" {{ request('employee_type') === 'staff' ? 'selected' : '' }}>Staff</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-5 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-employee-search" class="id-card-filter-label">Employee Name or ID</label>
-                            <input id="generate-id-cards-index-employee-search" type="text" name="employee_search" class="form-control form-control-sm id-card-filter-input" value="{{ request('employee_search') }}" placeholder="Search employee name or ID" autocomplete="off">
-                        </div>
-                    </div>
-                    <div class="col-md-4 id-card-filter-field d-flex align-items-end">
-                        <div class="form-group w-100">
-                            <label class="id-card-filter-label">Card Type</label>
-                            <input type="text" class="form-control form-control-sm" value="Employee ID Card" readonly>
-                        </div>
-                    </div>
-                </div>
-                @else
-                <div class="row id-card-filter-grid">
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-session-id" class="font-weight-bold id-card-filter-label">Academic Year <span class="text-danger">*</span></label>
-                            <select id="generate-id-cards-index-session-id" name="session_id" class="form-control form-control-sm" required>
-                                <option value="">— Select Year —</option>
-                                @foreach($sessions as $s)
-                                    <option value="{{ $s->id }}" {{ request('session_id') == $s->id ? 'selected' : '' }}>{{ $s->name_en }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label class="id-card-filter-label">Class <span class="text-danger">*</span></label>
-                            <select name="class_id" class="form-control form-control-sm" id="classSelect" required>
-                                <option value="">— Select Class —</option>
-                                @foreach($classes as $c)
-                                    <option value="{{ $c->id }}" {{ request('class_id') == $c->id ? 'selected' : '' }}>{{ $c->name_en }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label class="id-card-filter-label">Section <span class="text-danger">*</span></label>
-                            <select name="section_id" class="form-control form-control-sm" id="sectionSelect" required>
-                                <option value="">— Select Section —</option>
-                                @foreach($sections as $sec)
-                                    <option value="{{ $sec->id }}" {{ request('section_id') == $sec->id ? 'selected' : '' }}>{{ $sec->name_en }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-group-id" class="id-card-filter-label">Group</label>
-                            <select id="generate-id-cards-index-group-id" name="group_id" class="form-control form-control-sm">
-                                <option value="">All Groups</option>
-                                @foreach($groups as $g)
-                                    <option value="{{ $g->id }}" {{ request('group_id') == $g->id ? 'selected' : '' }}>{{ $g->name_en }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-card-type" class="id-card-filter-label">Card Type</label>
-                            <select id="generate-id-cards-index-card-type" name="card_type" class="form-control form-control-sm">
-                                <option value="id_card" {{ ($cardType ?? 'id_card') === 'id_card' ? 'selected' : '' }}>ID Card</option>
-                                <option value="library_card" {{ ($cardType ?? 'id_card') === 'library_card' ? 'selected' : '' }}>Library Card</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-student-cid" class="id-card-filter-label">Student ID</label>
-                            <input id="generate-id-cards-index-student-cid"
-                                type="text"
-                                name="student_cid"
-                                class="form-control form-control-sm id-card-filter-input"
-                                value="{{ request('student_cid') }}"
-                                placeholder="Or a single Student ID"
-                                autocomplete="off">
-                        </div>
-                    </div>
-                </div>
-                @endif
-                <div class="id-card-filter-actions-row">
-                    <div class="d-flex flex-wrap justify-content-end id-card-filter-actions-inner">
-                        <a href="{{ route($employeeMode ? 'hr.employee-id-cards.settings.edit' : 'students.id-cards.settings.edit', request()->query()) }}" class="btn btn-outline-primary btn-sm id-card-filter-btn" title="Card settings">
-                            <i class="fas fa-sliders-h mr-1" aria-hidden="true"></i> {{ __('Settings') }}
-                        </a>
-                        <button type="submit" class="btn btn-primary btn-sm id-card-filter-btn" title="Generate">
-                            <i class="fas fa-id-card mr-1" aria-hidden="true"></i> {{ __('Generate') }}
-                        </button>
-                        <a href="{{ $employeeMode ? route('hr.employee-id-cards') : route('students.id-cards') }}" class="btn btn-secondary btn-sm id-card-filter-btn" title="Reset">
-                            <i class="fas fa-times mr-1" aria-hidden="true"></i> {{ __('Reset') }}
-                        </a>
-                        @if(($employeeMode ? $employees : $students)->isNotEmpty())
-                            <button type="button" class="btn btn-success btn-sm id-card-filter-btn" onclick="window.print()" title="Print">
-                                <i class="fas fa-print mr-1" aria-hidden="true"></i> {{ __('Print') }}
-                            </button>
-                            <a href="{{ route($employeeMode ? 'hr.employee-id-cards.pdf' : 'students.id-cards.pdf', request()->query()) }}" class="btn btn-outline-secondary btn-sm id-card-filter-btn" title="PDF">
-                                <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i> {{ __('PDF') }}
-                            </a>
-                        @endif
-                    </div>
-                </div>
-            </form>
-            </div>
+        <div class="ds-page-header__actions">
+            <a href="{{ route($indexRoute . '.settings.edit', request()->query()) }}" class="ds-btn ds-btn--secondary ds-btn--sm">
+                <i class="fas fa-sliders-h" aria-hidden="true"></i>{{ __('Card settings') }}
+            </a>
         </div>
+    </header>
+
+    <div class="ds-card no-print id-card-sticky-bar" style="margin-bottom: var(--sp-3);">
+        <form method="GET" action="{{ route($indexRoute) }}" id="filterForm" class="ds-toolbar ds-toolbar--one-row" role="search">
+            @if($employeeMode)
+                <input type="search" name="employee_search" class="ds-input ds-toolbar__grow" value="{{ request('employee_search') }}"
+                    aria-label="{{ __('Employee Name or ID') }}" placeholder="{{ __('Employee Name or ID') }}" autocomplete="off">
+                <select name="employee_type" class="ds-input" aria-label="{{ __('Employee type') }}">
+                    <option value="all" @selected(request('employee_type') === 'all')>{{ __('All employees') }}</option>
+                    <option value="teacher" @selected(request('employee_type') === 'teacher')>{{ __('Teachers') }}</option>
+                    <option value="staff" @selected(request('employee_type') === 'staff')>{{ __('Staff') }}</option>
+                </select>
+            @else
+                <select name="session_id" class="ds-input" aria-label="{{ __('Academic year') }}" required>
+                    <option value="">{{ __('Select year') }}</option>
+                    @foreach($sessions as $s)
+                        <option value="{{ $s->id }}" @selected(request('session_id') == $s->id)>{{ $s->name_en }}</option>
+                    @endforeach
+                </select>
+                <select name="class_id" class="ds-input" id="classSelect" aria-label="{{ __('Class') }}" required>
+                    <option value="">{{ __('Select class') }}</option>
+                    @foreach($classes as $c)
+                        <option value="{{ $c->id }}" @selected(request('class_id') == $c->id)>{{ $c->name_en }}</option>
+                    @endforeach
+                </select>
+                <select name="section_id" class="ds-input" id="sectionSelect" aria-label="{{ __('Section') }}" required>
+                    <option value="">{{ __('Select section') }}</option>
+                    @foreach($sections as $sec)
+                        <option value="{{ $sec->id }}" @selected(request('section_id') == $sec->id)>{{ $sec->name_en }}</option>
+                    @endforeach
+                </select>
+                <select name="group_id" class="ds-input" aria-label="{{ __('Group') }}">
+                    <option value="">{{ __('All groups') }}</option>
+                    @foreach($groups as $g)
+                        <option value="{{ $g->id }}" @selected(request('group_id') == $g->id)>{{ $g->name_en }}</option>
+                    @endforeach
+                </select>
+                <select name="card_type" class="ds-input" aria-label="{{ __('Card type') }}">
+                    <option value="id_card" @selected(($cardType ?? 'id_card') === 'id_card')>{{ __('ID Card') }}</option>
+                    <option value="library_card" @selected(($cardType ?? 'id_card') === 'library_card')>{{ __('Library Card') }}</option>
+                </select>
+                <input type="search" name="student_cid" class="ds-input ds-toolbar__grow" value="{{ request('student_cid') }}"
+                    aria-label="{{ __('Student ID') }}" placeholder="{{ __('Or one Student ID') }}" autocomplete="off">
+            @endif
+            <button type="submit" class="ds-btn ds-btn--primary"><i class="fas fa-id-card" aria-hidden="true"></i>{{ __('Generate') }}</button>
+            @if($hasFilters)
+                <a href="{{ route($indexRoute) }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>
+            @endif
+        </form>
+
+        @if($awaitingFilters)
+            <div class="ds-table__empty">
+                @if($employeeMode)
+                    {{ __('Select an employee type or search by name or ID to generate cards.') }}
+                @else
+                    {{ __('Select a year, class and section, or enter one Student ID, to generate cards.') }}
+                @endif
+            </div>
+        @elseif($records->isEmpty())
+            <div class="ds-table__empty">{{ $employeeMode ? __('No employees found for these filters.') : __('No students found for these filters.') }}</div>
+        @else
+            <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: var(--sp-2); padding: 10px var(--sp-3);">
+                <div class="ds-stat-chips">
+                    <span class="ds-stat-chip">{{ $employeeMode ? __('Employees') : __('Students') }} <strong>{{ number_format($records->count()) }}</strong></span>
+                    <span class="ds-stat-chip">{{ __('Card size') }} <strong>{{ number_format($layout['cardWidthCm'] ?? 5.4, 2) }} × {{ number_format($layout['cardHeightCm'] ?? 8.56, 2) }} cm</strong></span>
+                    <span class="ds-stat-chip">{{ __('Per page') }} <strong>{{ $layout['cardsPerPage'] ?? 4 }}</strong></span>
+                    <span class="ds-stat-chip">{{ __('Sides') }} <strong>{{ ! $employeeMode && ($cardType ?? 'id_card') === 'library_card' ? __('Library card') : __('Front + back') }}</strong></span>
+                </div>
+                <div class="d-flex flex-wrap" style="gap: var(--sp-2);">
+                    <a href="{{ route($indexRoute . '.pdf', request()->query()) }}" title="PDF" class="ds-btn ds-btn--secondary ds-btn--sm">
+                        <i class="fas fa-file-pdf" aria-hidden="true"></i>{{ __('PDF') }}
+                    </a>
+                    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" onclick="window.print()">
+                        <i class="fas fa-print" aria-hidden="true"></i>{{ __('Print') }}
+                    </button>
+                </div>
+            </div>
+        @endif
     </div>
 
-    @if($employeeMode && !request('employee_type') && !request('employee_search'))
-        <div class="text-center py-5 text-muted no-print">
-            <i class="fas fa-id-card fa-3x mb-3 d-block" style="opacity:.3"></i>
-            <p class="mb-1">Select an employee type or search by employee name/ID to generate cards.</p>
-        </div>
-    @elseif(!$employeeMode && !($readyToLoad ?? false))
-        <div class="text-center py-5 text-muted no-print">
-            <i class="fas fa-id-card fa-3x mb-3 d-block" style="opacity:.3"></i>
-            <p class="mb-1">Select <strong>Academic Year</strong>, <strong>Class</strong> and <strong>Section</strong> (or enter a single Student ID) to generate cards.</p>
-        </div>
-    @elseif(($employeeMode ? $employees : $students)->isEmpty())
-        <div class="text-center py-5 text-muted no-print">
-            <i class="fas fa-inbox fa-2x mb-2 d-block" style="opacity:.3"></i>
-            <p>No students found for the selected filters.</p>
-        </div>
-    @else
-        <div class="no-print mb-3 d-flex align-items-center" style="gap:8px; flex-wrap: wrap;">
-            <span class="badge badge-primary px-3 py-2" style="font-size:13px">{{ ($employeeMode ? $employees : $students)->count() }} {{ $employeeMode ? 'Employees' : 'Students' }}</span>
-            <span class="badge badge-light border px-3 py-2" style="font-size:12px">
-                {{ $employeeMode ? 'Front + Back per employee' : (($cardType ?? 'id_card') === 'library_card' ? 'Library card' : 'Front + Back per student') }}
-            </span>
-            <span class="badge badge-light border px-3 py-2" style="font-size:12px">
-                {{ number_format($layout['cardWidthCm'] ?? 5.4, 2) }}cm × {{ number_format($layout['cardHeightCm'] ?? 8.56, 2) }}cm
-            </span>
-            <span class="badge badge-light border px-3 py-2" style="font-size:12px">Landscape print and PDF</span>
-            <span class="badge badge-light border px-3 py-2" style="font-size:12px">{{ $layout['cardsPerPage'] ?? 4 }} per page ({{ $layout['cardsPerRow'] ?? 2 }} per row)</span>
-        </div>
-
+    @if(! $awaitingFilters && $records->isNotEmpty())
         @if(!empty($layout['adjusted']))
             <div class="alert alert-warning no-print py-2 px-3 mb-3" style="font-size:13px" role="alert">
                 <i class="fas fa-exclamation-triangle mr-1"></i> {{ $layout['adjustedMessage'] }}
@@ -1033,7 +975,7 @@ document.addEventListener('DOMContentLoaded', function () {
         replaceSectionOptions('<option value="">Loading...</option>');
 
         if (!classId) {
-            replaceSectionOptions('<option value="">— Select Section —</option>');
+            replaceSectionOptions('<option value="">{{ __('Select section') }}</option>');
             return;
         }
 
@@ -1044,7 +986,7 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .then((data) => {
                 const sections = Array.isArray(data?.sections) ? data.sections : [];
-                let html = '<option value="">— Select Section —</option>';
+                let html = '<option value="">{{ __('Select section') }}</option>';
 
                 sections.forEach((section) => {
                     const selected = String(selectedSectionId) === String(section.id) ? 'selected' : '';
@@ -1054,7 +996,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 replaceSectionOptions(html);
             })
             .catch(() => {
-                replaceSectionOptions('<option value="">— Select Section —</option>');
+                replaceSectionOptions('<option value="">{{ __('Select section') }}</option>');
             });
     }
 
@@ -1479,61 +1421,11 @@ document.addEventListener('DOMContentLoaded', function () {
 <style>
 @include('pages.generate-id-cards._styles', ['setting' => $setting, 'pageCss' => $layout['pageCss'] ?? 'A4 landscape'])
 
-.id-card-filter-shell {
-    background: #fff;
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
-    border-radius: 1rem;
-    overflow: hidden;
-}
-
-.id-card-filter-body {
-    padding-top: 1rem;
-    background: transparent !important;
-}
-
-.id-card-filter-panel {
-    padding: 1rem;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    border-radius: 0.95rem;
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
-}
-
-.id-card-filter-grid {
-    row-gap: 1rem;
-}
-
-.id-card-filter-label {
-    display: inline-flex;
-    margin-bottom: 0.35rem;
-    color: #334155;
-    font-size: 0.84rem;
-}
-
-.id-card-filter-input {
-    background: #fff;
-    color: #0f172a;
-}
-
-.id-card-filter-btn {
-    min-width: 2.7rem;
-    min-height: 2.7rem;
-    padding-left: 14px;
-    padding-right: 14px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.id-card-filter-actions-inner {
-    gap: 6px;
-}
-
-.id-card-filter-actions-row {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 0.75rem;
+/* Filter and Print/PDF stay in reach under the fixed navbar. Desktop only: stacked on a phone it would fill the screen. */
+@media (min-width: 992px) {
+    /* The layout makes body and .content-wrapper scroll boxes that never scroll, which stops sticky. */
+    body, .content-wrapper { overflow-x: clip !important; overflow-y: visible !important; }
+    .id-card-sticky-bar { position: sticky; top: 71px; z-index: 20; box-shadow: 0 8px 16px rgba(15, 23, 42, .12); }
 }
 
 /* The page sits inside a bootstrap .row (flex), so without this it shrinks to its content width. */
@@ -2295,41 +2187,6 @@ html:has(.id-card-dedicated-settings) .content-wrapper {
     font-weight: 700;
 }
 
-html[data-theme='dark'] .id-card-filter-shell {
-    background: linear-gradient(180deg, rgba(17, 24, 39, 0.98) 0%, rgba(15, 23, 42, 0.97) 100%);
-    border-color: rgba(148, 163, 184, 0.18);
-    box-shadow: 0 12px 28px rgba(2, 6, 23, 0.34);
-}
-
-html[data-theme='dark'] .id-card-filter-shell .card-header,
-html[data-theme='dark'] .id-card-filter-shell .card-body {
-    background: rgba(15, 23, 42, 0.97) !important;
-    color: #e2e8f0 !important;
-}
-
-html[data-theme='dark'] .id-card-filter-body {
-    background: transparent;
-}
-
-html[data-theme='dark'] .id-card-filter-panel {
-    background: linear-gradient(180deg, rgba(17, 24, 39, 0.98) 0%, rgba(15, 23, 42, 0.96) 100%);
-    border-color: rgba(148, 163, 184, 0.18);
-    box-shadow: 0 10px 24px rgba(2, 6, 23, 0.28);
-}
-
-html[data-theme='dark'] .id-card-filter-panel .select2-container--default .select2-selection--single,
-html[data-theme='dark'] .id-card-filter-panel .select2-container--default .select2-selection--multiple {
-    background: #0f172a !important;
-    border-color: rgba(148, 163, 184, 0.22) !important;
-}
-
-html[data-theme='dark'] .id-card-filter-panel .select2-container--default .select2-selection--single .select2-selection__rendered,
-html[data-theme='dark'] .id-card-filter-panel .select2-container--default .select2-selection--single .select2-selection__clear,
-html[data-theme='dark'] .id-card-filter-panel .select2-container--default .select2-selection--multiple .select2-selection__rendered {
-    background: transparent !important;
-    color: #e2e8f0 !important;
-}
-
 html[data-theme='dark'] .select2-container--open .select2-dropdown {
     background: #0f172a !important;
     border-color: rgba(148, 163, 184, 0.22) !important;
@@ -2346,96 +2203,7 @@ html[data-theme='dark'] .select2-container--open .select2-results__option--highl
     color: #fff !important;
 }
 
-html[data-theme='dark'] .id-card-filter-label {
-    color: #cbd5e1;
-}
-
-html[data-theme='dark'] .id-card-filter-input {
-    background: rgba(15, 23, 42, 0.96);
-    color: #e2e8f0;
-    border-color: rgba(148, 163, 184, 0.22);
-}
-
-html[data-theme='dark'] .id-card-filter-input::placeholder {
-    color: #94a3b8;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .form-control,
-html[data-theme='dark'] .id-card-filter-shell .select2-container,
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single {
-    background-color: #0f172a !important;
-    color: #e2e8f0 !important;
-    border-color: rgba(148, 163, 184, 0.22) !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single .select2-selection__rendered,
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single .select2-selection__placeholder {
-    color: #e2e8f0 !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default.select2-container--focus .select2-selection--single,
-html[data-theme='dark'] .id-card-filter-shell .form-control:focus {
-    border-color: #60a5fa !important;
-    box-shadow: 0 0 0 0.2rem rgba(96, 165, 250, 0.18) !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single .select2-selection__rendered,
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single .select2-selection__placeholder {
-    background: transparent !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single .select2-selection__arrow b {
-    border-color: #94a3b8 transparent transparent transparent !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-dropdown {
-    background: #0f172a !important;
-    border-color: rgba(148, 163, 184, 0.22) !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-results__option {
-    background: #0f172a !important;
-    color: #e2e8f0 !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-results__option--highlighted {
-    background: #2563eb !important;
-    color: #fff !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .btn-secondary {
-    background: #0f172a;
-    border-color: rgba(148, 163, 184, 0.22);
-    color: #e2e8f0;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .btn-secondary:hover,
-html[data-theme='dark'] .id-card-filter-shell .btn-secondary:focus {
-    background: #1e293b;
-    border-color: rgba(148, 163, 184, 0.32);
-    color: #f8fafc;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .btn-primary {
-    background: #2563eb;
-    border-color: #2563eb;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .btn-success {
-    background: #16a34a;
-    border-color: #16a34a;
-}
-
 @media (max-width: 767.98px) {
-    .id-card-filter-actions-inner {
-        width: 100%;
-        justify-content: flex-end;
-    }
-
-    .id-card-filter-actions-row {
-        justify-content: flex-start;
-    }
-
     .id-card-settings-modal-dialog {
         margin: 0.5rem;
         max-width: calc(100vw - 1rem);
@@ -2546,11 +2314,6 @@ html[data-theme='dark'] .id-card-settings-help {
     background: rgba(15, 23, 42, 0.96);
     border-color: rgba(148, 163, 184, 0.22);
     color: #cbd5e1;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .text-muted,
-html[data-theme='dark'] .id-card-filter-shell .no-print p {
-    color: #cbd5e1 !important;
 }
 
 @media print {
