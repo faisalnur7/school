@@ -44,7 +44,9 @@ class StudentAdmissionImageValidationTest extends TestCase
             'group_id' => null,
             'roll' => null,
             'gender' => 1,
-            'religion' => null,
+            'religion' => 1,
+            'father_name' => 'Test Father',
+            'mother_name' => 'Test Mother',
             'blood_group' => null,
             'disable' => 0,
         ], $overrides);

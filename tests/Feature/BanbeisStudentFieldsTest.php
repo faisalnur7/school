@@ -39,6 +39,8 @@ class BanbeisStudentFieldsTest extends TestCase
             'full_name_en' => 'Mong Marma',
             'gender' => Student::MALE,
             'religion' => Student::BUDDHIST,
+            'father_name' => 'Test Father',
+            'mother_name' => 'Test Mother',
             'disable' => 0,
         ], $overrides);
     }
