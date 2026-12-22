@@ -168,7 +168,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const cardTypeSelect = document.querySelector('#filterForm select[name="card_type"]');
     const settingsModal = document.getElementById('idCardSettingsModal');
     const settingsForm = settingsModal?.querySelector('form');
-    const settingsTypeLabel = document.getElementById('idCardSettingsModalTypeLabel');
     const dirtyBadge = document.getElementById('idCardSettingsDirtyBadge');
     const idCardPreviewLabel = document.getElementById('idCardPreviewLabel');
     const cardThemePreview = document.getElementById('cardThemePreview');
@@ -287,11 +286,6 @@ document.addEventListener('DOMContentLoaded', function () {
     function settingKeyFromCardType(cardType) {
         if (employeeMode) return '5';
         return cardType === 'library_card' ? '4' : '3';
-    }
-
-    function settingLabelFromCardType(cardType) {
-        if (employeeMode) return 'Employee ID Card Settings';
-        return cardType === 'library_card' ? 'Library Card Settings' : 'ID Card Settings';
     }
 
     function previewTitleFromCardType(cardType) {
@@ -544,10 +538,12 @@ document.addEventListener('DOMContentLoaded', function () {
             const input = settingsForm.elements.namedItem(name);
             if (!input) return;
             input.classList.toggle('is-invalid', tooLarge && invalid);
+            if (tooLarge && invalid && input.closest('details')) input.closest('details').open = true;
             const feedback = settingsForm.querySelector(`[data-feedback-for="${name}"]`);
             if (feedback) feedback.textContent = message;
         });
 
+        document.querySelectorAll('#idCardLayoutPane .id-card-settings-unit, #idCardPhotoPane .id-card-settings-unit').forEach((label) => { label.textContent = unit; });
         renderSheetDiagram(diagram, tooLarge);
         syncSizePreset(widthMm, heightMm);
     }
@@ -688,10 +684,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const hiddenType = settingsForm.elements.namedItem('card_type');
         if (hiddenType) hiddenType.value = cardType || defaultCardType;
 
-        if (settingsTypeLabel) {
-            settingsTypeLabel.textContent = settingLabelFromCardType(cardType || defaultCardType);
-        }
-
         if (idCardPreviewLabel) {
             idCardPreviewLabel.textContent = cardType === 'library_card'
                 ? 'Library Card Preview'
@@ -744,6 +736,15 @@ document.addEventListener('DOMContentLoaded', function () {
             if (cardFooterColor && cardFooterColor.value === '#e5e7eb') cardFooterColor.value = '#111827';
             if (cardTitleColor && cardTitleColor.value === '#ffffff') cardTitleColor.value = '#111827';
         }
+
+        // Reset and Copy check the radio from code, so move the highlight with it.
+        settingsForm.querySelectorAll('input[name="card_color_type"]').forEach((radio) => {
+            radio.closest('label')?.classList.toggle('active', radio.checked);
+        });
+
+        settingsForm.querySelectorAll('[data-hex-for]').forEach((code) => {
+            code.textContent = document.getElementById(code.dataset.hexFor)?.value || '';
+        });
 
         if (colorType === 'solid') {
             $('.card-color-gradient-field').addClass('d-none');
@@ -1009,6 +1010,16 @@ document.addEventListener('DOMContentLoaded', function () {
         applyCardSettings(nextCardType);
     });
 
+    // A field may sit in another tab or inside "Alignment & spacing"; open both so it can be seen.
+    function revealField(field) {
+        const details = field?.closest?.('details');
+        if (details) details.open = true;
+        const pane = field?.closest?.('.tab-pane');
+        if (pane) $(`#idCardSettingsTabs a[href="#${pane.id}"]`).tab('show');
+    }
+    // The browser cannot point at an invalid field that is hidden ('invalid' does not bubble).
+    settingsForm?.addEventListener('invalid', (event) => revealField(event.target), true);
+
     $(document).on('click', '.card-settings-modal-body [data-preview-focus-target]', function (event) {
         event.preventDefault();
         const targetId = $(this).data('preview-focus-target');
@@ -1020,6 +1031,7 @@ document.addEventListener('DOMContentLoaded', function () {
         $('.card-preview-clickable').removeClass('is-focused');
         $(this).addClass('is-focused');
 
+        revealField($input[0]);
         $input.trigger('focus');
 
         if ($input.is('input, textarea')) {
@@ -1029,6 +1041,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 $input[0].select();
             }
         }
+    });
+
+    // Quick picks fill the color fields of whichever style is selected.
+    $(document).on('click', '#idCardSettingsModal .js-color-preset', function () {
+        const { from, to } = this.dataset;
+        const values = getSelectedCardColorType() === 'solid'
+            ? [[cardSolidColor, from]]
+            : [[cardColorGradient1, from], [cardColorGradient2, to]];
+        values.forEach(([input, value]) => {
+            if (!input) return;
+            input.value = value;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
     });
 
     // ---- Zoom: "Fit" scales the pair to the panel width; +/- switches to manual steps ----
@@ -1409,8 +1434,7 @@ document.addEventListener('DOMContentLoaded', function () {
             // Nothing was saved: keep the form marked unsaved and open the first field to fix.
             setDirtyState(true);
             const field = settingsForm?.elements.namedItem(@json($errors->keys()[0] ?? ''));
-            const pane = field?.closest?.('.tab-pane');
-            if (pane) $(`#idCardSettingsTabs a[href="#${pane.id}"]`).tab('show');
+            revealField(field);
         }
     @elseif($errors->any())
         $('#idCardSettingsModal').modal('show');
@@ -1724,7 +1748,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     .id-card-dedicated-settings .admit-seat-cards-modal-settings .csm-group .row > .col-lg-8,
     .id-card-dedicated-settings .admit-seat-cards-modal-settings .csm-group .row > .col-lg-4,
-    .id-card-dedicated-settings #idCardTypographyPane > .row > div,
     .id-card-dedicated-settings #idCardPhotoPane .col-lg-6 {
         flex: 0 0 100%;
         max-width: 100%;
@@ -1877,7 +1900,8 @@ html:has(.id-card-dedicated-settings) .content-wrapper {
     padding: 0.8rem 1rem;
     border-bottom: 1px solid #eaeef4;
     background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-    align-items: flex-start;
+    align-items: center;
+    gap: 0.75rem;
 }
 
 .id-card-settings-modal-header > div:first-child {
@@ -1888,20 +1912,18 @@ html:has(.id-card-dedicated-settings) .content-wrapper {
 .id-card-settings-type-switcher {
     flex: 0 0 auto;
     flex-wrap: nowrap;
-    display: inline-flex;
-    overflow: hidden;
-    border-radius: 12px;
-    box-shadow: 0 1px 0 rgba(15, 23, 42, 0.02);
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-sm);
 }
 
+/* The frame is on the group, so the buttons carry no border of their own to clip. */
 .id-card-settings-type-switcher .btn {
     white-space: nowrap;
-    min-width: 8.5rem;
-    padding: 0.52rem 0.9rem;
-}
-
-.id-card-settings-type-switcher .btn + .btn {
-    margin-left: -1px;
+    min-width: 7.5rem;
+    border: 0;
+    border-radius: var(--r-sm) !important;
 }
 
 .id-card-settings-modal-close {
@@ -2608,5 +2630,109 @@ html[data-theme='dark'] .id-card-upload-box {
 .id-card-settings-color-native { width: 40px !important; min-width: 40px !important; max-width: 40px !important; height: 30px !important; flex-basis: 40px !important; border-radius: 8px; }
 .id-card-settings-color-preview { width: 26px; height: 26px; flex-basis: 26px; border-radius: 8px; }
 .id-card-settings-modal-footer { padding: 0.5rem 0.75rem; }
+/* Flat settings panel: the tab names the section, so fields need no boxes of their own. */
+.id-card-settings-modal-content .admit-seat-cards-settings-panel > .tab-pane > .card { border: 1px solid var(--c-border); box-shadow: none !important; }
+/* These three headers only repeat the tab name; Typography and Visibility use theirs for Front / Back. */
+#idCardLayoutPane .id-card-settings-section-header,
+#idCardPhotoPane .id-card-settings-section-header,
+#idCardBackgroundPane .id-card-settings-section-header { display: none; }
+.id-card-settings-modal-content .admit-seat-cards-settings-panel > .tab-pane > .card > .card-body { padding: 0.9rem 1rem; }
+.id-card-settings-modal-content .admit-seat-cards-settings-panel .id-card-settings-field,
+.id-card-settings-modal-content .admit-seat-cards-settings-panel .id-card-settings-field:hover { padding: 0; border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none; }
+.admit-seat-cards-settings-panel .id-card-settings-label { margin-bottom: 0; color: var(--c-text-muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.admit-seat-cards-settings-panel .card-body .row > .mb-2 { margin-bottom: 0.65rem !important; }
+.admit-seat-cards-settings-panel .csm-group { margin-bottom: 0.9rem; padding-bottom: 0.35rem; }
+.admit-seat-cards-settings-panel .csm-group.mb-0 { padding-bottom: 0; }
+.admit-seat-cards-settings-panel .csm-group__title { margin-bottom: 0.65rem; font-size: 0.75rem; }
+.admit-seat-cards-settings-panel .csm-sheet { box-shadow: none; }
+#idCardLayoutFitNotice.alert-info { padding: 0 !important; border: 0; background: transparent; color: var(--c-text-muted); }
+.csm-advanced { margin-top: 0.25rem; }
+.csm-advanced > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; min-height: 34px; margin-bottom: 0.5rem; color: var(--c-primary); font-size: 0.8rem; font-weight: 600; list-style: none; cursor: pointer; }
+.csm-advanced > summary::-webkit-details-marker { display: none; }
+.csm-advanced > summary small { color: var(--c-text-muted); font-weight: 400; }
+.csm-advanced > summary i { font-size: 0.65rem; }
+.csm-advanced[open] > summary i { transform: rotate(90deg); }
+/* App theme: flat token surfaces, small radii, underline tabs (matches ds-card / ds-tabs / ds-seg). */
+.id-card-dedicated-settings .id-card-settings-modal-content { border: 1px solid var(--c-border); border-radius: var(--r-lg); box-shadow: none; }
+.id-card-dedicated-settings .id-card-settings-modal-header { background: var(--c-surface); border-bottom: 1px solid var(--c-border); }
+.id-card-dedicated-settings .id-card-settings-type-switcher { gap: 0; padding: 0; overflow: hidden; box-shadow: none; }
+.id-card-dedicated-settings .id-card-settings-type-switcher .btn { min-height: 34px; padding: 0 var(--sp-3); border-radius: 0 !important; background: var(--c-surface); color: var(--c-text); font-size: var(--fs-sm); font-weight: var(--fw-semibold); box-shadow: none; }
+.id-card-dedicated-settings .id-card-settings-type-switcher .btn + .btn { margin: 0; border-left: 1px solid var(--c-border); }
+.id-card-dedicated-settings .id-card-settings-type-switcher .btn.active { background: var(--c-primary-soft); color: var(--c-primary); }
+.id-card-dedicated-settings .csm-section-tabs { gap: 2px; flex-wrap: nowrap; overflow-x: auto; padding: 0; border: 0; border-bottom: 1px solid var(--c-border); border-radius: 0; background: transparent; box-shadow: none; }
+.id-card-dedicated-settings .csm-section-tabs .nav-link { padding: 8px 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent !important; color: var(--c-text-muted) !important; font-size: var(--fs-sm); font-weight: var(--fw-semibold); white-space: nowrap; box-shadow: none; }
+.id-card-dedicated-settings .csm-section-tabs .nav-link.active { border-bottom-color: var(--c-primary); color: var(--c-primary) !important; }
+.id-card-dedicated-settings .card-preview-shell { border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface-muted); box-shadow: none; }
+.id-card-dedicated-settings .csm-preview-toolbar .btn { border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text); box-shadow: none; }
+.id-card-dedicated-settings .csm-preview-toolbar .btn:hover, .id-card-dedicated-settings .csm-preview-toolbar .btn.active { background: var(--c-primary-soft); color: var(--c-primary); }
+.id-card-dedicated-settings .csm-preview-toolbar .btn-group > .btn:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.id-card-dedicated-settings .csm-preview-toolbar .btn-group > .btn:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+/* Typography and Visibility: stacked Front / Back sections with compact rows. */
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .card { border: 1px solid var(--c-border); border-radius: var(--r-lg); box-shadow: none !important; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .id-card-settings-section-header { background: var(--c-surface); border-bottom: 1px solid var(--c-border); }
+.id-card-dedicated-settings .id-card-settings-section-header .badge { display: none; }
+.id-card-dedicated-settings .id-card-settings-section-header h6 { color: var(--c-text); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .id-card-settings-note { margin: var(--sp-2) 0 0 !important; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--c-text-muted); font-size: var(--fs-xs); font-weight: 400; }
+.id-card-dedicated-settings .csm-bg-toggle { gap: 0; padding: 0; overflow: hidden; border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface); box-shadow: none; }
+.id-card-dedicated-settings .csm-bg-toggle .btn { margin: 0; min-height: 34px; border: 0; border-radius: 0 !important; background: var(--c-surface) !important; color: var(--c-text) !important; font-size: var(--fs-sm); box-shadow: none !important; }
+.id-card-dedicated-settings .csm-bg-toggle .btn.active { background: var(--c-primary-soft) !important; color: var(--c-primary) !important; }
+.id-card-dedicated-settings #idCardBackgroundPane .id-card-settings-color-preview { display: none !important; }
+/* Compact: less chrome and tighter rows, so a tab fits on a laptop screen. */
+.id-card-dedicated-settings .id-card-settings-modal-header { padding: 0.45rem 0.75rem; }
+.id-card-dedicated-settings .id-card-settings-modal-header small { font-size: var(--fs-xs); }
+.id-card-dedicated-settings .id-card-settings-modal-body { padding: 0.5rem; }
+.id-card-dedicated-settings .id-card-settings-modal-footer { padding: 0.35rem 0.6rem; }
+.id-card-dedicated-settings .id-card-settings-modal-footer .ds-btn { min-height: 32px; font-size: var(--fs-sm); }
+.id-card-dedicated-settings .card-preview-shell { padding: 0.5rem; }
+.id-card-dedicated-settings .card-preview-shell__title,
+.id-card-dedicated-settings .card-preview-shell__header > div:first-child ~ * { display: none; }
+.id-card-dedicated-settings .card-preview-shell__header { margin-bottom: 0.35rem; }
+.id-card-dedicated-settings .card-preview-shell__subtitle { margin: 0; font-size: var(--fs-xs); }
+.id-card-dedicated-settings .csm-preview-toolbar .btn { min-height: 30px; padding-top: 0.15rem; padding-bottom: 0.15rem; font-size: var(--fs-xs); }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel > .tab-pane > .card > .card-body { padding: 0.6rem 0.75rem; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .csm-group { margin-bottom: 0.4rem; padding-bottom: 0; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .csm-group__title { margin-bottom: 0.3rem; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .card-body .row > .mb-2 { margin-bottom: 0.4rem !important; }
+.id-card-dedicated-settings .csm-sheet__label { display: none; }
+.id-card-dedicated-settings .card-preview-shell__badge { display: none; }
+.id-card-dedicated-settings input[type="file"]::file-selector-button { border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-primary-soft); color: var(--c-primary); }
+.id-card-dedicated-settings .csm-sheet { max-width: 170px; margin-left: auto; margin-right: auto; }
+.id-card-dedicated-settings .csm-advanced > summary { min-height: 28px; margin-bottom: 0.25rem; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .id-card-settings-section-header { padding: 0.3rem 0.75rem !important; }
+.id-card-dedicated-settings .id-card-settings-section-header small { display: none !important; }
+.id-card-dedicated-settings #idCardVisibilityPane .card-body { padding: 0.5rem 0.75rem !important; }
+.id-card-dedicated-settings #idCardVisibilityPane .card-body .row > .mb-2 { margin-bottom: 0.15rem !important; }
+.csm-toggle-area { margin: 0.4rem 0 0.1rem; color: var(--c-text-muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.csm-toggle-area:first-child { margin-top: 0; }
+.csm-toggle { border-bottom: 1px solid var(--c-border); }
+.csm-toggle .custom-control-label { display: block; width: 100%; padding: 5px 0; font-size: var(--fs-sm); cursor: pointer; }
+.csm-toggle .custom-control-label::before, .csm-toggle .custom-control-label::after { top: calc(50% - 0.5rem); }
+.csm-toggle .custom-control-label::after { top: calc(50% - 0.5rem + 2px); }
+.id-card-dedicated-settings .custom-control-input:checked ~ .custom-control-label::before { border-color: var(--c-primary); background-color: var(--c-primary); }
+.csm-bg-intro { margin-bottom: 0.5rem; color: var(--c-text-muted); font-size: var(--fs-xs); }
+.csm-bg-row { display: flex; align-items: center; gap: 0.75rem; padding: 7px 0; border-bottom: 1px solid var(--c-border); }
+.csm-bg-row__label { flex: 0 0 6rem; color: var(--c-text); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.csm-bg-row .csm-bg-toggle { flex: 0 0 auto; }
+.csm-presets, .csm-bg-colors { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.csm-preset { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.csm-preset span { width: 14px; height: 14px; border-radius: 4px; }
+.csm-preset:hover { background: var(--c-surface-muted); }
+.csm-color-field { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--c-text); font-size: var(--fs-xs); cursor: pointer; }
+.csm-color-field.d-none { display: none; }
+.csm-color-field code { color: var(--c-text-muted); text-transform: uppercase; }
+.csm-bg-none { margin-top: 0.6rem; }
+.csm-bg-none label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer; }
+.csm-bg-none small { display: block; color: var(--c-text-muted); font-weight: 400; }
+#idCardBackgroundPane:has(#cardIsTransparent:checked) .id-card-background-settings { opacity: 0.45; }
+@media (max-width: 575.98px) { .csm-bg-row { flex-wrap: wrap; } .csm-bg-row__label { flex-basis: 100%; } }
+.csm-text-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px 48px; align-items: center; gap: 0.75rem; padding: 3px 0; border-bottom: 1px solid var(--c-border); }
+.csm-text-row--head { padding-top: 0; color: var(--c-text-muted); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.csm-text-row__name { margin: 0; color: var(--c-text); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.csm-text-row__name small { margin-left: 6px; color: var(--c-text-muted); font-weight: 400; }
+.csm-text-row__wide { grid-column: 2 / -1; }
+.csm-upload { display: flex; align-items: flex-start; gap: 0.75rem; padding-bottom: 0.35rem; }
+.csm-upload__main { flex: 1; min-width: 0; }
+.csm-upload__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 </style>
 @endsection
