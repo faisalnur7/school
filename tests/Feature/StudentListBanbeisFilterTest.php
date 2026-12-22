@@ -74,12 +74,13 @@ class StudentListBanbeisFilterTest extends TestCase
             ->assertOk()->assertSee('Plain Rafi')->assertDontSee('Matchy Moni');
     }
 
-    public function test_filter_panel_offers_the_new_filters(): void
+    public function test_filter_panel_keeps_religion_but_not_the_shift_version_or_banbeis_boxes(): void
     {
+        // The list still answers those filters when they are in the URL (tests above); the page just no longer shows boxes for them.
         $this->actingAs($this->admin)->get(route('students.index'))->assertOk()
-            ->assertSee('name="religion"', false)->assertSee('name="shift_id"', false)->assertSee('name="version_id"', false)
-            ->assertSee('name="is_ethnic_minority"', false)->assertSee('name="disable"', false)
-            ->assertSee('name="is_repeater"', false)->assertDontSee('name="is_stipend_holder"', false)
-            ->assertSee('Others');
+            ->assertSee('name="religion"', false)->assertSee('Others')
+            ->assertDontSee('name="shift_id"', false)->assertDontSee('name="version_id"', false)
+            ->assertDontSee('name="is_ethnic_minority"', false)->assertDontSee('name="disable"', false)
+            ->assertDontSee('name="is_repeater"', false)->assertDontSee('name="is_stipend_holder"', false);
     }
 }

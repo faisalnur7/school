@@ -69,11 +69,13 @@
         </div>
         <div class="ds-page-header__actions">
             @unless($isEdit)
+                <label class="ds-check-row" for="minimalView" style="margin: 0;" title="{{ __('Show only the fields marked *') }}"><input type="checkbox" id="minimalView">{{ __('Required fields only') }}</label>
                 <button type="button" id="savePresetBtn" class="ds-btn ds-btn--ghost" title="{{ __('Remember the class, address and other repeated choices on this device') }}">{{ __('Save preset') }}</button>
                 <button type="button" id="clearPresetBtn" class="ds-btn ds-btn--ghost">{{ __('Clear preset') }}</button>
             @endunless
             <a class="ds-btn ds-btn--secondary" href="{{ route('students.index') }}">{{ __('Cancel') }}</a>
-            <button class="ds-btn ds-btn--primary ds-hide-phone" type="submit"><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
+            @if($isEdit)<span class="ds-unsaved ds-hide-phone" data-unsaved hidden><i class="fas fa-circle" aria-hidden="true"></i>{{ __('Unsaved changes') }}</span>@endif
+            <button class="ds-btn ds-btn--primary ds-hide-phone" type="submit" @if($isEdit) data-save-changes disabled @endif><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
         </div>
     </header>
 
@@ -166,7 +168,7 @@
                 </div>
             </section>
 
-            <section class="ds-section">
+            <section class="ds-section" data-minimal-hide>
                 <div class="ds-section__head"><h2 class="ds-section__title" id="guardianHeading">{{ __('Guardian') }}</h2></div>
                 <div data-field="guardian_type" style="max-width: 360px;">
                     <div class="ds-seg {{ $errors->has('guardian_type') ? 'is-invalid' : '' }}" role="radiogroup" aria-labelledby="guardianHeading">
@@ -187,7 +189,7 @@
                 </div>
             </section>
 
-            <section class="ds-section">
+            <section class="ds-section" data-minimal-hide>
                 <div class="ds-section__head"><h2 class="ds-section__title">{{ __('Address') }}</h2></div>
                 <div class="ds-form-columns">
                     @foreach(['present' => __('Present address'), 'permanent' => __('Permanent address')] as $kind => $kindLabel)
@@ -216,7 +218,7 @@
                 </div>
             </section>
 
-            <section class="ds-section">
+            <section class="ds-section" data-minimal-hide>
                 <div class="ds-section__head">
                     <h2 class="ds-section__title">{{ __('Previous school') }}</h2>
                     <span class="ds-section__note">{{ __('Optional') }}</span>
@@ -229,7 +231,7 @@
             </section>
         </div>
 
-        <div class="ds-split__side">
+        <div class="ds-split__side" data-minimal-hide>
             <div class="ds-card">
                 <section class="ds-section" data-field="image">
                     <div class="ds-section__head"><h2 class="ds-section__title">{{ __('Photo') }}</h2></div>
@@ -287,8 +289,91 @@
         @unless($isEdit)
             <button class="ds-btn ds-btn--secondary" type="submit" name="save_action" value="another">{{ __('Save and add another') }}</button>
         @endunless
-        <button class="ds-btn ds-btn--primary" type="submit"><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
+        @if($isEdit)<span class="ds-unsaved" data-unsaved hidden><i class="fas fa-circle" aria-hidden="true"></i>{{ __('Unsaved changes') }}</span>@endif
+        <button class="ds-btn ds-btn--primary" type="submit" @if($isEdit) data-save-changes disabled @endif><i class="fas fa-check" aria-hidden="true"></i>{{ $isEdit ? __('Save changes') : __('Save student') }}</button>
     </div>
 </form>
+
+@unless($isEdit)
+<style>
+    #studentForm.is-minimal [data-minimal-hide] { display: none !important; }
+    /* Few fields left: keep them in one column grid shared by every section, across the full width. */
+    #studentForm.is-minimal .ds-split__main { flex-basis: 100%; }
+    #studentForm.is-minimal .ds-section { padding-block: var(--sp-4); }
+    #studentForm.is-minimal .ds-form-grid--pairs,
+    #studentForm.is-minimal .ds-form-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-4); }
+    #studentForm.is-minimal .ds-form-columns .ds-form-grid { grid-template-columns: minmax(0, 1fr); }
+    #studentForm.is-minimal .ds-form-columns .ds-subhead { margin-bottom: var(--sp-2); }
+    @media (max-width: 700px) {
+        #studentForm.is-minimal .ds-form-grid--pairs,
+        #studentForm.is-minimal .ds-form-columns { grid-template-columns: minmax(0, 1fr); }
+    }
+</style>
+<script>
+    // "Required fields only" hides every field without a *, and the sections that have none (guardian, address, previous school, photo, documents).
+    // The choice is remembered on this device. A page that came back with errors shows everything, since an error may sit on a hidden field.
+    (function () {
+        const form = document.getElementById('studentForm');
+        const toggle = document.getElementById('minimalView');
+        const key = 'studentFormMinimal';
+        const hasErrors = @json($errors->any());
+
+        form.querySelectorAll('.ds-section .ds-field').forEach(field => {
+            if (!field.closest('[data-minimal-hide]') && !field.querySelector('[required]')) field.setAttribute('data-minimal-hide', '');
+        });
+        // Optional fields inside the Class placement and Student sections, or a section left with no field at all.
+        form.querySelectorAll('.ds-section').forEach(section => {
+            if (!section.hasAttribute('data-minimal-hide') && !section.querySelector('.ds-field:not([data-minimal-hide])')) section.setAttribute('data-minimal-hide', '');
+        });
+
+        function apply(on) {
+            form.classList.toggle('is-minimal', on);
+            toggle.checked = on;
+        }
+        apply(!hasErrors && localStorage.getItem(key) === '1');
+        toggle.addEventListener('change', () => {
+            localStorage.setItem(key, toggle.checked ? '1' : '0');
+            apply(toggle.checked);
+        });
+    })();
+</script>
+@endunless
+
+@if($isEdit)
+<script>
+    // Save changes stays dimmed until something on the form changes; "Unsaved changes" shows beside it meanwhile.
+    (function () {
+        const form = document.getElementById('studentForm');
+        const buttons = form.querySelectorAll('[data-save-changes]');
+        const notes = form.querySelectorAll('[data-unsaved]');
+        const forced = @json($errors->any());  // the page came back with errors: the typed values are not saved yet
+        let baseline = null;
+
+        function state() {
+            const parts = [];
+            new FormData(form).forEach((value, key) => {
+                if (key === '_token') return;
+                parts.push(key + '=' + (value instanceof File ? 'file:' + value.name + ':' + value.size + ':' + value.lastModified : value));
+            });
+            return parts.join('&');
+        }
+
+        function refresh() {
+            if (baseline === null) return;
+            const dirty = forced || state() !== baseline;
+            buttons.forEach(button => { button.disabled = !dirty; });
+            notes.forEach(note => { note.hidden = !dirty; });
+        }
+
+        // Other scripts fill and cascade fields while the page loads: take the baseline once they are done.
+        function start() { baseline = state(); refresh(); }
+        if (document.readyState === 'complete') setTimeout(start, 800); else window.addEventListener('load', () => setTimeout(start, 800));
+
+        ['input', 'change'].forEach(type => form.addEventListener(type, refresh));
+        if (window.jQuery) window.jQuery(form).on('input change', refresh);  // Select2 and friends trigger jQuery events only
+        form.addEventListener('submit', () => { baseline = null; });
+    })();
+</script>
+@endif
 
 @include('partials.photo-crop', ['prefix' => 'student'])

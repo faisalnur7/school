@@ -58,7 +58,7 @@ class StudentListSessionFilterTest extends TestCase
             ->assertDontSee('Twenty Seven Kid')
             ->getContent();
 
-        $this->assertMatchesRegularExpression('/<option value="'.$s2026->id.'" selected>\s*2026/', $html);
+        $this->assertMatchesRegularExpression('/<option value="'.$s2026->id.'" selected>\s*Session 2026/', $html);
     }
 
     public function test_all_sessions_lists_everyone(): void

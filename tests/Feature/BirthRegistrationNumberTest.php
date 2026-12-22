@@ -34,7 +34,7 @@ class BirthRegistrationNumberTest extends TestCase
 
     private function payload(array $overrides = []): array
     {
-        return array_merge($this->placement, ['full_name_en' => 'Rahim', 'gender' => 1, 'religion' => 1, 'disable' => 0], $overrides);
+        return array_merge($this->placement, ['full_name_en' => 'Rahim', 'gender' => 1, 'religion' => 1, 'father_name' => 'Father', 'mother_name' => 'Mother', 'disable' => 0], $overrides);
     }
 
     private function enrolled(string $cid, ?string $number): Student

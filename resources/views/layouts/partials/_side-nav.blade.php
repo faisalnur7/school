@@ -168,10 +168,10 @@
                 @if($currentUser?->hasPermission('view_academics'))
                 <li class="nav-item-modern">
                     <a aria-label="{{ __('Academics') }}" title="{{ __('Academics') }}" href="{{ route('academics.hub') }}"
-                       class="nav-link-modern {{ request()->routeIs('academics.hub', 'classes.*', 'sections.*', 'groups.*', 'sessions.*', 'subjects.*', 'classrooms.*', 'routines.*') ? 'active' : '' }}">
+                       class="nav-link-modern {{ request()->routeIs('academics.hub', 'classes.*', 'sections.*', 'groups.*', 'sessions.*', 'subjects.*', 'classrooms.*', 'routines.*', 'class-schedules.*') ? 'active' : '' }}">
                         <span class="nav-icon"><i class="fas fa-school"></i></span>
                         <span class="nav-text">{{ __('Academics') }}</span>
-                        @if(request()->routeIs('academics.hub', 'classes.*', 'sections.*', 'groups.*', 'sessions.*', 'subjects.*', 'classrooms.*', 'routines.*'))
+                        @if(request()->routeIs('academics.hub', 'classes.*', 'sections.*', 'groups.*', 'sessions.*', 'subjects.*', 'classrooms.*', 'routines.*', 'class-schedules.*'))
                         <span class="nav-indicator"></span>
                         @endif
                     </a>

@@ -2,16 +2,37 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SplitsByActiveStatus;
 use App\Models\Section;
 use App\Models\SchoolClass;
 use Illuminate\Http\Request;
 
 class SectionController extends Controller
 {
+    use SplitsByActiveStatus;
+
     public function index()
     {
-        $data['sections'] = Section::with('schoolClass', 'shift', 'version')->latest()->get();
-        return view('pages.sections..index', $data);
+        $classId = request()->integer('school_class_id') ?: null;
+        $search = trim((string) request('search'));
+
+        $filtered = Section::with('schoolClass', 'shift', 'version')
+            ->when($classId, fn ($query) => $query->where('school_class_id', $classId))
+            ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
+                ->where('name_en', 'like', "%{$search}%")
+                ->orWhere('name_bn', 'like', "%{$search}%")))
+            ->latest()
+            ->get();
+        [$sections, $status, $tabCounts] = $this->splitByActiveStatus($filtered, request('status'));
+
+        return view('pages.sections.index', [
+            'sections' => $sections,
+            'status' => $status,
+            'tabCounts' => $tabCounts,
+            'classes' => SchoolClass::orderBy('order')->orderBy('id')->get(['id', 'name_en']),
+            'classId' => $classId,
+            'search' => $search,
+        ]);
     }
 
     public function create()
@@ -47,7 +68,7 @@ class SectionController extends Controller
         $data['shifts'] = \App\Models\Shift::forDropdown($data['section']->shift_id);
         $data['versions'] = \App\Models\Version::forDropdown($data['section']->version_id);
 
-        return view('pages.sections..edit', $data);
+        return view('pages.sections.edit', $data);
     }
 
     public function update(Request $request, $id)

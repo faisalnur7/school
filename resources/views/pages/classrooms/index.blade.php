@@ -1,72 +1,54 @@
 @extends('layouts.master')
 
 @section('contents')
-<div class="container-fluid classrooms-page">
-    <x-page-header title="Classrooms" :subtitle="__('Rooms used for teaching, with their capacity and building.')">
-        @if(auth()->user()?->hasPermission('create_classrooms'))
-            <a href="{{ route('classrooms.create') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="fas fa-plus mr-1"></i> Add Classroom
-            </a>
-        @endif
-    </x-page-header>
+<div class="container-fluid py-3">
+    @php
+        $hasFilters = request()->filled('search');
+        $canCreate = auth()->user()?->hasPermission('create_classrooms');
+    @endphp
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <div class="ds-crumb"><a href="{{ route('academics.hub') }}">{{ __('Academics') }}</a> / {{ __('Classrooms') }}</div>
+            <h1 class="ds-page-header__title">{{ __('Classrooms') }}</h1>
+        </div>
+        <div class="ds-stat-chips">
+            <span class="ds-stat-chip">{{ $hasFilters ? __('Matching') : __('Total') }} <strong>{{ number_format($classrooms->total()) }}</strong></span>
+            <span class="ds-stat-chip">{{ __('Total seats') }} <strong>{{ number_format($totalCapacity) }}</strong></span>
+            @if($canCreate)
+                <a href="{{ route('classrooms.create') }}" class="ds-btn ds-btn--primary"><i class="fas fa-plus" aria-hidden="true"></i>{{ __('Add classroom') }}</a>
+            @endif
+        </div>
+    </header>
 
-    <div class="card">
+    @include('hr._alerts')
 
-        <div class="card-body">
-            @include('hr._alerts')
+    <div class="ds-card">
+        <form method="GET" class="ds-toolbar" role="search">
+            <input type="search" name="search" value="{{ request('search') }}" class="ds-input ds-toolbar__grow" aria-label="{{ __('Search') }}" placeholder="{{ __('Search name or location') }}">
+            <button class="ds-btn ds-btn--primary" type="submit">{{ __('Filter') }}</button>
+            @if($hasFilters)<a href="{{ route('classrooms.index') }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>@endif
+        </form>
 
-            <form method="GET" class="classrooms-filter-panel mb-3" role="search">
-                <div class="classrooms-filter-row">
-                    <div class="classrooms-filter-search">
-                        <label class="sr-only" for="classroom-search">Search name or location</label>
-                        <div class="input-group classrooms-filter-input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text classrooms-filter-icon" aria-hidden="true">
-                                    <i class="fas fa-search"></i>
-                                </span>
-                            </div>
-                            <input
-                                type="text"
-                                id="classroom-search"
-                                name="search"
-                                class="form-control classrooms-filter-input"
-                                value="{{ request('search') }}"
-                                placeholder="Search name or location"
-                            >
-                        </div>
-                    </div>
-                    <div class="classrooms-filter-actions">
-                        <button type="submit" class="btn btn-primary classrooms-filter-btn" title="Search" aria-label="Search">
-                            <i class="fas fa-search"></i>
-                        </button>
-                        <a href="{{ route('classrooms.index') }}" class="btn btn-outline-secondary classrooms-filter-btn" title="Reset" aria-label="Reset">
-                            <i class="fas fa-times"></i>
-                        </a>
-                    </div>
-                </div>
-            </form>
-
-            <div class="table-responsive">
-                <table class="table table-bordered table-hover table-sm">
-                    <thead class="thead-dark">
+        <div class="ds-table-wrap">
+            <table class="ds-table ds-table--compact">
+                <thead>
+                    <tr>
+                        <th data-stack-title>{{ __('Classroom') }}</th>
+                        <th>{{ __('Location') }}</th>
+                        <th class="ds-num">{{ __('Capacity') }}</th>
+                        <th class="ds-actions">{{ __('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($classrooms as $classroom)
                         <tr>
-                            <th>#</th>
-                            <th>Name (English)</th>
-                            <th>Name (Bangla)</th>
-                            <th>Capacity</th>
-                            <th>Location</th>
-                            <th class="text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($classrooms as $classroom)
-                            <tr>
-                                <td>{{ $classrooms->firstItem() + $loop->index }}</td>
-                                <td class="font-weight-bold">{{ $classroom->name_en }}</td>
-                                <td>{{ $classroom->name_bn }}</td>
-                            <td>{{ $classroom->capacity ?? '—' }}</td>
-                            <td>{{ $classroom->location ?: '—' }}</td>
-                            <td class="text-center">
+                            <td>
+                                <span style="font-weight: var(--fw-semibold)">{{ $classroom->name_en }}</span>
+                                @if($classroom->name_bn)<span class="ds-sub">{{ $classroom->name_bn }}</span>@endif
+                            </td>
+                            <td class="{{ $classroom->location ? '' : 'ds-muted' }}">{{ $classroom->location ?: '—' }}</td>
+                            <td class="ds-num {{ $classroom->capacity ? '' : 'ds-muted' }}">{{ $classroom->capacity ? number_format($classroom->capacity) : '—' }}</td>
+                            <td class="ds-actions">
                                 <x-row-actions :label="__('Actions for :name', ['name' => $classroom->name_en])">
                                     @if(auth()->user()?->hasPermission('edit_classrooms'))
                                         <x-row-actions.item :href="route('classrooms.edit', $classroom->id)" icon="fa-pen">{{ __('Edit') }}</x-row-actions.item>
@@ -77,95 +59,17 @@
                                     @endif
                                 </x-row-actions>
                             </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center text-muted py-4">No classrooms found.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            {{ $classrooms->links() }}
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="ds-table__empty">{{ $hasFilters ? __('No classrooms match this search.') : __('No classrooms yet.') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
+
+        @if($classrooms->hasPages())
+            <div class="ds-pager-row">{{ $classrooms->links() }}</div>
+        @endif
     </div>
 </div>
-@endsection
-
-@section('styles')
-<style>
-    html[data-theme='dark'] .classrooms-page .card,
-    html.dark .classrooms-page .card,
-    html[data-theme='dark'] .classrooms-page .card-body,
-    html.dark .classrooms-page .card-body,
-    html[data-theme='dark'] .classrooms-page .classrooms-filter-panel,
-    html.dark .classrooms-page .classrooms-filter-panel {
-        background: #111827 !important;
-        border-color: #334155 !important;
-        color: #e2e8f0 !important;
-    }
-
-    html[data-theme='dark'] .classrooms-page .card-header,
-    html.dark .classrooms-page .card-header {
-        background: linear-gradient(135deg, #172554 0%, #111827 100%) !important;
-        border-color: #334155 !important;
-    }
-
-    html[data-theme='dark'] .classrooms-page .classrooms-filter-input,
-    html.dark .classrooms-page .classrooms-filter-input {
-        background-color: #0f172a !important;
-        border-color: #334155 !important;
-        color: #e2e8f0 !important;
-    }
-
-    html[data-theme='dark'] .classrooms-page .classrooms-filter-input::placeholder,
-    html.dark .classrooms-page .classrooms-filter-input::placeholder {
-        color: #94a3b8 !important;
-    }
-
-    html[data-theme='dark'] .classrooms-page .classrooms-filter-icon,
-    html.dark .classrooms-page .classrooms-filter-icon {
-        background: #1e293b !important;
-        border-color: #334155 !important;
-        color: #93c5fd !important;
-    }
-
-    html[data-theme='dark'] .classrooms-page .table,
-    html.dark .classrooms-page .table {
-        --bs-table-bg: #111827;
-        --bs-table-color: #e2e8f0;
-        --bs-table-hover-bg: #1e293b;
-        --bs-table-hover-color: #f8fafc;
-        border-color: #334155 !important;
-    }
-
-    html[data-theme='dark'] .classrooms-page .table thead,
-    html.dark .classrooms-page .table thead,
-    html[data-theme='dark'] .classrooms-page .table thead th,
-    html.dark .classrooms-page .table thead th {
-        background: #1e293b !important;
-        border-color: #475569 !important;
-        color: #e2e8f0 !important;
-    }
-
-    html[data-theme='dark'] .classrooms-page .table td,
-    html.dark .classrooms-page .table td {
-        border-color: #334155 !important;
-        color: #e2e8f0 !important;
-    }
-
-    html[data-theme='dark'] .classrooms-page .text-muted,
-    html.dark .classrooms-page .text-muted {
-        color: #94a3b8 !important;
-    }
-
-    html[data-theme='dark'] .classrooms-page .btn-outline-secondary,
-    html.dark .classrooms-page .btn-outline-secondary {
-        background: #111827 !important;
-        border-color: #475569 !important;
-        color: #cbd5e1 !important;
-    }
-
-</style>
 @endsection

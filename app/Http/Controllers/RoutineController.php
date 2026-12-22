@@ -27,8 +27,8 @@ class RoutineController extends Controller
         $query = ClassRoutine::with(['academicSession', 'schoolClass', 'section', 'subject', 'teacher', 'classroom', 'timeSchedule']);
         $days = $this->workingDays();
         $viewType = match ($request->string('view')->toString()) {
-            'timetable', 'teacherwise', 'playground', 'teacherwise-playground' => $request->string('view')->toString(),
-            default => 'list',
+            'timetable', 'teacherwise', 'teacherwise-playground' => $request->string('view')->toString(),
+            default => 'teacherwise-playground',
         };
         $teacherwisePlayground = $viewType === 'teacherwise-playground';
         $showAllClassSections = in_array($viewType, ['timetable', 'teacherwise', 'teacherwise-playground'], true)
@@ -39,7 +39,7 @@ class RoutineController extends Controller
             ? $request->integer('academic_session_id')
             : ($showAllClassSections ? $activeAcademicSessionId : null);
 
-        if ($viewType !== 'playground' && $request->filled('search')) {
+        if ($request->filled('search')) {
             $search = $request->search;
 
             $query->where(function ($builder) use ($search) {
@@ -73,7 +73,7 @@ class RoutineController extends Controller
             $query->where('academic_session_id', $selectedAcademicSessionId);
         }
 
-        if (! in_array($viewType, ['playground', 'teacherwise-playground'], true) && $request->filled('day')) {
+        if ($viewType !== 'teacherwise-playground' && $request->filled('day')) {
             $query->where('day', $request->day);
         }
 
@@ -88,25 +88,13 @@ class RoutineController extends Controller
             ->orderBy('start_time')
             ->get();
 
-        $hasPlaygroundContext = $request->filled('academic_session_id')
-            && $request->filled('school_class_id')
-            && $request->filled('section_id');
-
-        $routines = $viewType === 'playground' && ! $hasPlaygroundContext
-            ? collect()
-            : ($viewType === 'list'
-                ? $query->paginate(20)->withQueryString()
-                : $query->get());
+        $routines = $query->get();
 
         $classes = SchoolClass::where('status', 1)->orderBy('id')->get();
         // Sections are loaded asynchronously after the class filter changes.
         // This keeps the routine page from rendering every section up front.
         $sections = collect();
         $academicSessions = AcademicSession::orderByDesc('id')->get();
-        $playgroundSubjects = collect();
-        $playgroundTeachers = collect();
-        $playgroundClassrooms = collect();
-        $playgroundRoutineMap = [];
         $teacherwiseRows = [];
         $teacherwisePlaygroundRows = [];
         $teacherwisePalette = collect();
@@ -145,38 +133,11 @@ class RoutineController extends Controller
             });
             $teacherwisePalette = SubjectClassAssignment::query()
                 ->where('is_active', true)
-                ->with(['subject', 'schoolClass'])
+                ->with(['subject', 'schoolClass', 'group'])
                 ->get()
                 ->filter(fn ($assignment) => $assignment->subject?->is_active && $assignment->schoolClass?->status)
                 ->groupBy('school_class_id');
             $teacherwiseSections = Section::orderBy('school_class_id')->orderBy('name_en')->get();
-        }
-
-        if ($viewType === 'playground' && $hasPlaygroundContext) {
-            $playgroundSubjects = SubjectClassAssignment::query()
-                ->where('school_class_id', $request->integer('school_class_id'))
-                ->where('is_active', true)
-                ->with('subject')
-                ->get()
-                ->pluck('subject')
-                ->filter(fn ($subject) => $subject && $subject->is_active)
-                ->unique('id')
-                ->sortBy('name')
-                ->values();
-
-            $playgroundTeachers = $this->routineTeachers()
-                ->orderBy('name')
-                ->get(['id', 'name']);
-
-            $playgroundClassrooms = Classroom::orderBy('name_en')->get(['id', 'name_en', 'name_bn']);
-
-            foreach ($routines as $routine) {
-                if ($routine->time_schedule_id) {
-                    $playgroundRoutineMap[$routine->day . ':id:' . $routine->time_schedule_id] = $routine;
-                }
-
-                $playgroundRoutineMap[$routine->day . ':start:' . $routine->start_time] = $routine;
-            }
         }
 
         return view('pages.routines.index', compact(
@@ -188,10 +149,6 @@ class RoutineController extends Controller
             'days',
             'periods',
             'viewType',
-            'playgroundSubjects',
-            'playgroundTeachers',
-            'playgroundClassrooms',
-            'playgroundRoutineMap',
             'teacherwiseRows',
             'teacherwiseTeacherOptions',
             'hiddenTeacherIds',
@@ -515,197 +472,6 @@ class RoutineController extends Controller
         uasort($rows, fn ($left, $right) => strnatcasecmp($left['teacher'], $right['teacher']));
 
         return $rows;
-    }
-
-    public function savePlayground(Request $request)
-    {
-        $data = $request->validate([
-            'academic_session_id' => ['required', 'exists:academic_sessions,id'],
-            'school_class_id' => [
-                'required',
-                Rule::exists('school_classes', 'id')->where(fn ($query) => $query->where('status', 1)),
-            ],
-            'section_id' => [
-                'required',
-                Rule::exists('sections', 'id')->where(fn ($query) => $query->where('school_class_id', $request->integer('school_class_id'))),
-            ],
-            'items' => ['present', 'array'],
-            'deleted_routine_ids' => ['present', 'array'],
-            'deleted_routine_ids.*' => ['integer', 'distinct'],
-            'items.*.id' => ['nullable', 'integer'],
-            'items.*.subject_id' => ['required', 'exists:subjects,id'],
-            'items.*.teacher_id' => [
-                'nullable',
-                Rule::exists('employees', 'id')->where(fn ($query) => $query->where('status', 'active')->where('employee_type', 'teacher')),
-            ],
-            'items.*.classroom_id' => ['nullable', 'exists:classrooms,id'],
-            'items.*.day' => ['required', 'string', Rule::in($this->workingDays())],
-            'items.*.time_schedule_id' => [
-                'required',
-                Rule::exists('class_schedules', 'id')->where(fn ($query) => $query->where('kind', 'teaching')->where('is_active', true)),
-            ],
-        ]);
-
-        $context = [
-            'academic_session_id' => (int) $data['academic_session_id'],
-            'school_class_id' => (int) $data['school_class_id'],
-            'section_id' => (int) $data['section_id'],
-        ];
-
-        $subjectIds = SubjectClassAssignment::query()
-            ->where('school_class_id', $context['school_class_id'])
-            ->where('is_active', true)
-            ->whereHas('subject', fn ($query) => $query->where('is_active', true))
-            ->pluck('subject_id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
-
-        $teacherIds = Employee::active()->where('employee_type', 'teacher')->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $classroomIds = Classroom::query()->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $schedules = ClassSchedule::query()
-            ->where('kind', 'teaching')
-            ->where('is_active', true)
-            ->whereIn('id', collect($data['items'])->pluck('time_schedule_id')->unique())
-            ->get()
-            ->keyBy('id');
-
-        $currentRoutines = ClassRoutine::query()
-            ->where($context)
-            ->get();
-        $currentIds = $currentRoutines->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $submittedIds = collect($data['items'])->pluck('id')->filter()->map(fn ($id) => (int) $id)->all();
-        $deletedRoutineIds = collect($data['deleted_routine_ids'])->map(fn ($id) => (int) $id)->values();
-        $declaredRoutineIds = collect($submittedIds)->merge($deletedRoutineIds)->unique();
-        $eligibleTeacherIds = $this->routineTeachers()->pluck('id')->map(fn ($id) => (int) $id);
-
-        abort_if(array_diff($submittedIds, $currentIds), 422, 'The routine draft contains an invalid record. Please reload the playground.');
-        abort_if(collect($data['items'])->pluck('teacher_id')->filter()->map(fn ($id) => (int) $id)->diff($eligibleTeacherIds)->isNotEmpty(), 422, 'The selected teacher is not an active teacher.');
-        abort_if($deletedRoutineIds->intersect($submittedIds)->isNotEmpty(), 422, 'The routine draft contains a duplicate routine deletion. Please reload the playground.');
-        abort_if($deletedRoutineIds->diff($currentIds)->isNotEmpty(), 422, 'The routine draft contains an invalid routine deletion. Please reload the playground.');
-        abort_if(array_diff($currentIds, $declaredRoutineIds->all()), 422, 'The playground draft is incomplete. Reload the page before saving.');
-        abort_if(count($submittedIds) !== count(array_unique($submittedIds)), 422, 'The routine draft contains a duplicate record. Please reload the playground.');
-
-        $seenSlots = [];
-        $seenTeachers = [];
-        $seenClassrooms = [];
-        $normalized = [];
-
-        foreach ($data['items'] as $index => $item) {
-            $subjectId = (int) $item['subject_id'];
-            $teacherId = filled($item['teacher_id'] ?? null) ? (int) $item['teacher_id'] : null;
-            $classroomId = filled($item['classroom_id'] ?? null) ? (int) $item['classroom_id'] : null;
-            $schedule = $schedules->get((int) $item['time_schedule_id']);
-
-            abort_unless(in_array($subjectId, $subjectIds, true), 422, "Subject at item {$index} is not assigned to this class.");
-            abort_unless($teacherId === null || in_array($teacherId, $teacherIds, true), 422, "Teacher at item {$index} is not an active teacher.");
-            abort_unless($classroomId === null || in_array($classroomId, $classroomIds, true), 422, "Classroom at item {$index} is invalid.");
-            abort_unless($schedule, 422, "Period at item {$index} is invalid.");
-
-            $slotKey = $item['day'] . ':' . $schedule->id;
-            abort_if(isset($seenSlots[$slotKey]), 422, 'A section can have only one routine in the same period.');
-            $seenSlots[$slotKey] = true;
-
-            if ($teacherId !== null) {
-                $teacherKey = $item['day'] . ':' . $schedule->id . ':' . $teacherId;
-                abort_if(isset($seenTeachers[$teacherKey]), 422, 'A teacher cannot teach two classes in the same period.');
-                $seenTeachers[$teacherKey] = true;
-            }
-
-            if ($classroomId !== null) {
-                $roomKey = $item['day'] . ':' . $schedule->id . ':' . $classroomId;
-                abort_if(isset($seenClassrooms[$roomKey]), 422, 'A classroom cannot be used twice in the same period.');
-                $seenClassrooms[$roomKey] = true;
-            }
-
-            $normalized[] = [
-                'id' => filled($item['id'] ?? null) ? (int) $item['id'] : null,
-                'academic_session_id' => $context['academic_session_id'],
-                'school_class_id' => $context['school_class_id'],
-                'section_id' => $context['section_id'],
-                'subject_id' => $subjectId,
-                'teacher_id' => $teacherId,
-                'classroom_id' => $classroomId,
-                'day' => $item['day'],
-                'time_schedule_id' => $schedule->id,
-                'start_time' => $schedule->start_time,
-                'end_time' => $schedule->end_time,
-            ];
-        }
-
-        foreach ($normalized as $item) {
-            $conflictQuery = ClassRoutine::query()
-                ->where('academic_session_id', $context['academic_session_id'])
-                ->where('day', $item['day'])
-                ->where('start_time', '<', $item['end_time'])
-                ->where('end_time', '>', $item['start_time']);
-
-            if ($currentIds) {
-                $conflictQuery->whereNotIn('id', $currentIds);
-            }
-
-            if ($item['teacher_id'] !== null) {
-                $teacherConflict = (clone $conflictQuery)
-                    ->where('teacher_id', $item['teacher_id'])
-                    ->with(['schoolClass', 'section', 'timeSchedule'])
-                    ->first();
-
-                if ($teacherConflict) {
-                    $teacher = Employee::find($item['teacher_id']);
-                    $location = trim(($teacherConflict->schoolClass?->name_en ?? 'Another class') . ' ' . ($teacherConflict->section?->name_en ?? ''));
-                    $period = $teacherConflict->timeSchedule?->name ?? $item['time_schedule_id'];
-                    abort(422, sprintf(
-                        '%s is already assigned to %s on %s, %s.',
-                        $teacher?->name ?? 'This teacher',
-                        $location,
-                        $item['day'],
-                        $period
-                    ));
-                }
-            }
-
-            if ($item['classroom_id'] !== null) {
-                $classroomConflict = (clone $conflictQuery)
-                    ->where('classroom_id', $item['classroom_id'])
-                    ->with('timeSchedule')
-                    ->first();
-
-                if ($classroomConflict) {
-                    $room = Classroom::find($item['classroom_id']);
-                    $period = $classroomConflict->timeSchedule?->name ?? $item['time_schedule_id'];
-                    abort(422, sprintf(
-                        '%s is already booked on %s, %s.',
-                        $room?->name_en ?? 'This classroom',
-                        $item['day'],
-                        $period
-                    ));
-                }
-            }
-        }
-
-        DB::transaction(function () use ($context, $normalized, $currentIds) {
-            $keptIds = [];
-
-            foreach ($normalized as $item) {
-                $id = $item['id'];
-                unset($item['id']);
-
-                if ($id) {
-                    $routine = ClassRoutine::query()->where($context)->whereKey($id)->firstOrFail();
-                    $routine->update($item);
-                    $keptIds[] = $id;
-                } else {
-                    $routine = ClassRoutine::create($item);
-                    $keptIds[] = $routine->id;
-                }
-            }
-
-            ClassRoutine::query()
-                ->where($context)
-                ->whereNotIn('id', $keptIds ?: [0])
-                ->auditedDelete();
-        });
-
-        return response()->json(['message' => 'Routine saved successfully.']);
     }
 
     public function print(Request $request)

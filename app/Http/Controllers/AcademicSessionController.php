@@ -2,18 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SplitsByActiveStatus;
 use App\Models\AcademicSession;
 use Illuminate\Http\Request;
 
 class AcademicSessionController extends Controller
 {
+    use SplitsByActiveStatus;
+
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $data['sessions'] = AcademicSession::latest()->get();
-        return view('pages.sessions.index', $data);
+        [$sessions, $status, $tabCounts] = $this->splitByActiveStatus(AcademicSession::latest()->get(), request('status'));
+
+        return view('pages.sessions.index', [
+            'sessions' => $sessions,
+            'status' => $status,
+            'tabCounts' => $tabCounts,
+            'currentSessionId' => AcademicSession::current()?->id,
+        ]);
     }
 
     /**

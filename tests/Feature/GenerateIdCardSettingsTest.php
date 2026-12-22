@@ -456,7 +456,7 @@ class GenerateIdCardSettingsTest extends TestCase
 
         $withoutSection = $this->cardPage(['session_id' => $session->id, 'class_id' => $class->id]);
         $this->assertStringNotContainsString('class="id-card-pages"', $withoutSection);
-        $this->assertStringContainsString('Section</strong>', $withoutSection);
+        $this->assertStringContainsString('Select a year, class and section', $withoutSection);
 
         $complete = $this->cardPage(['session_id' => $session->id, 'class_id' => $class->id, 'section_id' => $section->id]);
         $this->assertStringContainsString('class="id-card-pages"', $complete);
@@ -888,5 +888,31 @@ class GenerateIdCardSettingsTest extends TestCase
         $this->assertStringNotContainsString('Be Bright', $hidden);
         $this->assertStringNotContainsString('Tel: 0170', $hidden);
         $this->assertStringNotContainsString('If found, please return', $hidden);
+    }
+
+    public function test_settings_page_shows_whether_the_save_worked(): void
+    {
+        $this->actingAs(User::factory()->create(['is_super_admin' => true]));
+        $url = route('students.id-cards.settings.edit');
+
+        $saved = $this->withSession(['success' => 'Card settings saved.'])->get($url);
+        $saved->assertOk()->assertSee('Card settings saved.');
+
+        $rejected = $this->from($url)->followingRedirects()->post(route('students.id-cards.settings'), [
+            'card_type' => 'id_card',
+            'cards_per_page' => 4,
+            'cards_per_row' => 2,
+            'card_width_value' => 99,
+            'card_height_value' => 8.56,
+            'grid_gap_value' => 0.5,
+            'card_dimension_unit' => 'cm',
+            'card_color_type' => 'gradient',
+        ]);
+
+        $rejected->assertOk()
+            ->assertSee('Settings were not saved.')
+            ->assertSee('card width can be at most');
+        // The switch left off in the rejected submission stays off.
+        $this->assertDoesNotMatchRegularExpression('/id="idCardShowPhotoFront"\s+checked/', $rejected->getContent());
     }
 }

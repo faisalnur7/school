@@ -5,10 +5,19 @@
     $employeeMode = $employeeMode ?? false;
     $settingsOnly = $settingsOnly ?? false;
 @endphp
-<div class="container-fluid">
+<div class="container-fluid w-100 py-3">
 
     @unless($settingsOnly)
-    <header class="ds-page-header no-print" style="margin: var(--sp-3) 0;">
+    @php
+        $records = $employeeMode ? $employees : $students;
+        $indexRoute = $employeeMode ? 'hr.employee-id-cards' : 'students.id-cards';
+        $hasFilters = $employeeMode
+            ? request()->filled('employee_type') || request()->filled('employee_search')
+            : request()->filled('session_id') || request()->filled('class_id') || request()->filled('section_id')
+                || request()->filled('group_id') || request()->filled('student_cid');
+        $awaitingFilters = $employeeMode ? ! $hasFilters : ! ($readyToLoad ?? false);
+    @endphp
+    <header class="ds-page-header no-print" style="margin-bottom: var(--sp-3);">
         <div>
             <div class="ds-crumb">
                 @if($employeeMode)
@@ -19,159 +28,92 @@
             </div>
             <h1 class="ds-page-header__title">{{ $employeeMode ? __('Generate Employee ID Cards') : __('Generate ID Cards') }}</h1>
         </div>
-    </header>
-    <div class="card no-print id-card-filter-shell">
-        <div class="card-body pb-2 id-card-filter-body">
-            <div class="id-card-filter-panel">
-            <form method="GET" action="{{ $employeeMode ? route('hr.employee-id-cards') : route('students.id-cards') }}" id="filterForm">
-                @if($employeeMode)
-                <div class="row id-card-filter-grid">
-                    <div class="col-md-3 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-employee-type" class="font-weight-bold id-card-filter-label">Employee Type</label>
-                            <select id="generate-id-cards-index-employee-type" name="employee_type" class="form-control form-control-sm">
-                                <option value="all" {{ request('employee_type') === 'all' ? 'selected' : '' }}>All Employees</option>
-                                <option value="teacher" {{ request('employee_type') === 'teacher' ? 'selected' : '' }}>Teachers</option>
-                                <option value="staff" {{ request('employee_type') === 'staff' ? 'selected' : '' }}>Staff</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-5 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-employee-search" class="id-card-filter-label">Employee Name or ID</label>
-                            <input id="generate-id-cards-index-employee-search" type="text" name="employee_search" class="form-control form-control-sm id-card-filter-input" value="{{ request('employee_search') }}" placeholder="Search employee name or ID" autocomplete="off">
-                        </div>
-                    </div>
-                    <div class="col-md-4 id-card-filter-field d-flex align-items-end">
-                        <div class="form-group w-100">
-                            <label class="id-card-filter-label">Card Type</label>
-                            <input type="text" class="form-control form-control-sm" value="Employee ID Card" readonly>
-                        </div>
-                    </div>
-                </div>
-                @else
-                <div class="row id-card-filter-grid">
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-session-id" class="font-weight-bold id-card-filter-label">Academic Year <span class="text-danger">*</span></label>
-                            <select id="generate-id-cards-index-session-id" name="session_id" class="form-control form-control-sm" required>
-                                <option value="">— Select Year —</option>
-                                @foreach($sessions as $s)
-                                    <option value="{{ $s->id }}" {{ request('session_id') == $s->id ? 'selected' : '' }}>{{ $s->name_en }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label class="id-card-filter-label">Class <span class="text-danger">*</span></label>
-                            <select name="class_id" class="form-control form-control-sm" id="classSelect" required>
-                                <option value="">— Select Class —</option>
-                                @foreach($classes as $c)
-                                    <option value="{{ $c->id }}" {{ request('class_id') == $c->id ? 'selected' : '' }}>{{ $c->name_en }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label class="id-card-filter-label">Section <span class="text-danger">*</span></label>
-                            <select name="section_id" class="form-control form-control-sm" id="sectionSelect" required>
-                                <option value="">— Select Section —</option>
-                                @foreach($sections as $sec)
-                                    <option value="{{ $sec->id }}" {{ request('section_id') == $sec->id ? 'selected' : '' }}>{{ $sec->name_en }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-group-id" class="id-card-filter-label">Group</label>
-                            <select id="generate-id-cards-index-group-id" name="group_id" class="form-control form-control-sm">
-                                <option value="">All Groups</option>
-                                @foreach($groups as $g)
-                                    <option value="{{ $g->id }}" {{ request('group_id') == $g->id ? 'selected' : '' }}>{{ $g->name_en }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-card-type" class="id-card-filter-label">Card Type</label>
-                            <select id="generate-id-cards-index-card-type" name="card_type" class="form-control form-control-sm">
-                                <option value="id_card" {{ ($cardType ?? 'id_card') === 'id_card' ? 'selected' : '' }}>ID Card</option>
-                                <option value="library_card" {{ ($cardType ?? 'id_card') === 'library_card' ? 'selected' : '' }}>Library Card</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-2 id-card-filter-field">
-                        <div class="form-group">
-                            <label for="generate-id-cards-index-student-cid" class="id-card-filter-label">Student ID</label>
-                            <input id="generate-id-cards-index-student-cid"
-                                type="text"
-                                name="student_cid"
-                                class="form-control form-control-sm id-card-filter-input"
-                                value="{{ request('student_cid') }}"
-                                placeholder="Or a single Student ID"
-                                autocomplete="off">
-                        </div>
-                    </div>
-                </div>
-                @endif
-                <div class="id-card-filter-actions-row">
-                    <div class="d-flex flex-wrap justify-content-end id-card-filter-actions-inner">
-                        <a href="{{ route($employeeMode ? 'hr.employee-id-cards.settings.edit' : 'students.id-cards.settings.edit', request()->query()) }}" class="btn btn-outline-primary btn-sm id-card-filter-btn" title="Card settings">
-                            <i class="fas fa-sliders-h mr-1" aria-hidden="true"></i> {{ __('Settings') }}
-                        </a>
-                        <button type="submit" class="btn btn-primary btn-sm id-card-filter-btn" title="Generate">
-                            <i class="fas fa-id-card mr-1" aria-hidden="true"></i> {{ __('Generate') }}
-                        </button>
-                        <a href="{{ $employeeMode ? route('hr.employee-id-cards') : route('students.id-cards') }}" class="btn btn-secondary btn-sm id-card-filter-btn" title="Reset">
-                            <i class="fas fa-times mr-1" aria-hidden="true"></i> {{ __('Reset') }}
-                        </a>
-                        @if(($employeeMode ? $employees : $students)->isNotEmpty())
-                            <button type="button" class="btn btn-success btn-sm id-card-filter-btn" onclick="window.print()" title="Print">
-                                <i class="fas fa-print mr-1" aria-hidden="true"></i> {{ __('Print') }}
-                            </button>
-                            <a href="{{ route($employeeMode ? 'hr.employee-id-cards.pdf' : 'students.id-cards.pdf', request()->query()) }}" class="btn btn-outline-secondary btn-sm id-card-filter-btn" title="PDF">
-                                <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i> {{ __('PDF') }}
-                            </a>
-                        @endif
-                    </div>
-                </div>
-            </form>
-            </div>
+        <div class="ds-page-header__actions">
+            <a href="{{ route($indexRoute . '.settings.edit', request()->query()) }}" class="ds-btn ds-btn--secondary ds-btn--sm">
+                <i class="fas fa-sliders-h" aria-hidden="true"></i>{{ __('Card settings') }}
+            </a>
         </div>
+    </header>
+
+    <div class="ds-card no-print id-card-sticky-bar" style="margin-bottom: var(--sp-3);">
+        <form method="GET" action="{{ route($indexRoute) }}" id="filterForm" class="ds-toolbar ds-toolbar--one-row" role="search">
+            @if($employeeMode)
+                <input type="search" name="employee_search" class="ds-input ds-toolbar__grow" value="{{ request('employee_search') }}"
+                    aria-label="{{ __('Employee Name or ID') }}" placeholder="{{ __('Employee Name or ID') }}" autocomplete="off">
+                <select name="employee_type" class="ds-input" aria-label="{{ __('Employee type') }}">
+                    <option value="all" @selected(request('employee_type') === 'all')>{{ __('All employees') }}</option>
+                    <option value="teacher" @selected(request('employee_type') === 'teacher')>{{ __('Teachers') }}</option>
+                    <option value="staff" @selected(request('employee_type') === 'staff')>{{ __('Staff') }}</option>
+                </select>
+            @else
+                <select name="session_id" class="ds-input" aria-label="{{ __('Academic year') }}" required>
+                    <option value="">{{ __('Select year') }}</option>
+                    @foreach($sessions as $s)
+                        <option value="{{ $s->id }}" @selected(request('session_id') == $s->id)>{{ $s->name_en }}</option>
+                    @endforeach
+                </select>
+                <select name="class_id" class="ds-input" id="classSelect" aria-label="{{ __('Class') }}" required>
+                    <option value="">{{ __('Select class') }}</option>
+                    @foreach($classes as $c)
+                        <option value="{{ $c->id }}" @selected(request('class_id') == $c->id)>{{ $c->name_en }}</option>
+                    @endforeach
+                </select>
+                <select name="section_id" class="ds-input" id="sectionSelect" aria-label="{{ __('Section') }}" required>
+                    <option value="">{{ __('Select section') }}</option>
+                    @foreach($sections as $sec)
+                        <option value="{{ $sec->id }}" @selected(request('section_id') == $sec->id)>{{ $sec->name_en }}</option>
+                    @endforeach
+                </select>
+                <select name="group_id" class="ds-input" aria-label="{{ __('Group') }}">
+                    <option value="">{{ __('All groups') }}</option>
+                    @foreach($groups as $g)
+                        <option value="{{ $g->id }}" @selected(request('group_id') == $g->id)>{{ $g->name_en }}</option>
+                    @endforeach
+                </select>
+                <select name="card_type" class="ds-input" aria-label="{{ __('Card type') }}">
+                    <option value="id_card" @selected(($cardType ?? 'id_card') === 'id_card')>{{ __('ID Card') }}</option>
+                    <option value="library_card" @selected(($cardType ?? 'id_card') === 'library_card')>{{ __('Library Card') }}</option>
+                </select>
+                <input type="search" name="student_cid" class="ds-input ds-toolbar__grow" value="{{ request('student_cid') }}"
+                    aria-label="{{ __('Student ID') }}" placeholder="{{ __('Or one Student ID') }}" autocomplete="off">
+            @endif
+            <button type="submit" class="ds-btn ds-btn--primary"><i class="fas fa-id-card" aria-hidden="true"></i>{{ __('Generate') }}</button>
+            @if($hasFilters)
+                <a href="{{ route($indexRoute) }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>
+            @endif
+        </form>
+
+        @if($awaitingFilters)
+            <div class="ds-table__empty">
+                @if($employeeMode)
+                    {{ __('Select an employee type or search by name or ID to generate cards.') }}
+                @else
+                    {{ __('Select a year, class and section, or enter one Student ID, to generate cards.') }}
+                @endif
+            </div>
+        @elseif($records->isEmpty())
+            <div class="ds-table__empty">{{ $employeeMode ? __('No employees found for these filters.') : __('No students found for these filters.') }}</div>
+        @else
+            <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: var(--sp-2); padding: 10px var(--sp-3);">
+                <div class="ds-stat-chips">
+                    <span class="ds-stat-chip">{{ $employeeMode ? __('Employees') : __('Students') }} <strong>{{ number_format($records->count()) }}</strong></span>
+                    <span class="ds-stat-chip">{{ __('Card size') }} <strong>{{ number_format($layout['cardWidthCm'] ?? 5.4, 2) }} × {{ number_format($layout['cardHeightCm'] ?? 8.56, 2) }} cm</strong></span>
+                    <span class="ds-stat-chip">{{ __('Per page') }} <strong>{{ $layout['cardsPerPage'] ?? 4 }}</strong></span>
+                    <span class="ds-stat-chip">{{ __('Sides') }} <strong>{{ ! $employeeMode && ($cardType ?? 'id_card') === 'library_card' ? __('Library card') : __('Front + back') }}</strong></span>
+                </div>
+                <div class="d-flex flex-wrap" style="gap: var(--sp-2);">
+                    <a href="{{ route($indexRoute . '.pdf', request()->query()) }}" title="PDF" class="ds-btn ds-btn--secondary ds-btn--sm">
+                        <i class="fas fa-file-pdf" aria-hidden="true"></i>{{ __('PDF') }}
+                    </a>
+                    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" onclick="window.print()">
+                        <i class="fas fa-print" aria-hidden="true"></i>{{ __('Print') }}
+                    </button>
+                </div>
+            </div>
+        @endif
     </div>
 
-    @if($employeeMode && !request('employee_type') && !request('employee_search'))
-        <div class="text-center py-5 text-muted no-print">
-            <i class="fas fa-id-card fa-3x mb-3 d-block" style="opacity:.3"></i>
-            <p class="mb-1">Select an employee type or search by employee name/ID to generate cards.</p>
-        </div>
-    @elseif(!$employeeMode && !($readyToLoad ?? false))
-        <div class="text-center py-5 text-muted no-print">
-            <i class="fas fa-id-card fa-3x mb-3 d-block" style="opacity:.3"></i>
-            <p class="mb-1">Select <strong>Academic Year</strong>, <strong>Class</strong> and <strong>Section</strong> (or enter a single Student ID) to generate cards.</p>
-        </div>
-    @elseif(($employeeMode ? $employees : $students)->isEmpty())
-        <div class="text-center py-5 text-muted no-print">
-            <i class="fas fa-inbox fa-2x mb-2 d-block" style="opacity:.3"></i>
-            <p>No students found for the selected filters.</p>
-        </div>
-    @else
-        <div class="no-print mb-3 d-flex align-items-center" style="gap:8px; flex-wrap: wrap;">
-            <span class="badge badge-primary px-3 py-2" style="font-size:13px">{{ ($employeeMode ? $employees : $students)->count() }} {{ $employeeMode ? 'Employees' : 'Students' }}</span>
-            <span class="badge badge-light border px-3 py-2" style="font-size:12px">
-                {{ $employeeMode ? 'Front + Back per employee' : (($cardType ?? 'id_card') === 'library_card' ? 'Library card' : 'Front + Back per student') }}
-            </span>
-            <span class="badge badge-light border px-3 py-2" style="font-size:12px">
-                {{ number_format($layout['cardWidthCm'] ?? 5.4, 2) }}cm × {{ number_format($layout['cardHeightCm'] ?? 8.56, 2) }}cm
-            </span>
-            <span class="badge badge-light border px-3 py-2" style="font-size:12px">Landscape print and PDF</span>
-            <span class="badge badge-light border px-3 py-2" style="font-size:12px">{{ $layout['cardsPerPage'] ?? 4 }} per page ({{ $layout['cardsPerRow'] ?? 2 }} per row)</span>
-        </div>
-
+    @if(! $awaitingFilters && $records->isNotEmpty())
         @if(!empty($layout['adjusted']))
             <div class="alert alert-warning no-print py-2 px-3 mb-3" style="font-size:13px" role="alert">
                 <i class="fas fa-exclamation-triangle mr-1"></i> {{ $layout['adjustedMessage'] }}
@@ -226,7 +168,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const cardTypeSelect = document.querySelector('#filterForm select[name="card_type"]');
     const settingsModal = document.getElementById('idCardSettingsModal');
     const settingsForm = settingsModal?.querySelector('form');
-    const settingsTypeLabel = document.getElementById('idCardSettingsModalTypeLabel');
     const dirtyBadge = document.getElementById('idCardSettingsDirtyBadge');
     const idCardPreviewLabel = document.getElementById('idCardPreviewLabel');
     const cardThemePreview = document.getElementById('cardThemePreview');
@@ -347,11 +288,6 @@ document.addEventListener('DOMContentLoaded', function () {
         return cardType === 'library_card' ? '4' : '3';
     }
 
-    function settingLabelFromCardType(cardType) {
-        if (employeeMode) return 'Employee ID Card Settings';
-        return cardType === 'library_card' ? 'Library Card Settings' : 'ID Card Settings';
-    }
-
     function previewTitleFromCardType(cardType) {
         if (employeeMode) return 'EMPLOYEE ID';
         return cardType === 'library_card' ? 'LIBRARY CARD' : 'STUDENT ID';
@@ -389,6 +325,27 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     let settingsDirty = false;
+    let savedSnapshot = null; // null = nothing to compare with (after a rejected save), so stay dirty
+
+    function settingsSnapshot() {
+        return JSON.stringify(Array.from(new FormData(settingsForm))
+            .filter(([name]) => name !== '_token')
+            .map(([name, value]) => {
+                if (value instanceof File) return [name, value.name];
+                return [name, value !== '' && !Number.isNaN(Number(value)) ? Number(value) : value];
+            }));
+    }
+
+    function refreshDirty() {
+        if (settingsForm) setDirtyState(savedSnapshot === null || settingsSnapshot() !== savedSnapshot);
+    }
+
+    function markSaved() {
+        if (!settingsForm) return;
+        savedSnapshot = settingsSnapshot();
+        setDirtyState(false);
+    }
+
     function setDirtyState(isDirty) {
         settingsDirty = !!isDirty;
         dirtyBadge?.classList.toggle('d-none', !isDirty);
@@ -581,10 +538,12 @@ document.addEventListener('DOMContentLoaded', function () {
             const input = settingsForm.elements.namedItem(name);
             if (!input) return;
             input.classList.toggle('is-invalid', tooLarge && invalid);
+            if (tooLarge && invalid && input.closest('details')) input.closest('details').open = true;
             const feedback = settingsForm.querySelector(`[data-feedback-for="${name}"]`);
             if (feedback) feedback.textContent = message;
         });
 
+        document.querySelectorAll('#idCardLayoutPane .id-card-settings-unit, #idCardPhotoPane .id-card-settings-unit').forEach((label) => { label.textContent = unit; });
         renderSheetDiagram(diagram, tooLarge);
         syncSizePreset(widthMm, heightMm);
     }
@@ -643,7 +602,7 @@ document.addEventListener('DOMContentLoaded', function () {
         cardWidth.value = convert(preset[0]);
         cardHeight.value = convert(preset[1]);
         cardWidth.dispatchEvent(new Event('input', { bubbles: true }));
-        setDirtyState(true);
+        refreshDirty();
     }
 
     if (window.jQuery) {
@@ -725,10 +684,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const hiddenType = settingsForm.elements.namedItem('card_type');
         if (hiddenType) hiddenType.value = cardType || defaultCardType;
 
-        if (settingsTypeLabel) {
-            settingsTypeLabel.textContent = settingLabelFromCardType(cardType || defaultCardType);
-        }
-
         if (idCardPreviewLabel) {
             idCardPreviewLabel.textContent = cardType === 'library_card'
                 ? 'Library Card Preview'
@@ -750,9 +705,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (copySourceLabel) copySourceLabel.textContent = (cardType || defaultCardType) === 'library_card' ? 'ID card' : 'Library card';
 
         syncCardTypeSwitcher(cardType || defaultCardType);
-        setDirtyState(!!copyFromType);
-
         refreshCardColorControls();
+
+        if (copyFromType) {
+            refreshDirty();
+        } else {
+            markSaved();
+        }
     }
 
     function refreshCardColorControls() {
@@ -777,6 +736,15 @@ document.addEventListener('DOMContentLoaded', function () {
             if (cardFooterColor && cardFooterColor.value === '#e5e7eb') cardFooterColor.value = '#111827';
             if (cardTitleColor && cardTitleColor.value === '#ffffff') cardTitleColor.value = '#111827';
         }
+
+        // Reset and Copy check the radio from code, so move the highlight with it.
+        settingsForm.querySelectorAll('input[name="card_color_type"]').forEach((radio) => {
+            radio.closest('label')?.classList.toggle('active', radio.checked);
+        });
+
+        settingsForm.querySelectorAll('[data-hex-for]').forEach((code) => {
+            code.textContent = document.getElementById(code.dataset.hexFor)?.value || '';
+        });
 
         if (colorType === 'solid') {
             $('.card-color-gradient-field').addClass('d-none');
@@ -1008,7 +976,7 @@ document.addEventListener('DOMContentLoaded', function () {
         replaceSectionOptions('<option value="">Loading...</option>');
 
         if (!classId) {
-            replaceSectionOptions('<option value="">— Select Section —</option>');
+            replaceSectionOptions('<option value="">{{ __('Select section') }}</option>');
             return;
         }
 
@@ -1019,7 +987,7 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .then((data) => {
                 const sections = Array.isArray(data?.sections) ? data.sections : [];
-                let html = '<option value="">— Select Section —</option>';
+                let html = '<option value="">{{ __('Select section') }}</option>';
 
                 sections.forEach((section) => {
                     const selected = String(selectedSectionId) === String(section.id) ? 'selected' : '';
@@ -1029,7 +997,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 replaceSectionOptions(html);
             })
             .catch(() => {
-                replaceSectionOptions('<option value="">— Select Section —</option>');
+                replaceSectionOptions('<option value="">{{ __('Select section') }}</option>');
             });
     }
 
@@ -1042,6 +1010,16 @@ document.addEventListener('DOMContentLoaded', function () {
         applyCardSettings(nextCardType);
     });
 
+    // A field may sit in another tab or inside "Alignment & spacing"; open both so it can be seen.
+    function revealField(field) {
+        const details = field?.closest?.('details');
+        if (details) details.open = true;
+        const pane = field?.closest?.('.tab-pane');
+        if (pane) $(`#idCardSettingsTabs a[href="#${pane.id}"]`).tab('show');
+    }
+    // The browser cannot point at an invalid field that is hidden ('invalid' does not bubble).
+    settingsForm?.addEventListener('invalid', (event) => revealField(event.target), true);
+
     $(document).on('click', '.card-settings-modal-body [data-preview-focus-target]', function (event) {
         event.preventDefault();
         const targetId = $(this).data('preview-focus-target');
@@ -1053,6 +1031,7 @@ document.addEventListener('DOMContentLoaded', function () {
         $('.card-preview-clickable').removeClass('is-focused');
         $(this).addClass('is-focused');
 
+        revealField($input[0]);
         $input.trigger('focus');
 
         if ($input.is('input, textarea')) {
@@ -1062,6 +1041,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 $input[0].select();
             }
         }
+    });
+
+    // Quick picks fill the color fields of whichever style is selected.
+    $(document).on('click', '#idCardSettingsModal .js-color-preset', function () {
+        const { from, to } = this.dataset;
+        const values = getSelectedCardColorType() === 'solid'
+            ? [[cardSolidColor, from]]
+            : [[cardColorGradient1, from], [cardColorGradient2, to]];
+        values.forEach(([input, value]) => {
+            if (!input) return;
+            input.value = value;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
     });
 
     // ---- Zoom: "Fit" scales the pair to the panel width; +/- switches to manual steps ----
@@ -1076,7 +1068,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!stage || !pair) return;
         idCardLivePreview.style.setProperty('--preview-zoom', '1');
         const natural = pair.getBoundingClientRect().width || 1;
-        const fit = Math.max(0.4, Math.min(1.4, (stage.clientWidth - 4) / natural));
+        let available = (stage.clientWidth - 4) / natural;
+        if (window.matchMedia('(max-width: 1199.98px)').matches) {
+            const card = Array.from(pair.querySelectorAll('.id-card')).find((el) => el.offsetParent);
+            const height = card?.getBoundingClientRect().height;
+            if (height) available = Math.min(available, Math.max(150, window.innerHeight * 0.4 - 100) / height);
+        }
+        const fit = Math.max(0.4, Math.min(1.4, available));
         const zoom = manualZoom ?? fit;
         idCardLivePreview.style.setProperty('--preview-zoom', String(zoom));
         if (label) {
@@ -1115,6 +1113,19 @@ document.addEventListener('DOMContentLoaded', function () {
     settingsForm?.addEventListener('change', scheduleZoom);
     scheduleZoom();
 
+    // Narrow screens show one side at a time.
+    document.querySelectorAll('.js-preview-side').forEach((button) => {
+        button.addEventListener('click', function () {
+            if (idCardLivePreview) idCardLivePreview.dataset.side = this.dataset.side;
+            document.querySelectorAll('.js-preview-side').forEach((other) => {
+                const active = other === this;
+                other.classList.toggle('active', active);
+                other.setAttribute('aria-pressed', String(active));
+            });
+            scheduleZoom();
+        });
+    });
+
     // ---- Preview PDF: opens the real mPDF output for one card (uses the last SAVED settings) ----
     document.getElementById('idCardPreviewPdf')?.addEventListener('click', function (event) {
         if (settingsDirty && !window.confirm('You have unsaved changes. The PDF uses the last saved settings. Open it anyway?')) {
@@ -1134,7 +1145,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.getElementById('idCardResetPositions')?.addEventListener('click', function () {
         loadPositionInputs({});
-        setDirtyState(true);
+        refreshDirty();
     });
 
     let dragState = null;
@@ -1178,7 +1189,7 @@ document.addEventListener('DOMContentLoaded', function () {
         dragState.lastX = event.clientX;
         dragState.lastY = event.clientY;
         applyPreviewPositions();
-        setDirtyState(true);
+        refreshDirty();
     });
 
     function finishDrag(event) {
@@ -1221,7 +1232,7 @@ document.addEventListener('DOMContentLoaded', function () {
         lastDimensionUnit = cardDimensionUnit?.value === 'px' ? 'px' : 'cm';
         syncLengthFieldSteps(lastDimensionUnit);
         refreshCardColorControls();
-        setDirtyState(true);
+        refreshDirty();
     });
 
     document.getElementById('idCardCopySettings')?.addEventListener('click', function () {
@@ -1277,7 +1288,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (settingsForm && window.jQuery) {
         $(settingsForm).on('change', 'select', function () {
             refreshCardColorControls();
-            setDirtyState(true);
             scheduleZoom();
         });
     }
@@ -1285,14 +1295,23 @@ document.addEventListener('DOMContentLoaded', function () {
     if (settingsForm) {
         settingsForm.addEventListener('input', refreshCardColorControls);
         settingsForm.addEventListener('change', refreshCardColorControls);
-        settingsForm.addEventListener('input', function () {
-            setDirtyState(true);
-        });
-        settingsForm.addEventListener('change', function () {
-            setDirtyState(true);
-        });
+        // Unnamed controls (preview student, size preset) are not saved, so they never count as changes.
+        $(settingsForm).on('input change', 'input[name], select[name]', refreshDirty);
+        // F-03: show that the save is running and block a second click.
+        const saveButton = settingsForm.querySelector('button[type="submit"]');
+        const saveLabel = saveButton?.textContent;
         settingsForm.addEventListener('submit', function () {
             setDirtyState(false);
+            if (saveButton) {
+                saveButton.disabled = true;
+                saveButton.textContent = 'Saving…';
+            }
+        });
+        window.addEventListener('pageshow', function () {
+            if (saveButton) {
+                saveButton.disabled = false;
+                saveButton.textContent = saveLabel;
+            }
         });
     }
 
@@ -1404,10 +1423,19 @@ document.addEventListener('DOMContentLoaded', function () {
         // Dedicated page: there is no modal show/shown event, so initialise immediately.
         if (!hasValidationErrors) {
             applyCardSettings(defaultCardType);
+        } else {
+            activeCardSettings = cardSettingsMap[settingKeyFromCardType(defaultCardType)] || {};
         }
         initializeSettingTooltips($('#idCardSettingsModal'));
         refreshCardColorControls();
-        setDirtyState(false);
+        if (!hasValidationErrors) {
+            markSaved();
+        } else {
+            // Nothing was saved: keep the form marked unsaved and open the first field to fix.
+            setDirtyState(true);
+            const field = settingsForm?.elements.namedItem(@json($errors->keys()[0] ?? ''));
+            revealField(field);
+        }
     @elseif($errors->any())
         $('#idCardSettingsModal').modal('show');
     @endif
@@ -1417,61 +1445,11 @@ document.addEventListener('DOMContentLoaded', function () {
 <style>
 @include('pages.generate-id-cards._styles', ['setting' => $setting, 'pageCss' => $layout['pageCss'] ?? 'A4 landscape'])
 
-.id-card-filter-shell {
-    background: #fff;
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
-    border-radius: 1rem;
-    overflow: hidden;
-}
-
-.id-card-filter-body {
-    padding-top: 1rem;
-    background: transparent !important;
-}
-
-.id-card-filter-panel {
-    padding: 1rem;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    border-radius: 0.95rem;
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
-}
-
-.id-card-filter-grid {
-    row-gap: 1rem;
-}
-
-.id-card-filter-label {
-    display: inline-flex;
-    margin-bottom: 0.35rem;
-    color: #334155;
-    font-size: 0.84rem;
-}
-
-.id-card-filter-input {
-    background: #fff;
-    color: #0f172a;
-}
-
-.id-card-filter-btn {
-    min-width: 2.7rem;
-    min-height: 2.7rem;
-    padding-left: 14px;
-    padding-right: 14px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.id-card-filter-actions-inner {
-    gap: 6px;
-}
-
-.id-card-filter-actions-row {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 0.75rem;
+/* Filter and Print/PDF stay in reach under the fixed navbar. Desktop only: stacked on a phone it would fill the screen. */
+@media (min-width: 992px) {
+    /* The layout makes body and .content-wrapper scroll boxes that never scroll, which stops sticky. */
+    body, .content-wrapper { overflow-x: clip !important; overflow-y: visible !important; }
+    .id-card-sticky-bar { position: sticky; top: 71px; z-index: 20; box-shadow: 0 8px 16px rgba(15, 23, 42, .12); }
 }
 
 /* The page sits inside a bootstrap .row (flex), so without this it shrinks to its content width. */
@@ -1730,8 +1708,8 @@ document.addEventListener('DOMContentLoaded', function () {
     font-size: 0.45rem;
 }
 
-/* Wide screens: preview stays in view on the left while you tweak settings on the right */
-@media (min-width: 1500px) {
+/* Laptop and up: preview stays in view on the left while you tweak settings on the right */
+@media (min-width: 1200px) {
     .id-card-dedicated-settings .admit-seat-cards-modal-layout {
         flex-direction: row;
         flex-wrap: nowrap;
@@ -1739,8 +1717,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     .id-card-dedicated-settings .admit-seat-cards-modal-preview {
-        flex: 0 0 540px;
-        max-width: 540px;
+        flex: 0 0 420px;
+        max-width: 420px;
+        align-self: stretch;
         padding-right: 1.25rem;
         margin-bottom: 0 !important;
     }
@@ -1757,6 +1736,148 @@ document.addEventListener('DOMContentLoaded', function () {
         max-width: none;
         margin: 0;
     }
+}
+
+/* The settings column is narrow here, so its grids go to two-up and single column. */
+@media (min-width: 1200px) and (max-width: 1499.98px) {
+    .id-card-dedicated-settings .admit-seat-cards-modal-settings .csm-group .row > [class*="col-xl"],
+    .id-card-dedicated-settings .admit-seat-cards-modal-settings .csm-group .row > .col-md-4 {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+
+    .id-card-dedicated-settings .admit-seat-cards-modal-settings .csm-group .row > .col-lg-8,
+    .id-card-dedicated-settings .admit-seat-cards-modal-settings .csm-group .row > .col-lg-4,
+    .id-card-dedicated-settings #idCardPhotoPane .col-lg-6 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+.csm-side-toggle {
+    display: none !important;
+}
+
+/* Below laptop width: a short preview pinned above the settings, one card side at a time. */
+@media (max-width: 1199.98px) {
+    .id-card-dedicated-settings .admit-seat-cards-modal-preview {
+        position: sticky;
+        top: 64px;
+        z-index: 15;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        background: var(--c-surface, #fff);
+        border-bottom: 1px solid var(--c-border, #e2e8f0);
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        margin-bottom: 6px;
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar__student {
+        flex: 1 1 0;
+        width: auto;
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar > .btn-group[aria-label="Zoom"],
+    .id-card-dedicated-settings .card-preview-shell__header,
+    .id-card-dedicated-settings .card-preview-mobile-caption,
+    .id-card-dedicated-settings .card-preview-shell[data-side="front"] #idCardLivePreviewBack,
+    .id-card-dedicated-settings .card-preview-shell[data-side="back"] #idCardLivePreviewFront,
+    .id-card-dedicated-settings .card-preview-side-label {
+        display: none !important;
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar > .csm-side-toggle {
+        display: inline-flex !important;
+        flex: 0 0 auto;
+        width: auto;
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar > .csm-side-toggle > .btn {
+        flex: 0 0 auto;
+        width: auto;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .id-card-dedicated-settings .csm-preview-toolbar #idCardResetPositions,
+    .id-card-dedicated-settings .csm-preview-toolbar #idCardPreviewPdf {
+        flex: 0 0 44px;
+        width: 44px;
+        margin: 0;
+        padding: 0;
+        font-size: 0;
+    }
+
+    .id-card-dedicated-settings #idCardResetPositions i,
+    .id-card-dedicated-settings #idCardPreviewPdf i {
+        margin: 0 !important;
+        font-size: 0.95rem;
+    }
+
+    .id-card-dedicated-settings .card-preview-shell,
+    .id-card-dedicated-settings .card-preview-stage,
+    .id-card-dedicated-settings .card-preview-card {
+        min-height: 0;
+        margin: 0;
+        padding: 4px;
+    }
+}
+
+/* The layout's overflow on <body> and .content-wrapper stops position: sticky from working. */
+html:has(.id-card-dedicated-settings) body,
+html:has(.id-card-dedicated-settings) .content-wrapper {
+    overflow-x: clip !important; /* clips like hidden, without becoming a scroll container */
+    overflow-y: visible !important;
+}
+
+@media (min-width: 1500px) {
+    .id-card-dedicated-settings .admit-seat-cards-modal-preview {
+        flex-basis: 540px;
+        max-width: 540px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    /* Both are repeated elsewhere (the footer has its own Back button) and push the settings down. */
+    .id-card-dedicated-settings .id-card-settings-modal-header small,
+    .id-card-dedicated-settings .id-card-settings-modal-header .js-id-card-settings-back {
+        display: none !important;
+    }
+
+    /* Keep the pinned action bar short so it leaves room for the fields. */
+    .id-card-dedicated-settings .id-card-settings-modal-footer {
+        padding: 6px 8px;
+        gap: 6px;
+        justify-content: flex-end;
+    }
+
+    .id-card-dedicated-settings .id-card-settings-modal-footer > * {
+        margin: 0;
+    }
+
+    .id-card-dedicated-settings .id-card-settings-modal-footer > .mr-auto {
+        flex: 1 1 100%;
+        flex-wrap: nowrap !important;
+    }
+
+    .id-card-dedicated-settings .id-card-settings-modal-footer > .mr-auto > .ds-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-left: 6px;
+        padding-right: 6px;
+        font-size: 0.75rem;
+    }
+}
+
+/* An oversized card scrolls inside the preview instead of covering the settings. */
+.id-card-dedicated-settings .card-preview-stage--pair {
+    max-width: 100%;
+    overflow: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1779,7 +1900,8 @@ document.addEventListener('DOMContentLoaded', function () {
     padding: 0.8rem 1rem;
     border-bottom: 1px solid #eaeef4;
     background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-    align-items: flex-start;
+    align-items: center;
+    gap: 0.75rem;
 }
 
 .id-card-settings-modal-header > div:first-child {
@@ -1790,20 +1912,18 @@ document.addEventListener('DOMContentLoaded', function () {
 .id-card-settings-type-switcher {
     flex: 0 0 auto;
     flex-wrap: nowrap;
-    display: inline-flex;
-    overflow: hidden;
-    border-radius: 12px;
-    box-shadow: 0 1px 0 rgba(15, 23, 42, 0.02);
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-sm);
 }
 
+/* The frame is on the group, so the buttons carry no border of their own to clip. */
 .id-card-settings-type-switcher .btn {
     white-space: nowrap;
-    min-width: 8.5rem;
-    padding: 0.52rem 0.9rem;
-}
-
-.id-card-settings-type-switcher .btn + .btn {
-    margin-left: -1px;
+    min-width: 7.5rem;
+    border: 0;
+    border-radius: var(--r-sm) !important;
 }
 
 .id-card-settings-modal-close {
@@ -2089,41 +2209,6 @@ document.addEventListener('DOMContentLoaded', function () {
     font-weight: 700;
 }
 
-html[data-theme='dark'] .id-card-filter-shell {
-    background: linear-gradient(180deg, rgba(17, 24, 39, 0.98) 0%, rgba(15, 23, 42, 0.97) 100%);
-    border-color: rgba(148, 163, 184, 0.18);
-    box-shadow: 0 12px 28px rgba(2, 6, 23, 0.34);
-}
-
-html[data-theme='dark'] .id-card-filter-shell .card-header,
-html[data-theme='dark'] .id-card-filter-shell .card-body {
-    background: rgba(15, 23, 42, 0.97) !important;
-    color: #e2e8f0 !important;
-}
-
-html[data-theme='dark'] .id-card-filter-body {
-    background: transparent;
-}
-
-html[data-theme='dark'] .id-card-filter-panel {
-    background: linear-gradient(180deg, rgba(17, 24, 39, 0.98) 0%, rgba(15, 23, 42, 0.96) 100%);
-    border-color: rgba(148, 163, 184, 0.18);
-    box-shadow: 0 10px 24px rgba(2, 6, 23, 0.28);
-}
-
-html[data-theme='dark'] .id-card-filter-panel .select2-container--default .select2-selection--single,
-html[data-theme='dark'] .id-card-filter-panel .select2-container--default .select2-selection--multiple {
-    background: #0f172a !important;
-    border-color: rgba(148, 163, 184, 0.22) !important;
-}
-
-html[data-theme='dark'] .id-card-filter-panel .select2-container--default .select2-selection--single .select2-selection__rendered,
-html[data-theme='dark'] .id-card-filter-panel .select2-container--default .select2-selection--single .select2-selection__clear,
-html[data-theme='dark'] .id-card-filter-panel .select2-container--default .select2-selection--multiple .select2-selection__rendered {
-    background: transparent !important;
-    color: #e2e8f0 !important;
-}
-
 html[data-theme='dark'] .select2-container--open .select2-dropdown {
     background: #0f172a !important;
     border-color: rgba(148, 163, 184, 0.22) !important;
@@ -2140,96 +2225,7 @@ html[data-theme='dark'] .select2-container--open .select2-results__option--highl
     color: #fff !important;
 }
 
-html[data-theme='dark'] .id-card-filter-label {
-    color: #cbd5e1;
-}
-
-html[data-theme='dark'] .id-card-filter-input {
-    background: rgba(15, 23, 42, 0.96);
-    color: #e2e8f0;
-    border-color: rgba(148, 163, 184, 0.22);
-}
-
-html[data-theme='dark'] .id-card-filter-input::placeholder {
-    color: #94a3b8;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .form-control,
-html[data-theme='dark'] .id-card-filter-shell .select2-container,
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single {
-    background-color: #0f172a !important;
-    color: #e2e8f0 !important;
-    border-color: rgba(148, 163, 184, 0.22) !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single .select2-selection__rendered,
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single .select2-selection__placeholder {
-    color: #e2e8f0 !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default.select2-container--focus .select2-selection--single,
-html[data-theme='dark'] .id-card-filter-shell .form-control:focus {
-    border-color: #60a5fa !important;
-    box-shadow: 0 0 0 0.2rem rgba(96, 165, 250, 0.18) !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single .select2-selection__rendered,
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single .select2-selection__placeholder {
-    background: transparent !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-selection--single .select2-selection__arrow b {
-    border-color: #94a3b8 transparent transparent transparent !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-dropdown {
-    background: #0f172a !important;
-    border-color: rgba(148, 163, 184, 0.22) !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-results__option {
-    background: #0f172a !important;
-    color: #e2e8f0 !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .select2-container--default .select2-results__option--highlighted {
-    background: #2563eb !important;
-    color: #fff !important;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .btn-secondary {
-    background: #0f172a;
-    border-color: rgba(148, 163, 184, 0.22);
-    color: #e2e8f0;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .btn-secondary:hover,
-html[data-theme='dark'] .id-card-filter-shell .btn-secondary:focus {
-    background: #1e293b;
-    border-color: rgba(148, 163, 184, 0.32);
-    color: #f8fafc;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .btn-primary {
-    background: #2563eb;
-    border-color: #2563eb;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .btn-success {
-    background: #16a34a;
-    border-color: #16a34a;
-}
-
 @media (max-width: 767.98px) {
-    .id-card-filter-actions-inner {
-        width: 100%;
-        justify-content: flex-end;
-    }
-
-    .id-card-filter-actions-row {
-        justify-content: flex-start;
-    }
-
     .id-card-settings-modal-dialog {
         margin: 0.5rem;
         max-width: calc(100vw - 1rem);
@@ -2340,11 +2336,6 @@ html[data-theme='dark'] .id-card-settings-help {
     background: rgba(15, 23, 42, 0.96);
     border-color: rgba(148, 163, 184, 0.22);
     color: #cbd5e1;
-}
-
-html[data-theme='dark'] .id-card-filter-shell .text-muted,
-html[data-theme='dark'] .id-card-filter-shell .no-print p {
-    color: #cbd5e1 !important;
 }
 
 @media print {
@@ -2639,5 +2630,109 @@ html[data-theme='dark'] .id-card-upload-box {
 .id-card-settings-color-native { width: 40px !important; min-width: 40px !important; max-width: 40px !important; height: 30px !important; flex-basis: 40px !important; border-radius: 8px; }
 .id-card-settings-color-preview { width: 26px; height: 26px; flex-basis: 26px; border-radius: 8px; }
 .id-card-settings-modal-footer { padding: 0.5rem 0.75rem; }
+/* Flat settings panel: the tab names the section, so fields need no boxes of their own. */
+.id-card-settings-modal-content .admit-seat-cards-settings-panel > .tab-pane > .card { border: 1px solid var(--c-border); box-shadow: none !important; }
+/* These three headers only repeat the tab name; Typography and Visibility use theirs for Front / Back. */
+#idCardLayoutPane .id-card-settings-section-header,
+#idCardPhotoPane .id-card-settings-section-header,
+#idCardBackgroundPane .id-card-settings-section-header { display: none; }
+.id-card-settings-modal-content .admit-seat-cards-settings-panel > .tab-pane > .card > .card-body { padding: 0.9rem 1rem; }
+.id-card-settings-modal-content .admit-seat-cards-settings-panel .id-card-settings-field,
+.id-card-settings-modal-content .admit-seat-cards-settings-panel .id-card-settings-field:hover { padding: 0; border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none; }
+.admit-seat-cards-settings-panel .id-card-settings-label { margin-bottom: 0; color: var(--c-text-muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.admit-seat-cards-settings-panel .card-body .row > .mb-2 { margin-bottom: 0.65rem !important; }
+.admit-seat-cards-settings-panel .csm-group { margin-bottom: 0.9rem; padding-bottom: 0.35rem; }
+.admit-seat-cards-settings-panel .csm-group.mb-0 { padding-bottom: 0; }
+.admit-seat-cards-settings-panel .csm-group__title { margin-bottom: 0.65rem; font-size: 0.75rem; }
+.admit-seat-cards-settings-panel .csm-sheet { box-shadow: none; }
+#idCardLayoutFitNotice.alert-info { padding: 0 !important; border: 0; background: transparent; color: var(--c-text-muted); }
+.csm-advanced { margin-top: 0.25rem; }
+.csm-advanced > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; min-height: 34px; margin-bottom: 0.5rem; color: var(--c-primary); font-size: 0.8rem; font-weight: 600; list-style: none; cursor: pointer; }
+.csm-advanced > summary::-webkit-details-marker { display: none; }
+.csm-advanced > summary small { color: var(--c-text-muted); font-weight: 400; }
+.csm-advanced > summary i { font-size: 0.65rem; }
+.csm-advanced[open] > summary i { transform: rotate(90deg); }
+/* App theme: flat token surfaces, small radii, underline tabs (matches ds-card / ds-tabs / ds-seg). */
+.id-card-dedicated-settings .id-card-settings-modal-content { border: 1px solid var(--c-border); border-radius: var(--r-lg); box-shadow: none; }
+.id-card-dedicated-settings .id-card-settings-modal-header { background: var(--c-surface); border-bottom: 1px solid var(--c-border); }
+.id-card-dedicated-settings .id-card-settings-type-switcher { gap: 0; padding: 0; overflow: hidden; box-shadow: none; }
+.id-card-dedicated-settings .id-card-settings-type-switcher .btn { min-height: 34px; padding: 0 var(--sp-3); border-radius: 0 !important; background: var(--c-surface); color: var(--c-text); font-size: var(--fs-sm); font-weight: var(--fw-semibold); box-shadow: none; }
+.id-card-dedicated-settings .id-card-settings-type-switcher .btn + .btn { margin: 0; border-left: 1px solid var(--c-border); }
+.id-card-dedicated-settings .id-card-settings-type-switcher .btn.active { background: var(--c-primary-soft); color: var(--c-primary); }
+.id-card-dedicated-settings .csm-section-tabs { gap: 2px; flex-wrap: nowrap; overflow-x: auto; padding: 0; border: 0; border-bottom: 1px solid var(--c-border); border-radius: 0; background: transparent; box-shadow: none; }
+.id-card-dedicated-settings .csm-section-tabs .nav-link { padding: 8px 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent !important; color: var(--c-text-muted) !important; font-size: var(--fs-sm); font-weight: var(--fw-semibold); white-space: nowrap; box-shadow: none; }
+.id-card-dedicated-settings .csm-section-tabs .nav-link.active { border-bottom-color: var(--c-primary); color: var(--c-primary) !important; }
+.id-card-dedicated-settings .card-preview-shell { border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface-muted); box-shadow: none; }
+.id-card-dedicated-settings .csm-preview-toolbar .btn { border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text); box-shadow: none; }
+.id-card-dedicated-settings .csm-preview-toolbar .btn:hover, .id-card-dedicated-settings .csm-preview-toolbar .btn.active { background: var(--c-primary-soft); color: var(--c-primary); }
+.id-card-dedicated-settings .csm-preview-toolbar .btn-group > .btn:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.id-card-dedicated-settings .csm-preview-toolbar .btn-group > .btn:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+/* Typography and Visibility: stacked Front / Back sections with compact rows. */
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .card { border: 1px solid var(--c-border); border-radius: var(--r-lg); box-shadow: none !important; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .id-card-settings-section-header { background: var(--c-surface); border-bottom: 1px solid var(--c-border); }
+.id-card-dedicated-settings .id-card-settings-section-header .badge { display: none; }
+.id-card-dedicated-settings .id-card-settings-section-header h6 { color: var(--c-text); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .id-card-settings-note { margin: var(--sp-2) 0 0 !important; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--c-text-muted); font-size: var(--fs-xs); font-weight: 400; }
+.id-card-dedicated-settings .csm-bg-toggle { gap: 0; padding: 0; overflow: hidden; border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface); box-shadow: none; }
+.id-card-dedicated-settings .csm-bg-toggle .btn { margin: 0; min-height: 34px; border: 0; border-radius: 0 !important; background: var(--c-surface) !important; color: var(--c-text) !important; font-size: var(--fs-sm); box-shadow: none !important; }
+.id-card-dedicated-settings .csm-bg-toggle .btn.active { background: var(--c-primary-soft) !important; color: var(--c-primary) !important; }
+.id-card-dedicated-settings #idCardBackgroundPane .id-card-settings-color-preview { display: none !important; }
+/* Compact: less chrome and tighter rows, so a tab fits on a laptop screen. */
+.id-card-dedicated-settings .id-card-settings-modal-header { padding: 0.45rem 0.75rem; }
+.id-card-dedicated-settings .id-card-settings-modal-header small { font-size: var(--fs-xs); }
+.id-card-dedicated-settings .id-card-settings-modal-body { padding: 0.5rem; }
+.id-card-dedicated-settings .id-card-settings-modal-footer { padding: 0.35rem 0.6rem; }
+.id-card-dedicated-settings .id-card-settings-modal-footer .ds-btn { min-height: 32px; font-size: var(--fs-sm); }
+.id-card-dedicated-settings .card-preview-shell { padding: 0.5rem; }
+.id-card-dedicated-settings .card-preview-shell__title,
+.id-card-dedicated-settings .card-preview-shell__header > div:first-child ~ * { display: none; }
+.id-card-dedicated-settings .card-preview-shell__header { margin-bottom: 0.35rem; }
+.id-card-dedicated-settings .card-preview-shell__subtitle { margin: 0; font-size: var(--fs-xs); }
+.id-card-dedicated-settings .csm-preview-toolbar .btn { min-height: 30px; padding-top: 0.15rem; padding-bottom: 0.15rem; font-size: var(--fs-xs); }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel > .tab-pane > .card > .card-body { padding: 0.6rem 0.75rem; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .csm-group { margin-bottom: 0.4rem; padding-bottom: 0; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .csm-group__title { margin-bottom: 0.3rem; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .card-body .row > .mb-2 { margin-bottom: 0.4rem !important; }
+.id-card-dedicated-settings .csm-sheet__label { display: none; }
+.id-card-dedicated-settings .card-preview-shell__badge { display: none; }
+.id-card-dedicated-settings input[type="file"]::file-selector-button { border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-primary-soft); color: var(--c-primary); }
+.id-card-dedicated-settings .csm-sheet { max-width: 170px; margin-left: auto; margin-right: auto; }
+.id-card-dedicated-settings .csm-advanced > summary { min-height: 28px; margin-bottom: 0.25rem; }
+.id-card-dedicated-settings .admit-seat-cards-settings-panel .id-card-settings-section-header { padding: 0.3rem 0.75rem !important; }
+.id-card-dedicated-settings .id-card-settings-section-header small { display: none !important; }
+.id-card-dedicated-settings #idCardVisibilityPane .card-body { padding: 0.5rem 0.75rem !important; }
+.id-card-dedicated-settings #idCardVisibilityPane .card-body .row > .mb-2 { margin-bottom: 0.15rem !important; }
+.csm-toggle-area { margin: 0.4rem 0 0.1rem; color: var(--c-text-muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.csm-toggle-area:first-child { margin-top: 0; }
+.csm-toggle { border-bottom: 1px solid var(--c-border); }
+.csm-toggle .custom-control-label { display: block; width: 100%; padding: 5px 0; font-size: var(--fs-sm); cursor: pointer; }
+.csm-toggle .custom-control-label::before, .csm-toggle .custom-control-label::after { top: calc(50% - 0.5rem); }
+.csm-toggle .custom-control-label::after { top: calc(50% - 0.5rem + 2px); }
+.id-card-dedicated-settings .custom-control-input:checked ~ .custom-control-label::before { border-color: var(--c-primary); background-color: var(--c-primary); }
+.csm-bg-intro { margin-bottom: 0.5rem; color: var(--c-text-muted); font-size: var(--fs-xs); }
+.csm-bg-row { display: flex; align-items: center; gap: 0.75rem; padding: 7px 0; border-bottom: 1px solid var(--c-border); }
+.csm-bg-row__label { flex: 0 0 6rem; color: var(--c-text); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.csm-bg-row .csm-bg-toggle { flex: 0 0 auto; }
+.csm-presets, .csm-bg-colors { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.csm-preset { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.csm-preset span { width: 14px; height: 14px; border-radius: 4px; }
+.csm-preset:hover { background: var(--c-surface-muted); }
+.csm-color-field { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--c-text); font-size: var(--fs-xs); cursor: pointer; }
+.csm-color-field.d-none { display: none; }
+.csm-color-field code { color: var(--c-text-muted); text-transform: uppercase; }
+.csm-bg-none { margin-top: 0.6rem; }
+.csm-bg-none label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer; }
+.csm-bg-none small { display: block; color: var(--c-text-muted); font-weight: 400; }
+#idCardBackgroundPane:has(#cardIsTransparent:checked) .id-card-background-settings { opacity: 0.45; }
+@media (max-width: 575.98px) { .csm-bg-row { flex-wrap: wrap; } .csm-bg-row__label { flex-basis: 100%; } }
+.csm-text-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px 48px; align-items: center; gap: 0.75rem; padding: 3px 0; border-bottom: 1px solid var(--c-border); }
+.csm-text-row--head { padding-top: 0; color: var(--c-text-muted); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.csm-text-row__name { margin: 0; color: var(--c-text); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.csm-text-row__name small { margin-left: 6px; color: var(--c-text-muted); font-weight: 400; }
+.csm-text-row__wide { grid-column: 2 / -1; }
+.csm-upload { display: flex; align-items: flex-start; gap: 0.75rem; padding-bottom: 0.35rem; }
+.csm-upload__main { flex: 1; min-width: 0; }
+.csm-upload__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 </style>
 @endsection

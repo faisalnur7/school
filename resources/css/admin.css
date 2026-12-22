@@ -3444,6 +3444,13 @@ html[data-theme='dark'] .ds-tab__count { background: var(--c-surface-muted); col
 .ds-toolbar .select2-container--default .select2-selection--single .select2-selection__arrow { height: 32px; }
 .ds-toolbar__note { margin-left: auto; font-size: var(--fs-xs); color: var(--c-text-muted); }
 .ds-toolbar__date { flex: 0 1 140px; width: 140px; min-width: 120px; }
+/* Many filters on one row (student list): the boxes share the width instead of 200px each. Wraps below 1200px as before. */
+@media (min-width: 1200px) {
+    .ds-toolbar--one-row { flex-wrap: nowrap; }
+    .ds-toolbar--one-row > .select2-container { flex: 1 1 0; width: auto !important; min-width: 0; }
+    .ds-toolbar--one-row > .ds-toolbar__grow { flex: 2 1 0; }
+    .ds-toolbar--one-row > .ds-btn { flex: 0 0 auto; }
+}
 
 /* Money: in (income, capital) and out (expense, withdrawal). */
 .ds-in { color: var(--c-success) !important; }
@@ -3600,6 +3607,18 @@ html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
 .ds-photo:focus-within { box-shadow: 0 0 0 3px var(--c-focus); }
 .ds-photo.has-image { border-style: solid; border-color: var(--c-border); padding: 0; }
 .ds-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Hover (or focus) over a saved/chosen photo: a light dark veil with Upload and Edit icons. Always visible on touch screens. */
+.ds-photo__overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: var(--sp-2); background: rgba(15, 23, 42, .45); opacity: 0; transition: opacity .15s ease; }
+.ds-photo.has-image .ds-photo__overlay { display: flex; }
+.ds-photo.has-image:hover .ds-photo__overlay, .ds-photo.has-image:focus-within .ds-photo__overlay { opacity: 1; }
+@media (hover: none) { .ds-photo.has-image .ds-photo__overlay { opacity: 1; background: transparent; align-items: flex-end; padding-bottom: var(--sp-2); } }
+.ds-photo__tool { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; color: var(--c-text); cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.ds-photo__tool:hover { background: var(--c-primary); color: #fff; }
+.ds-photo__tool:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ds-photo__tool[hidden] { display: none; }
+.ds-unsaved { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-warning-text, #b45309); }
+.ds-unsaved[hidden] { display: none; }
+.ds-unsaved i { font-size: 7px; }
 .ds-photo__title { font-weight: var(--fw-semibold); color: var(--c-text); }
 .ds-photo input[type='file'], .ds-doc input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .ds-photo__meta { margin: 0 0 var(--sp-2); font-size: var(--fs-xs); color: var(--c-text-muted); text-align: center; word-break: break-all; }
@@ -3607,6 +3626,8 @@ html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
 
 /* Photo crop step (pages/students/form): a 2:3 frame drawn on a canvas, dragged and zoomed. */
 .ds-crop-dialog { width: min(360px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface); color: var(--c-text); box-shadow: 0 20px 45px rgba(15, 23, 42, .25); }
+.ds-view-dialog { width: min(420px, calc(100vw - 32px)); }
+.ds-view-dialog__img { display: block; max-width: 100%; max-height: calc(100vh - 180px); border-radius: var(--r-md); }
 .ds-crop-dialog::backdrop { background: rgba(15, 23, 42, .55); }
 .ds-crop-dialog__head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--c-border); }
 .ds-crop-dialog__title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
@@ -3663,6 +3684,7 @@ html[data-theme='dark'] .ds-photo { border-color: rgba(148, 163, 184, 0.45); }
 /* Photo picker with its rules: stacked in the side column, side by side when the columns stack (below). */
 .ds-photo-row { display: flex; flex-direction: column; align-items: center; }
 .ds-photo-row__info { width: 100%; }
+.ds-photo-col { display: flex; flex-direction: column; align-items: center; width: 100%; }
 
 /* Save bar that stays at the bottom of the screen on a long form. At the end of the form it rests like a card;
    while it floats over the fields (.is-floating, set by the form's script) it gets square bottom corners and a shadow.
@@ -3684,6 +3706,9 @@ body:has(.ds-form-bar), body:has(.ds-form-bar) .content-wrapper { overflow-x: cl
     .ds-split--side-first > .ds-split__side { order: -1; }
     .ds-split--side-first > .ds-split__side > .ds-card:last-child { margin-bottom: 0; }
     .ds-photo-row { flex-direction: row; align-items: flex-start; gap: var(--sp-3); }
+    .ds-photo-row .ds-photo-col { flex: 0 0 104px; width: 104px; }
+    .ds-photo-row .ds-photo__overlay { gap: 4px; }
+    .ds-photo-row .ds-photo__tool { width: 28px; height: 28px; font-size: var(--fs-xs); }
     .ds-photo-row .ds-photo { flex: 0 0 104px; max-width: 104px; margin: 0; padding: var(--sp-2); font-size: var(--fs-xs); }
     .ds-photo-row .ds-photo__actions { justify-content: flex-start; margin-bottom: var(--sp-2); }
 }
@@ -3796,6 +3821,9 @@ a.ds-person__name:hover { color: var(--c-primary) !important; }
     font-size: var(--fs-xs); font-weight: var(--fw-bold);
 }
 .ds-avatar img { width: 100%; height: 100%; object-fit: cover; }
+/* Larger portrait avatar for lists where the photo matters (student list). */
+.ds-avatar--lg { flex: 0 0 44px; width: 44px; height: 52px; border-radius: var(--r-sm); font-size: var(--fs-lg); }
+.ds-avatar--lg img { object-position: top center; }
 
 .ds-tag--success { background: var(--c-success-soft); color: #166534; }
 .ds-tag--danger { background: var(--c-danger-soft); color: #991b1b; }
@@ -4771,3 +4799,42 @@ html[data-theme='dark'] .select2-container--default .select2-selection__placehol
     .ds-att-daily .ds-card { overflow: visible; box-shadow: none; }
     .ds-att-daily .ds-table--compact th, .ds-att-daily .ds-table--compact td { padding: 3px 6px; }
 }
+
+/* Student profile page */
+.student-profile-identity { display: flex; align-items: flex-start; gap: var(--sp-3); min-width: 0; }
+.student-profile-hero { align-items: center; padding: var(--sp-4); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); }
+.student-profile-hero .ds-page-header__title { font-size: 24px; }
+.student-profile-photo { flex: 0 0 112px; width: 112px; height: 136px; border-radius: var(--r-md, 10px); font-size: 40px; box-shadow: var(--shadow-card); }
+.student-profile-meta { margin-top: var(--sp-2); }
+.student-profile-meta .ds-tag { font-size: var(--fs-sm); padding: 3px 10px; }
+.ds-dl dd.is-empty { color: var(--c-text-muted); font-weight: var(--fw-regular); }
+@media (min-width: 1000px) {
+  .student-profile-panel--cols { display: grid; grid-template-columns: 1fr 1fr; }
+  .student-profile-panel--cols .ds-section--full { grid-column: 1 / -1; }
+  .student-profile-panel--cols .ds-section:not(.ds-section--full):nth-child(2n) { border-right: 1px solid var(--c-border); }
+  .student-profile-panel--cols .ds-dl { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .student-profile-panel--cols .ds-section--full .ds-dl { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
+@media (max-width: 575px) {
+  .student-profile-photo { flex-basis: 84px; width: 84px; height: 102px; font-size: 30px; }
+}
+.student-profile-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: var(--sp-1); }
+.student-profile-grid--tabs-source { display: none; }
+.student-profile-tab-panel[hidden] { display: none; }
+.student-profile-tabs .ds-tab { background: transparent; border-top: 0; border-left: 0; border-right: 0; cursor: pointer; }
+.ds-dl--wide { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.student-profile-page .ds-section__head .ds-page-header__actions { margin-left: auto; }
+.student-session-filter { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.student-session-filter__label { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-text-muted); }
+.student-session-filter .ds-input, .student-session-filter .select2-container { width: 180px !important; }
+
+.student-profile-facts { display: flex; flex-wrap: wrap; gap: 4px var(--sp-4); margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--c-text); }
+.student-profile-facts i, .ds-section__title i { color: var(--c-primary); margin-right: 4px; }
+.student-profile-facts a { color: var(--c-primary); font-weight: var(--fw-semibold); }
+.ds-dl dd a { color: var(--c-primary); }
+.ds-dl dd a i { font-size: 11px; }
+.student-profile-panel .ds-section__title { display: flex; align-items: center; }
+.student-profile-tabs-shell .ds-tabs { background: var(--c-surface-muted); }
+.student-profile-tab-panel { animation: student-tab-in .15s ease-out; }
+@keyframes student-tab-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .student-profile-tab-panel { animation: none; } }

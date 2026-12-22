@@ -10,8 +10,9 @@ class RoutineTeacherwiseRowDragTest extends TestCase
     public function test_teacherwise_playground_marks_each_teacher_row_as_draggable_and_binds_row_sorting(): void
     {
         $view = file_get_contents(resource_path('views/pages/routines/index.blade.php'));
+        $markup = file_get_contents(resource_path('views/pages/routines/_teacherwise-playground.blade.php'));
 
-        $this->assertStringContainsString('class="teacherwise-playground-row" draggable="true"', $view);
+        $this->assertStringContainsString('class="teacherwise-playground-row" draggable="true"', $markup);
         $this->assertStringContainsString('bindTeacherRowDrag', $view);
         $this->assertStringContainsString('teacherwise-playground-row.is-dragging', $view);
         $this->assertStringContainsString('teacher_order:', $view);
@@ -47,7 +48,7 @@ class RoutineTeacherwiseRowDragTest extends TestCase
 
     public function test_teacherwise_playground_uses_configured_working_days_for_new_subjects(): void
     {
-        $view = file_get_contents(resource_path('views/pages/routines/index.blade.php'));
+        $view = file_get_contents(resource_path('views/pages/routines/_teacherwise-playground.blade.php'));
 
         $this->assertStringContainsString('@foreach($days as $day)', $view);
         $this->assertStringNotContainsString('@foreach([\'Saturday\' => \'Sat\', \'Sunday\' => \'Sun\', \'Monday\' => \'Mon\', \'Tuesday\' => \'Tue\', \'Wednesday\' => \'Wed\', \'Thursday\' => \'Thu\'] as $day => $shortDay)', $view);

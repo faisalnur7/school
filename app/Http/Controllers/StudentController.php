@@ -247,6 +247,9 @@ class StudentController extends Controller
                   ->orWhere('full_name_en', 'like', "%{$search}%")
                   ->orWhere('full_name_bn', 'like', "%{$search}%")
                   ->orWhere('birth_certificate_number', 'like', "%{$search}%")
+                  ->orWhere('father_phone', 'like', "%{$search}%")
+                  ->orWhere('mother_phone', 'like', "%{$search}%")
+                  ->orWhere('guardian_phone', 'like', "%{$search}%")
                   ->orWhereHas('academicInformations', function($subQ) use ($search) {
                       $subQ->where('roll', 'like', "%{$search}%");
                   });
@@ -302,9 +305,16 @@ class StudentController extends Controller
         $groups = Group::where('status', 1)->get();
         $pdfColumnOptions = $this->pdfColumnOptions();
          $divisions = Division::where('status', 1)->get();
-         
+
+        // Active / Inactive tab counts: same filters as the list, only the status changes.
+        $statusCounts = [
+            'active' => $this->filteredStudentsQuery($request->duplicate(array_merge($request->query(), ['status' => '1'])))->count(),
+            'inactive' => $this->filteredStudentsQuery($request->duplicate(array_merge($request->query(), ['status' => '0'])))->count(),
+        ];
+
         return view('pages.students.index', compact(
             'students',
+            'statusCounts',
             'groupedStudents',
             'perPage',
             'academicSessions',
@@ -656,7 +666,7 @@ class StudentController extends Controller
         }
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $student = Student::with([
             'academicInformations.academicSession',
@@ -689,13 +699,24 @@ class StudentController extends Controller
             ->sortByDesc('id')
             ->first();
 
+        // Optional session filter for the fee, transport and inventory tabs. Fees follow their fee
+        // set's session, transport its own session, and inventory purchases the year of the payment.
+        $sessions = AcademicSession::orderByDesc('id')->get();
+        $selectedSession = $sessions->firstWhere('id', (int) $request->query('session'));
+
         $inventorySales = $student->inventorySales
             ->sortByDesc(fn ($sale) => $sale->payment?->payment_date?->format('Y-m-d') ?? '')
+            ->when($selectedSession, fn ($sales) => $sales->filter(
+                fn ($sale) => $sale->payment?->payment_date?->year === $selectedSession->year()
+            ))
             ->values();
 
         $studentFees = $student->fees()->with(['feeSet', 'feeSet.items'])->latest()->get();
         // Due amounts after scholarships and free studentships, as fee collection charges them.
         app(\App\Services\FeeWaiverService::class)->apply($studentFees);
+        if ($selectedSession) {
+            $studentFees = $studentFees->filter(fn ($fee) => (int) ($fee->feeSet->academic_session_id ?? 0) === $selectedSession->id)->values();
+        }
 
         $transportCategory = FeeCategory::where('is_transport', 1)->first();
         $transportFeeSetIds = collect();
@@ -725,11 +746,12 @@ class StudentController extends Controller
 
         $transports = Transport::with(['academicSession', 'feeCategory'])
             ->where('student_id', $id)
+            ->when($selectedSession, fn ($query) => $query->where('academic_session_id', $selectedSession->id))
             ->get();
 
         return view(
             'pages.students.show',
-            compact('student', 'currentAcademicInfo', 'inventorySales', 'regularFees', 'transportFeesFromBilling', 'totalDue', 'totalPaid', 'totalAmount', 'transports')
+            compact('student', 'currentAcademicInfo', 'sessions', 'selectedSession', 'inventorySales', 'regularFees', 'transportFeesFromBilling', 'totalDue', 'totalPaid', 'totalAmount', 'transports')
         );
     }
 
@@ -978,7 +1000,7 @@ class StudentController extends Controller
             'date_of_birth' => 'nullable|date',
             'gender' => 'required|integer|in:1,2',
             'birth_certificate_number' => Student::birthRegistrationRules($student, $request->input('birth_certificate_number')),
-            'religion' => 'nullable|integer|in:1,2,3,4,5',
+            'religion' => 'required|integer|in:1,2,3,4,5',
             'blood_group' => 'nullable|integer',
             'disable' => 'nullable|boolean',
             'disability_type_ids' => 'nullable|array|required_if:disable,1',
@@ -995,14 +1017,14 @@ class StudentController extends Controller
             'permanent_village' => 'nullable|string|max:150',
 
             // ================= FATHER =================
-            'father_name'            => 'nullable|string|max:255',
+            'father_name'            => 'required|string|max:255',
             'father_nid_number'      => 'nullable|string|max:255',
             'fathers_profession_id'  => 'nullable|integer|exists:professions,id',
             'father_phone'           => 'nullable|string|max:50',
             'father_email'           => 'nullable|email|max:255',
 
             // ================= MOTHER =================
-            'mother_name'            => 'nullable|string|max:255',
+            'mother_name'            => 'required|string|max:255',
             'mother_nid_number'      => 'nullable|string|max:255',
             'mothers_profession_id'  => 'nullable|integer|exists:professions,id',
             'mother_phone'           => 'nullable|string|max:50',
@@ -1047,9 +1069,9 @@ class StudentController extends Controller
             'remove_guardian_nid_file' => 'nullable|boolean',
 
             // ================= ACADEMIC =================
-            'academic_session_id' => 'nullable|integer|exists:academic_sessions,id',
-            'school_class_id' => 'nullable|integer|exists:school_classes,id',
-            'section_id' => 'nullable|integer|exists:sections,id',
+            'academic_session_id' => 'required|integer|exists:academic_sessions,id',
+            'school_class_id' => 'required|integer|exists:school_classes,id',
+            'section_id' => 'required|integer|exists:sections,id',
             'group_id' => 'nullable|integer|exists:groups,id',
             'student_cid' => 'nullable|string|max:50',
             'roll' => 'nullable|string|max:50',

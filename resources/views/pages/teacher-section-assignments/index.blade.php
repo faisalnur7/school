@@ -1,195 +1,148 @@
 @extends('layouts.master')
 
 @section('contents')
-    <div class="container-fluid">
-        <x-page-header title="Assign Teacher to Section" :subtitle="__('Choose which teacher is responsible for each class section.')" />
+<div class="container-fluid py-3">
+    <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
+        <div>
+            <div class="ds-crumb"><a href="{{ route('academics.hub') }}">{{ __('Academics') }}</a> / {{ __('Teacher assignments') }}</div>
+            <h1 class="ds-page-header__title">{{ __('Assign teachers to sections') }}</h1>
+        </div>
+        <div class="ds-stat-chips">
+            <span class="ds-stat-chip">{{ $hasFilters ? __('Matching') : __('Assignments') }} <strong>{{ number_format($counts['assignments']) }}</strong></span>
+            <span class="ds-stat-chip">{{ __('Teachers') }} <strong>{{ number_format($counts['teachers']) }}</strong></span>
+            <span class="ds-stat-chip">{{ __('Sections') }} <strong>{{ number_format($counts['sections']) }}</strong></span>
+        </div>
+    </header>
 
-        @if (session('success'))
-            <div class="alert alert-success alert-dismissible fade show">
-                <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
-                <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
-            </div>
-        @endif
-        @if (session('error'))
-            <div class="alert alert-danger alert-dismissible fade show">
-                <i class="fas fa-times-circle mr-2"></i>{{ session('error') }}
-                <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
-            </div>
-        @endif
+    @include('hr._alerts')
 
+    <div class="ds-card">
+        {{-- Assign: one row. A teacher has one section per session, so assigning again moves them. --}}
+        <form method="POST" action="{{ route('teacher-section-assignments.store') }}" class="ds-toolbar" id="assignForm">
+            @csrf
+            <select name="user_id" class="ds-input" aria-label="{{ __('Teacher') }}" required>
+                <option value="">{{ __('Select teacher') }}</option>
+                @foreach($teachers as $t)
+                    <option value="{{ $t->id }}" @selected(old('user_id') == $t->id)>{{ $t->name }}@if($t->email) ({{ $t->email }})@endif</option>
+                @endforeach
+            </select>
+            <select name="session_id" class="ds-input" aria-label="{{ __('Session') }}" required>
+                <option value="">{{ __('Select session') }}</option>
+                @foreach($sessions as $session)
+                    <option value="{{ $session->id }}" @selected((old('session_id') ?? $currentSessionId) == $session->id)>{{ $session->name_en }}</option>
+                @endforeach
+            </select>
+            <select name="class_id" id="classSelect" class="ds-input" aria-label="{{ __('Class') }}" required>
+                <option value="">{{ __('Select class') }}</option>
+                @foreach($classes as $class)
+                    <option value="{{ $class->id }}" @selected(old('class_id') == $class->id)>{{ $class->name_en }}</option>
+                @endforeach
+            </select>
+            <select name="section_id" id="sectionSelect" class="ds-input" aria-label="{{ __('Section') }}" required>
+                <option value="">{{ __('Select section') }}</option>
+            </select>
+            <button type="submit" class="ds-btn ds-btn--primary"><i class="fas fa-check" aria-hidden="true"></i>{{ __('Assign') }}</button>
+            <span class="ds-toolbar__note">{{ __('One section per teacher in a session: assigning again moves them.') }}</span>
+        </form>
 
+        <form method="GET" class="ds-toolbar" role="search">
+            <input type="search" name="search" value="{{ $search }}" class="ds-input ds-toolbar__grow" aria-label="{{ __('Search') }}" placeholder="{{ __('Search teacher name or email') }}">
+            <select name="session_id" class="ds-input" aria-label="{{ __('Session') }}">
+                <option value="" @selected($sessionFilter === '')>{{ __('All sessions') }}</option>
+                @foreach($sessions as $session)
+                    <option value="{{ $session->id }}" @selected((string) $sessionFilter === (string) $session->id)>{{ $session->name_en }}</option>
+                @endforeach
+            </select>
+            <select name="class_id" class="ds-input" aria-label="{{ __('Class') }}">
+                <option value="">{{ __('All classes') }}</option>
+                @foreach($classes as $class)
+                    <option value="{{ $class->id }}" @selected($classId === $class->id)>{{ $class->name_en }}</option>
+                @endforeach
+            </select>
+            <button class="ds-btn ds-btn--secondary" type="submit">{{ __('Filter') }}</button>
+            @if($hasFilters)<a href="{{ route('teacher-section-assignments.index') }}" class="ds-btn ds-btn--secondary">{{ __('Clear') }}</a>@endif
+        </form>
 
-        <div class="card card-outline card-primary mb-3">
-
-            <div class="card-body py-2">
-                <form method="POST" action="{{ route('teacher-section-assignments.store') }}"
-                    class="form-inline d-flex align-items-center flex-wrap flex-md-nowrap tsa-assign-form">
-                    @csrf
-                    <select name="user_id" class="form-control form-control-sm mr-2 mb-1 tsa-teacher" required>
-                        <option value="">Select Teacher</option>
-                        @foreach ($teachers as $t)
-                            <option value="{{ $t->id }}">
-                                {{ $t->name }}@if ($t->email)
-                                    ({{ $t->email }})
-                                @endif
-                            </option>
-                        @endforeach
-                    </select>
-
-                    <select name="session_id" class="form-control form-control-sm mr-2 mb-1 tsa-session" required>
-                        <option value="">Select Session</option>
-                        @foreach ($sessions as $session)
-                            <option value="{{ $session->id }}">{{ $session->name_en }}</option>
-                        @endforeach
-                    </select>
-
-                    <select name="class_id" id="classSelect" class="form-control form-control-sm mr-2 mb-1 tsa-class"
-                        required>
-                        <option value="">Select Class</option>
-                        @foreach ($classes as $class)
-                            <option value="{{ $class->id }}">{{ $class->name_en }}</option>
-                        @endforeach
-                    </select>
-
-                    <select name="section_id" id="sectionSelect" class="form-control form-control-sm mr-2 mb-1 tsa-section"
-                        required>
-                        <option value="">Select Section</option>
-                    </select>
-
-                    <button type="submit" class="btn btn-sm btn-success mb-1">
-                        <i class="fas fa-save mr-1"></i>Assign
-                    </button>
-                </form>
-            </div>
+        <div class="ds-table-wrap">
+            <table class="ds-table ds-table--compact">
+                <thead>
+                    <tr>
+                        <th data-stack-title>{{ __('Teacher') }}</th>
+                        <th>{{ __('Class') }}</th>
+                        <th>{{ __('Section') }}</th>
+                        <th>{{ __('Session') }}</th>
+                        <th class="ds-actions">{{ __('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($assignments as $a)
+                        @php $name = $a->user?->name ?? 'User#'.$a->user_id; @endphp
+                        <tr>
+                            <td>
+                                <div class="ds-person">
+                                    <span class="ds-avatar">{{ mb_strtoupper(mb_substr($name, 0, 1)) }}</span>
+                                    <div>
+                                        <span class="ds-person__name">{{ $name }}</span>
+                                        @if($a->user?->email)<span class="ds-sub">{{ $a->user->email }}</span>@endif
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="ds-tag">{{ $a->schoolClass?->name_en ?? 'Class#'.$a->class_id }}</span></td>
+                            <td>
+                                <span style="font-weight: var(--fw-semibold)">{{ $a->section?->name_en ?? 'Section#'.$a->section_id }}</span>
+                                @if($a->section?->name_bn)<span class="ds-sub">{{ $a->section->name_bn }}</span>@endif
+                            </td>
+                            <td>{{ $a->session?->name_en ?? 'Session#'.$a->session_id }}</td>
+                            <td class="ds-actions">
+                                <x-row-actions :label="__('Actions for :name', ['name' => $name])">
+                                    <x-row-actions.item :action="route('teacher-section-assignments.destroy', $a)" method="DELETE" icon="fa-trash" danger
+                                        :confirm="__('Remove this assignment?')" :confirm-action="__('Remove assignment')" :confirm-cancel="__('Keep assignment')">{{ __('Remove') }}</x-row-actions.item>
+                                </x-row-actions>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="ds-table__empty">{{ $hasFilters ? __('No assignments match these filters.') : __('No assignments yet. Pick a teacher and a section above.') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
 
-        <div class="card card-outline card-info">
-            <div class="card-header">
-                <h6 class="mb-0 font-weight-bold text-white">
-                    <i class="fas fa-list mr-2"></i>Assignments
-                </h6>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover mb-0">
-                        <thead class="thead-light">
-                            <tr>
-                                <th>Teacher</th>
-                                <th style="width: 180px;">Session</th>
-                                <th style="width: 160px;">Class</th>
-                                <th style="width: 160px;">Section</th>
-                                <th style="width: 90px;" class="text-right">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($assignments as $a)
-                                <tr>
-                                    <td>{{ $a->user?->name ?? 'User#' . $a->user_id }}</td>
-                                    <td>
-                                        {{ $a->session?->name_en ?? 'Session#' . $a->session_id }}
-                                        @if ($a->session?->name_bn)
-                                            <br><small class="text-muted">{{ $a->session->name_bn }}</small>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        {{ $a->schoolClass?->name_en ?? 'Class#' . $a->class_id }}
-                                        @if ($a->schoolClass?->name_bn)
-                                            <br><small class="text-muted">{{ $a->schoolClass->name_bn }}</small>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        {{ $a->section?->name_en ?? 'Section#' . $a->section_id }}
-                                        @if ($a->section?->name_bn)
-                                            <br><small class="text-muted">{{ $a->section->name_bn }}</small>
-                                        @endif
-                                    </td>
-                                    <td class="text-right">
-                                        <x-row-actions :label="__('Actions for :name', ['name' => $a->user?->name ?? __('assignment')])">
-                                            <x-row-actions.item :action="route('teacher-section-assignments.destroy', $a)" method="DELETE" icon="fa-trash" danger
-                                                :confirm="__('Remove this assignment?')" :confirm-action="__('Remove assignment')" :confirm-cancel="__('Keep assignment')">{{ __('Remove') }}</x-row-actions.item>
-                                        </x-row-actions>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="text-center text-muted py-4">No assignments found.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            @if ($assignments->hasPages())
-                <div class="card-footer">{{ $assignments->links() }}</div>
-            @endif
-        </div>
+        @if($assignments->hasPages())
+            <div class="ds-pager-row">{{ $assignments->links() }}</div>
+        @endif
     </div>
+</div>
 @endsection
 
 @section('scripts')
-    <style>
-        @media (min-width: 768px) {
-            .tsa-assign-form {
-                flex-wrap: nowrap !important;
-                gap: 0.35rem;
-            }
+<script>
+    $(function () {
+        const $section = $('#sectionSelect');
+        const placeholder = '<option value="">' + @json(__('Select section')) + '</option>';
+        const oldSection = @json((string) old('section_id'));
 
-            .tsa-assign-form .form-control {
-                margin-right: 0 !important;
-                margin-bottom: 0 !important;
-            }
+        function loadSections(classId, selected) {
+            $section.html(placeholder);
+            if (window.refreshSelect2) window.refreshSelect2($section);
+            if (!classId) return;
 
-            .tsa-assign-form .tsa-teacher {
-                width: 36%;
-            }
-
-            .tsa-assign-form .tsa-session {
-                width: 20%;
-            }
-
-            .tsa-assign-form .tsa-class {
-                width: 18%;
-            }
-
-            .tsa-assign-form .tsa-section {
-                width: 18%;
-            }
-
-            .tsa-assign-form .btn {
-                white-space: nowrap;
-                margin-bottom: 0 !important;
-            }
-        }
-    </style>
-    <script>
-        $(function() {
-            $('#classSelect').on('change', function() {
-                const classId = $(this).val();
-                const $sectionSelect = $('#sectionSelect');
-                $sectionSelect.html('<option value="">Select Section</option>');
-                if (window.refreshSelect2) window.refreshSelect2($sectionSelect);
-                if (!classId) return;
-
-                $.ajax({
-                    url: `{{ route('load_section_groups') }}`,
-                    type: 'GET',
-                    data: {
-                        school_class_id: classId
-                    },
-                dataType: 'json',
-                success: function(data) {
-                    const sections = (data && Array.isArray(data.sections)) ? data.sections : [];
-                    sections.forEach(function(s) {
-                        $sectionSelect.append('<option value="' + s.id + '">' + s.name_en + '</option>');
+            $.getJSON(@json(route('load_section_groups')), { school_class_id: classId })
+                .done(function (data) {
+                    ((data && Array.isArray(data.sections)) ? data.sections : []).forEach(function (s) {
+                        $section.append($('<option>').val(s.id).text(s.name_en));
                     });
-                    if (window.refreshSelect2) window.refreshSelect2($sectionSelect);
-                },
-                    error: function() {
-                        $sectionSelect.html('<option value="">Select Section</option>');
-                        if (window.refreshSelect2) window.refreshSelect2($sectionSelect);
-                    }
+                    if (selected) $section.val(selected);
+                    if (window.refreshSelect2) window.refreshSelect2($section);
+                })
+                .fail(function () {
+                    $section.html(placeholder);
+                    if (window.refreshSelect2) window.refreshSelect2($section);
                 });
-            });
-        });
-    </script>
+        }
+
+        $('#classSelect').on('change', function () { loadSections($(this).val(), null); });
+        // The form came back with an error: bring the section list back with the old choice.
+        if ($('#classSelect').val()) loadSections($('#classSelect').val(), oldSection);
+    });
+</script>
 @endsection
