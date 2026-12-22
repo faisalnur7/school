@@ -1000,7 +1000,7 @@ class StudentController extends Controller
             'date_of_birth' => 'nullable|date',
             'gender' => 'required|integer|in:1,2',
             'birth_certificate_number' => Student::birthRegistrationRules($student, $request->input('birth_certificate_number')),
-            'religion' => 'nullable|integer|in:1,2,3,4,5',
+            'religion' => 'required|integer|in:1,2,3,4,5',
             'blood_group' => 'nullable|integer',
             'disable' => 'nullable|boolean',
             'disability_type_ids' => 'nullable|array|required_if:disable,1',
@@ -1017,14 +1017,14 @@ class StudentController extends Controller
             'permanent_village' => 'nullable|string|max:150',
 
             // ================= FATHER =================
-            'father_name'            => 'nullable|string|max:255',
+            'father_name'            => 'required|string|max:255',
             'father_nid_number'      => 'nullable|string|max:255',
             'fathers_profession_id'  => 'nullable|integer|exists:professions,id',
             'father_phone'           => 'nullable|string|max:50',
             'father_email'           => 'nullable|email|max:255',
 
             // ================= MOTHER =================
-            'mother_name'            => 'nullable|string|max:255',
+            'mother_name'            => 'required|string|max:255',
             'mother_nid_number'      => 'nullable|string|max:255',
             'mothers_profession_id'  => 'nullable|integer|exists:professions,id',
             'mother_phone'           => 'nullable|string|max:50',
@@ -1069,9 +1069,9 @@ class StudentController extends Controller
             'remove_guardian_nid_file' => 'nullable|boolean',
 
             // ================= ACADEMIC =================
-            'academic_session_id' => 'nullable|integer|exists:academic_sessions,id',
-            'school_class_id' => 'nullable|integer|exists:school_classes,id',
-            'section_id' => 'nullable|integer|exists:sections,id',
+            'academic_session_id' => 'required|integer|exists:academic_sessions,id',
+            'school_class_id' => 'required|integer|exists:school_classes,id',
+            'section_id' => 'required|integer|exists:sections,id',
             'group_id' => 'nullable|integer|exists:groups,id',
             'student_cid' => 'nullable|string|max:50',
             'roll' => 'nullable|string|max:50',

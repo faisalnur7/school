@@ -29,6 +29,9 @@ class StudentReligionGenderTest extends TestCase
             'school_class_id' => $class->id,
             'section_id' => $section->id,
             'gender' => Student::MALE,
+            'religion' => Student::ISLAM,
+            'father_name' => 'Test Father',
+            'mother_name' => 'Test Mother',
             'disable' => 0,
         ], $overrides);
     }

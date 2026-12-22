@@ -65,6 +65,8 @@ class StudentEditEnrolmentTest extends TestCase
             'student_cid' => 'STD-1',
             'gender' => 1,
             'religion' => 1,
+            'father_name' => 'Test Father',
+            'mother_name' => 'Test Mother',
             'disable' => 0,
             'academic_session_id' => $this->thisYear->id,
             'school_class_id' => $this->seven->id,
