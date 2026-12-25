@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CertificateTemplate extends Model
 {
+    protected $touches = ['certificate'];
+
     protected $fillable = [
         'certificate_id',
         'name',

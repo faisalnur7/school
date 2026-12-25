@@ -216,14 +216,13 @@ TEXT,
     {
         $this->seedDefaultsIfNeeded();
 
-        $certificates = Certificate::with(['templates', 'activeTemplate'])
+        $certificates = Certificate::query()
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 
         return view('pages.certificates.index', [
             'certificates' => $certificates,
-            'placeholders' => $this->placeholderGroups(),
         ]);
     }
 

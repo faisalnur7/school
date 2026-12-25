@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Certificate extends Model
 {
+    /** Printing looks these up by slug, and ensureDefaults() recreates them. */
+    public const BUILT_IN_SLUGS = ['transfer-certificate', 'testimonial'];
+
     protected $fillable = [
         'name',
         'slug',
