@@ -228,32 +228,27 @@ TEXT,
 
     public function create()
     {
-        return view('pages.certificates.create', [
-            'placeholders' => $this->placeholderGroups(),
-        ]);
+        return view('pages.certificates.create');
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'slug' => 'nullable|string|max:255|alpha_dash|unique:certificates,slug',
             'description' => 'nullable|string|max:1000',
-            'template_name' => 'required|string|max:255',
-            'template_body' => 'required|string|max:10000',
         ]);
 
         $certificate = Certificate::create([
             'name' => $validated['name'],
-            'slug' => $validated['slug'] ?: Str::slug($validated['name']),
+            'slug' => $this->uniqueSlug($validated['name']),
             'description' => $validated['description'] ?? null,
             'is_active' => true,
             'sort_order' => (int) Certificate::max('sort_order') + 1,
         ]);
 
         $template = $certificate->templates()->create([
-            'name' => $validated['template_name'],
-            'body' => $validated['template_body'],
+            'name' => $validated['name'],
+            'body' => "This is to certify that {{ student.full_name_en }}\nson/daughter of {{ student.father_name }} and {{ student.mother_name }},\nis a student of this institution.",
             'is_active' => true,
             'sort_order' => 0,
         ]);
@@ -261,6 +256,18 @@ TEXT,
         $certificate->update(['active_template_id' => $template->id]);
 
         return redirect()->route('certificates.edit', $certificate)->with('success', 'Certificate type created successfully.');
+    }
+
+    private function uniqueSlug(string $name): string
+    {
+        $base = Str::slug($name) ?: 'certificate';
+        $slug = $base;
+
+        for ($suffix = 2; Certificate::where('slug', $slug)->exists(); $suffix++) {
+            $slug = "{$base}-{$suffix}";
+        }
+
+        return $slug;
     }
 
     public function edit(Certificate $certificate)
