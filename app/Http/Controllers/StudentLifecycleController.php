@@ -114,9 +114,7 @@ class StudentLifecycleController extends Controller
 
     private function activeCertificateTemplate(Certificate $certificate): ?CertificateTemplate
     {
-        $certificate->loadMissing(['templates', 'activeTemplate']);
-
-        return $certificate->activeTemplate ?? $certificate->templates->first();
+        return $certificate->currentTemplate();
     }
 
     private function certificateBySlug(string $slug): Certificate

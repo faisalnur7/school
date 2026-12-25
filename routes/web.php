@@ -1289,10 +1289,6 @@ Route::middleware('permission:view_results')->prefix('result/progress-report')->
         Route::get('/{certificate}/edit', [CertificateController::class, 'edit'])->name('certificates.edit');
         Route::post('/{certificate}/update', [CertificateController::class, 'update'])->name('certificates.update');
         Route::delete('/{certificate}', [CertificateController::class, 'destroy'])->name('certificates.destroy');
-        Route::post('/{certificate}/templates', [CertificateController::class, 'templateStore'])->name('certificates.templates.store');
-        Route::post('/{certificate}/templates/{template}/update', [CertificateController::class, 'templateUpdate'])->name('certificates.templates.update');
-        Route::delete('/{certificate}/templates/{template}', [CertificateController::class, 'templateDestroy'])->name('certificates.templates.destroy');
-        Route::post('/{certificate}/templates/{template}/activate', [CertificateController::class, 'templateActivate'])->name('certificates.templates.activate');
     });
 
     // ------------------- Timetable Generator -------------------

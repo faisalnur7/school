@@ -6,6 +6,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Models\Certificate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class CertificateEditorTest extends TestCase
@@ -74,5 +75,52 @@ class CertificateEditorTest extends TestCase
             ['character-certificate', 'character-certificate-2'],
             Certificate::orderBy('id')->pluck('slug')->all()
         );
+    }
+
+    public function test_one_save_stores_details_wording_and_design(): void
+    {
+        $certificate = $this->type();
+
+        $this->post(route('certificates.update', $certificate), [
+            'name' => 'Renamed', 'description' => 'About it', 'is_active' => '1',
+            'template_body' => 'New {{ student.full_name_en }}',
+            'layout_settings' => ['margins' => ['top' => 40]],
+        ])->assertRedirect(route('certificates.edit', $certificate));
+
+        $certificate->refresh();
+        $this->assertSame('Renamed', $certificate->name);
+        $this->assertSame('About it', $certificate->description);
+        $this->assertSame('New {{ student.full_name_en }}', $certificate->currentTemplate()->body);
+        $this->assertEquals(40, $certificate->layoutSettings()['margins']['top']);
+    }
+
+    public function test_save_leaves_other_templates_and_slug_alone(): void
+    {
+        $certificate = $this->type(['Current', 'Spare']);
+
+        $this->post(route('certificates.update', $certificate), [
+            'name' => 'Character', 'slug' => 'changed', 'template_body' => 'Edited',
+        ]);
+
+        $this->assertSame(['Edited', 'Spare'], $certificate->templates()->pluck('body')->all());
+        $this->assertSame('character', $certificate->refresh()->slug);
+    }
+
+    public function test_save_creates_wording_when_none_exists(): void
+    {
+        $certificate = $this->type([]);
+
+        $this->post(route('certificates.update', $certificate), ['name' => 'Character', 'template_body' => 'First']);
+
+        $certificate->refresh();
+        $this->assertSame('First', $certificate->currentTemplate()?->body);
+        $this->assertSame($certificate->currentTemplate()->id, $certificate->active_template_id);
+    }
+
+    public function test_template_routes_are_gone(): void
+    {
+        foreach (['store', 'update', 'destroy', 'activate'] as $action) {
+            $this->assertFalse(Route::has("certificates.templates.{$action}"), $action);
+        }
     }
 }

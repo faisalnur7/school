@@ -234,6 +234,12 @@ TEXT,
         }
     }
 
+    /** The wording that gets printed: the active template, else the first one. */
+    public function currentTemplate(): ?CertificateTemplate
+    {
+        return $this->activeTemplate ?? $this->templates->first();
+    }
+
     public function templates(): HasMany
     {
         return $this->hasMany(CertificateTemplate::class)->orderBy('sort_order')->orderBy('id');
