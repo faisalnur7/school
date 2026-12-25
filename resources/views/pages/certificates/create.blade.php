@@ -23,11 +23,11 @@
         <div class="ds-card">
             <div class="ds-section">
                 <div class="ds-field">
-                    <label for="certificate-name">{{ __('Name') }} <b>*</b></label>
+                    <label class="ds-field__label" for="certificate-name">{{ __('Name') }} <b>*</b></label>
                     <input id="certificate-name" type="text" name="name" value="{{ old('name') }}" class="ds-input" maxlength="255" required autofocus>
                 </div>
                 <div class="ds-field">
-                    <label for="certificate-description">{{ __('Description') }}</label>
+                    <label class="ds-field__label" for="certificate-description">{{ __('Description') }}</label>
                     <textarea id="certificate-description" name="description" rows="3" class="ds-input" maxlength="1000">{{ old('description') }}</textarea>
                 </div>
             </div>

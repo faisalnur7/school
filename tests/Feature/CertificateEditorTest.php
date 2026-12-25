@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\CheckPermission;
 use App\Models\Certificate;
+use App\Models\SchoolSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -121,6 +123,51 @@ class CertificateEditorTest extends TestCase
     {
         foreach (['store', 'update', 'destroy', 'activate'] as $action) {
             $this->assertFalse(Route::has("certificates.templates.{$action}"), $action);
+        }
+    }
+
+    public function test_editor_has_one_form_and_every_setting(): void
+    {
+        $certificate = $this->type(['Current {{ student.full_name_en }}']);
+
+        $html = $this->get(route('certificates.edit', $certificate))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'id="certificateForm"'));
+        $this->assertSame(1, preg_match_all('/<button[^>]*type="submit"[^>]*form="certificateForm"/', $html));
+        $this->assertStringContainsString('Current {{ student.full_name_en }}</textarea>', $html);
+
+        foreach (array_keys(Arr::dot(Certificate::defaultLayoutSettings())) as $key) {
+            if ($key === 'footer.contact_number.font_family') {
+                continue; // The contact number has never had its own font setting.
+            }
+            $this->assertStringContainsString('name="layout_settings['.str_replace('.', '][', $key).']"', $html, $key);
+        }
+    }
+
+    public function test_editor_keeps_typed_values_after_failed_save(): void
+    {
+        $certificate = $this->type();
+
+        $this->from(route('certificates.edit', $certificate))->followingRedirects()
+            ->post(route('certificates.update', $certificate), [
+                'name' => '', 'template_body' => 'typed wording',
+                'layout_settings' => ['margins' => ['top' => 33]],
+            ])
+            ->assertSee('typed wording')
+            ->assertSee('name="layout_settings[margins][top]" value="33"', false);
+    }
+
+    public function test_editor_opens_without_a_template(): void
+    {
+        $this->get(route('certificates.edit', $this->type([])))->assertOk();
+    }
+
+    public function test_samples_cover_every_placeholder(): void
+    {
+        $samples = Certificate::sampleValues(SchoolSetting::current());
+
+        foreach (collect(Certificate::placeholderGroups())->flatten(1) as $placeholder) {
+            $this->assertArrayHasKey($placeholder['token'], $samples);
         }
     }
 }

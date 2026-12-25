@@ -217,14 +217,15 @@ class CertificateController extends Controller
 
     public function edit(Certificate $certificate)
     {
-        $certificate->load(['templates', 'activeTemplate']);
-        $template = $certificate->currentTemplate();
+        $setting = SchoolSetting::current();
 
         return view('pages.certificates.edit', [
             'certificate' => $certificate,
-            'template' => $template,
+            'template' => $certificate->currentTemplate(),
+            'layout' => $certificate->layoutSettings(),
             'placeholders' => $this->placeholderGroups(),
-            'setting' => SchoolSetting::current(),
+            'samples' => Certificate::sampleValues($setting),
+            'setting' => $setting,
         ]);
     }
 
