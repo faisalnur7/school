@@ -64,6 +64,8 @@ if (form && paper) {
             const { fontFamily, ...rules } = lineStyle(`header.${language}`);
             style(one(`.certificate-header-${language}`), rules);
         });
+        // As printed: the English name takes the body font.
+        style(one('.certificate-header-english'), { fontFamily: value('typography.font_family') });
 
         const watermark = one('.cert-paper__watermark');
         show(watermark, shown('watermark'));
@@ -139,11 +141,7 @@ if (form && paper) {
     window.addEventListener('beforeunload', (event) => {
         if (dirty) event.preventDefault();
     });
-    // The browser cannot point at a required field on a hidden tab, so open that tab first.
-    form.addEventListener('invalid', (event) => openTab(event.target.closest('[data-editor-panel]')?.dataset.editorPanel), true);
-
     function openTab(name) {
-        if (!name) return;
         form.querySelectorAll('[data-editor-tab]').forEach((tab) => {
             const active = tab.dataset.editorTab === name;
             tab.classList.toggle('is-active', active);
@@ -163,7 +161,10 @@ if (form && paper) {
         wording.focus();
         wording.dispatchEvent(new Event('input', { bubbles: true }));
     }));
-    document.getElementById('placeholderSearch').addEventListener('input', (event) => {
+    const search = document.getElementById('placeholderSearch');
+    // Enter would otherwise submit the form and save the certificate.
+    search.addEventListener('keydown', (event) => event.key === 'Enter' && event.preventDefault());
+    search.addEventListener('input', (event) => {
         const query = event.target.value.trim().toLowerCase();
         form.querySelectorAll('[data-token]').forEach((chip) => {
             chip.hidden = !`${chip.textContent} ${chip.title} ${chip.dataset.token}`.toLowerCase().includes(query);
@@ -227,6 +228,8 @@ if (form && paper) {
         });
         element.addEventListener('pointerdown', (event) => {
             event.preventDefault();
+            // preventDefault also stops the focus the arrow keys need.
+            element.focus({ preventScroll: true });
             select(key);
             const origin = { x: at(key, 'x'), y: at(key, 'y') };
             const scale = pixelsPerMm();

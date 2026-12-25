@@ -1,6 +1,8 @@
 @extends('layouts.master')
 
 @section('contents')
+{{-- The print view loads this font too. --}}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700;800&display=swap">
 {{-- One form, one Save. Behaviour: resources/js/certificate-editor.js; styles: the "Certificate editor" block in admin.css. --}}
 <div class="container-fluid py-3">
     <header class="ds-page-header" style="margin-bottom: var(--sp-3);">
@@ -25,7 +27,7 @@
         </div>
     @endif
 
-    <form id="certificateForm" class="cert-editor" method="POST" action="{{ route('certificates.update', $certificate) }}" @if($errors->any()) data-unsaved @endif>
+    <form id="certificateForm" class="cert-editor" novalidate method="POST" action="{{ route('certificates.update', $certificate) }}" @if($errors->any()) data-unsaved @endif>
         @csrf
         <div class="ds-card cert-editor__settings">
             <div class="ds-tabs" role="tablist" aria-label="{{ __('Certificate settings') }}">
