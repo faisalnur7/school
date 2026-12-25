@@ -1289,6 +1289,7 @@ Route::middleware('permission:view_results')->prefix('result/progress-report')->
         Route::get('/{certificate}/edit', [CertificateController::class, 'edit'])->name('certificates.edit');
         Route::post('/{certificate}/update', [CertificateController::class, 'update'])->name('certificates.update');
         Route::delete('/{certificate}', [CertificateController::class, 'destroy'])->name('certificates.destroy');
+        Route::get('/{certificate}/preview-pdf', [\App\Http\Controllers\StudentLifecycleController::class, 'certificateSamplePdf'])->name('certificates.preview-pdf');
     });
 
     // ------------------- Timetable Generator -------------------

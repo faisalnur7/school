@@ -1339,7 +1339,7 @@ class StudentLifecycleController extends Controller
 
     // ─── F. Certificates ─────────────────────────────────────────────────────
 
-    private function certificateData(Student $student): array
+    private function certificateData(Student $student, ?StudentAcademicInformation $academicInfo = null): array
     {
         $student->loadMissing([
             'presentDivision',
@@ -1352,7 +1352,7 @@ class StudentLifecycleController extends Controller
             'permanentPostOffice',
         ]);
 
-        $academicInfo = StudentAcademicInformation::with(['academicSession', 'schoolClass', 'section', 'group'])
+        $academicInfo ??= StudentAcademicInformation::with(['academicSession', 'schoolClass', 'section', 'group'])
             ->where('student_id', $student->id)
             ->orderByDesc('id')
             ->first();
@@ -1493,6 +1493,46 @@ class StudentLifecycleController extends Controller
             'margin_left' => 0,
             'margin_right' => 0,
         ]);
+    }
+
+    /** The saved design filled with a made-up student, for the editor's Preview PDF. Saves nothing. */
+    public function certificateSamplePdf(Certificate $certificate)
+    {
+        $samples = Certificate::sampleValues(SchoolSetting::current());
+        $sample = fn (string $key) => $samples['{{ '.$key.' }}'];
+
+        $student = (new Student())->forceFill(collect([
+            'full_name_en', 'full_name_bn', 'student_cid', 'father_name', 'mother_name', 'birth_certificate_number',
+            'present_address', 'permanent_address', 'previous_school', 'previous_class_appeared', 'tc_number',
+        ])->mapWithKeys(fn (string $key) => [$key => $sample("student.{$key}")])->all() + [
+            'date_of_birth' => Carbon::parse($sample('student.date_of_birth')),
+        ]);
+        foreach (['present', 'permanent'] as $type) {
+            foreach (['division' => 'Division', 'district' => 'District', 'police_station' => 'PoliceStation', 'post_office' => 'PostOffice'] as $key => $relation) {
+                $student->setRelation($type.$relation, (object) ['name' => $sample("student.{$type}_{$key}.name")]);
+            }
+        }
+
+        $academicInfo = (new StudentAcademicInformation())->forceFill([
+            'roll' => $sample('academicInfo.roll'),
+            'checkout_date' => Carbon::parse($sample('academicInfo.checkout_date')),
+            'academic_status' => strtolower($sample('academicInfo.academic_status')),
+            'notes' => $sample('academicInfo.notes'),
+        ]);
+        foreach (['schoolClass', 'section', 'academicSession'] as $relation) {
+            $academicInfo->setRelation($relation, (object) ['name_en' => $sample("academicInfo.{$relation}.name_en")]);
+        }
+
+        $data = $this->certificateData($student, $academicInfo);
+        $data['certificate'] = $certificate;
+        $data['certificateTextHtml'] = $this->certificateTemplateHtmlForCertificate($certificate, $student, $academicInfo, $data['setting']);
+
+        $mpdf = $this->newCertificatePdfRenderer();
+        $mpdf->WriteHTML(view('pages.students.lifecycle.certificate-pdf', $data)->render());
+
+        return response($mpdf->Output($certificate->slug.'-sample.pdf', 'S'))
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'inline; filename="'.$certificate->slug.'-sample.pdf"');
     }
 
     public function certificatePdf(Request $request, Student $student, Certificate $certificate)

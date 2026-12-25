@@ -170,4 +170,16 @@ class CertificateEditorTest extends TestCase
             $this->assertArrayHasKey($placeholder['token'], $samples);
         }
     }
+
+    public function test_sample_pdf_uses_saved_design(): void
+    {
+        $certificate = $this->type(['<script>x</script> {{ unknown.token }} {{ student.full_name_en }}']);
+
+        $response = $this->get(route('certificates.preview-pdf', $certificate))->assertOk();
+
+        $response->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $this->assertStringContainsString('character-sample.pdf', $response->headers->get('content-disposition'));
+        $this->assertDatabaseCount('students', 0);
+    }
 }

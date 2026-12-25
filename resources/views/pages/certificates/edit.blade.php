@@ -11,6 +11,7 @@
         <div class="ds-stat-chips">
             <span class="ds-tag {{ $certificate->is_active ? 'ds-tag--success' : '' }}">{{ $certificate->is_active ? __('Active') : __('Inactive') }}</span>
             <span id="unsavedNote" class="ds-tag ds-tag--warning" role="status" hidden>{{ __('Unsaved changes') }}</span>
+            <a href="{{ route('certificates.preview-pdf', $certificate) }}" target="_blank" rel="noopener" class="ds-btn ds-btn--secondary" title="{{ __('Shows the saved design with a sample student') }}"><i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>{{ __('Preview PDF') }}</a>
             <button type="submit" form="certificateForm" class="ds-btn ds-btn--primary"><i class="fas fa-save mr-1" aria-hidden="true"></i>{{ __('Save') }}</button>
         </div>
     </header>
