@@ -45,3 +45,7 @@
     <script type="application/json" id="certificateSamples">@json($samples)</script>
 </div>
 @endsection
+
+@section('scripts')
+@vite('resources/js/certificate-editor.js')
+@endsection
