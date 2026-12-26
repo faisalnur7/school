@@ -111,7 +111,9 @@ class FeeSetController extends Controller
             return;
         }
 
+        // Only that session's students: last year's class must not be billed next year's fees.
         $academicInfos = StudentAcademicInformation::where('school_class_id', $feeSet->school_class_id)
+            ->when($feeSet->academic_session_id, fn ($query) => $query->where('academic_session_id', $feeSet->academic_session_id))
             ->when($feeSet->group_id, fn ($query) => $query->where('group_id', $feeSet->group_id))
             ->get();
         $items = $feeSet->items()->with('category')->get();
@@ -201,48 +203,7 @@ class FeeSetController extends Controller
             /* ============================
             3️⃣ Preassign Fees To Students
             ============================ */
-            if ($request->school_class_id) {
-
-                $academicInfos = StudentAcademicInformation::where('school_class_id', $feeSet->school_class_id)
-                                    ->when($feeSet->group_id, function ($q) use ($feeSet) {
-                                        $q->where('group_id', $feeSet->group_id);
-                                    })
-                                    ->get();
-
-                $items      = $feeSet->items()->with('category')->get();
-                $dueDates   = $this->generateDueDates($feeSet);
-
-                // Count academic infos per student to determine new/old
-                $entryCounts = StudentAcademicInformation::whereIn('student_id', $academicInfos->pluck('student_id'))
-                                    ->selectRaw('student_id, COUNT(*) as cnt')
-                                    ->groupBy('student_id')
-                                    ->pluck('cnt', 'student_id');
-
-                foreach ($academicInfos as $info) {
-
-                    $studentType  = ($entryCounts[$info->student_id] ?? 1) > 1 ? 'old' : 'new';
-                    $applicableAmount = $items->filter(fn($item) =>
-                        in_array($item->category->student_type ?? 'both', ['both', $studentType])
-                    )->sum('amount');
-
-                    if ($applicableAmount <= 0) continue;
-
-                    foreach ($dueDates as $dueDate) {
-
-                        Fee::firstOrCreate(
-                            [
-                                'student_id' => $info->student_id,
-                                'fee_set_id' => $feeSet->id,
-                                'due_date'   => $dueDate,
-                            ],
-                            [
-                                'amount' => $applicableAmount,
-                                'status' => 'pending',
-                            ]
-                        );
-                    }
-                }
-            }
+            $this->assignFeesToStudents($feeSet);
         });
 
         return redirect()->back()
@@ -334,45 +295,7 @@ class FeeSetController extends Controller
             /* ============================
             3️⃣ Re-assign Fees To Students
             ============================ */
-            if ($request->school_class_id) {
-
-                $academicInfos = StudentAcademicInformation::where('school_class_id', $feeSet->school_class_id)
-                                    ->when($feeSet->group_id, function ($q) use ($feeSet) {
-                                        $q->where('group_id', $feeSet->group_id);
-                                    })
-                                    ->get();
-
-                $items    = $feeSet->items()->with('category')->get();
-                $dueDates = $this->generateDueDates($feeSet);
-
-                // Count academic infos per student to determine new/old
-                $entryCounts = StudentAcademicInformation::whereIn('student_id', $academicInfos->pluck('student_id'))
-                                    ->selectRaw('student_id, COUNT(*) as cnt')
-                                    ->groupBy('student_id')
-                                    ->pluck('cnt', 'student_id');
-
-                foreach ($academicInfos as $info) {
-
-                    $studentType      = ($entryCounts[$info->student_id] ?? 1) > 1 ? 'old' : 'new';
-                    $applicableAmount = $items->filter(fn($item) =>
-                        in_array($item->category->student_type ?? 'both', ['both', $studentType])
-                    )->sum('amount');
-
-                    if ($applicableAmount <= 0) continue;
-
-                    foreach ($dueDates as $dueDate) {
-
-                        Fee::firstOrCreate([
-                            'student_id' => $info->student_id,
-                            'fee_set_id' => $feeSet->id,
-                            'due_date'   => $dueDate,
-                        ], [
-                            'amount' => $applicableAmount,
-                            'status' => 'pending',
-                        ]);
-                    }
-                }
-            }
+            $this->assignFeesToStudents($feeSet);
         });
 
         return redirect()->route('fee-sets.index')
