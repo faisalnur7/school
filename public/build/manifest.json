@@ -1,11 +1,11 @@
 {
   "resources/css/admin.css": {
-    "file": "assets/admin-Cwv7eQfP.css",
+    "file": "assets/admin-BL4UuMew.css",
     "src": "resources/css/admin.css",
     "isEntry": true
   },
   "resources/css/website.css": {
-    "file": "assets/website-CTHaj98L.css",
+    "file": "assets/website-XFZEgLea.css",
     "src": "resources/css/website.css",
     "isEntry": true
   },
@@ -13,6 +13,12 @@
     "file": "assets/app-CFbgPkk9.js",
     "name": "app",
     "src": "resources/js/app.js",
+    "isEntry": true
+  },
+  "resources/js/certificate-editor.js": {
+    "file": "assets/certificate-editor-3KzVWm1X.js",
+    "name": "certificate-editor",
+    "src": "resources/js/certificate-editor.js",
     "isEntry": true
   }
 }

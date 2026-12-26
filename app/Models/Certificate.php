@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Certificate extends Model
 {
+    /** Printing looks these up by slug, and ensureDefaults() recreates them. */
+    public const BUILT_IN_SLUGS = ['transfer-certificate', 'testimonial'];
+
     protected $fillable = [
         'name',
         'slug',
@@ -90,6 +93,46 @@ class Certificate extends Model
     public function layoutSettings(): array
     {
         return array_replace_recursive(static::defaultLayoutSettings(), $this->layout_settings ?? []);
+    }
+
+    /** Made-up student details for the editor preview and the sample PDF, keyed by placeholder. */
+    public static function sampleValues(SchoolSetting $setting): array
+    {
+        $values = [
+            'student.full_name_en' => 'Ayesha Rahman',
+            'student.full_name_bn' => 'আয়েশা রহমান',
+            'student.student_cid' => 'STD-2026-0012',
+            'student.father_name' => 'Abdul Rahman',
+            'student.mother_name' => 'Nasrin Begum',
+            'student.date_of_birth' => '15 March 2012',
+            'student.birth_certificate_number' => '20124567890123456',
+            'student.present_address' => '12 Green Road, Dhaka',
+            'student.present_division.name' => 'Dhaka',
+            'student.present_district.name' => 'Dhaka',
+            'student.present_police_station.name' => 'Dhanmondi',
+            'student.present_post_office.name' => 'Dhanmondi',
+            'student.permanent_address' => 'Village Road, Cumilla',
+            'student.permanent_division.name' => 'Chattogram',
+            'student.permanent_district.name' => 'Cumilla',
+            'student.permanent_police_station.name' => 'Laksam',
+            'student.permanent_post_office.name' => 'Laksam',
+            'student.previous_school' => 'Green Valley School',
+            'student.previous_class_appeared' => 'Class Seven',
+            'student.tc_number' => 'TC-2026-0012',
+            'academicInfo.schoolClass.name_en' => 'Class Eight',
+            'academicInfo.section.name_en' => 'A',
+            'academicInfo.academicSession.name_en' => '2026',
+            'academicInfo.roll' => '12',
+            'academicInfo.checkout_date' => '30 September 2026',
+            'academicInfo.academic_status' => 'Transferred',
+            'academicInfo.notes' => 'Family moved to another city',
+            'issueYear' => now()->format('Y'),
+            'issueDate' => now()->format('d F Y'),
+            'setting.name' => (string) ($setting->name ?: config('app.name')),
+            'setting.address' => (string) $setting->address,
+        ];
+
+        return collect($values)->mapWithKeys(fn (string $value, string $key) => ['{{ '.$key.' }}' => $value])->all();
     }
 
     public static function placeholderGroups(): array
@@ -229,6 +272,12 @@ TEXT,
                 $certificate->update(['active_template_id' => $activeTemplateId]);
             }
         }
+    }
+
+    /** The wording that gets printed: the active template, else the first one. */
+    public function currentTemplate(): ?CertificateTemplate
+    {
+        return $this->activeTemplate ?? $this->templates->first();
     }
 
     public function templates(): HasMany
