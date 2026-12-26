@@ -1717,7 +1717,7 @@ html[data-theme='dark'] .content-wrapper .card-body {
     border-color: rgba(148, 163, 184, 0.16) !important;
 }
 
-html[data-theme='dark'] .content-wrapper :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .card-title, .card-subtitle, .card-text, .modal-title, .dropdown-header, .breadcrumb-item, .nav-link, .page-link, .form-label, .control-label, .form-text, .input-group-text, p, small, strong, b, em, li, dt, dd, th, td) {
+html[data-theme='dark'] .content-wrapper :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .card-title, .card-subtitle, .card-text, .modal-title, .dropdown-header, .breadcrumb-item, .nav-link, .page-link, .form-label, .control-label, .form-text, .input-group-text, p, small, strong, b, em, li, dt, dd, th, td):not(.cert-paper *) {
     color: #e2e8f0 !important;
 }
 
@@ -4838,3 +4838,53 @@ html[data-theme='dark'] .select2-container--default .select2-selection__placehol
 .student-profile-tab-panel { animation: student-tab-in .15s ease-out; }
 @keyframes student-tab-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .student-profile-tab-panel { animation: none; } }
+
+/* ── Certificate editor (pages/certificates/edit) ───────────────────────────
+   The paper is what gets printed, so it stays white with dark ink in both themes. */
+.cert-editor { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+/* Each column scrolls by itself, so the preview stays in view (sticky does not work inside this layout). */
+.cert-editor__settings, .cert-editor__preview { min-width: 0; }
+.cert-editor__settings { max-height: calc(100vh - 130px); overflow-y: auto; }
+.cert-editor__settings > .ds-tabs { position: sticky; top: 0; z-index: 2; background: var(--c-surface); }
+@media (max-width: 991.98px) {
+    .cert-editor { grid-template-columns: minmax(0, 1fr); }
+    .cert-editor__settings { max-height: none; overflow: visible; }
+}
+.cert-editor .cert-editor__wording { width: 100%; height: auto; line-height: 1.6; }
+.cert-editor__chips, .cert-editor__buttons { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-2); }
+.cert-editor__chips { max-height: 190px; overflow-y: auto; }
+.cert-editor__chip { border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); border-radius: 999px; font-size: var(--fs-xs); padding: 3px 10px; }
+.cert-editor__chip:hover, .cert-editor__chip:focus-visible { border-color: var(--c-primary); color: var(--c-primary); }
+.cert-editor__group > summary { cursor: pointer; font-weight: var(--fw-semibold); color: var(--c-text); }
+.cert-editor__fields, .cert-editor__checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-3); }
+.cert-editor__fields .ds-field { margin: 0; }
+.cert-editor .cert-editor__colour { padding: 4px; cursor: pointer; }
+.cert-editor__toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--c-border); }
+.cert-editor__toolbar .ds-input { width: 96px; }
+.cert-editor__stage { overflow: auto; max-height: calc(100vh - 185px); padding: 12px; background: var(--c-border); }
+
+.cert-paper { position: relative; overflow: hidden; box-sizing: border-box; flex: 0 0 auto; margin: 0 auto; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .18); text-align: left; }
+.cert-paper > * { position: relative; z-index: 1; }
+.cert-paper [hidden] { display: none !important; }
+.cert-paper [data-certificate-draggable] { cursor: move; touch-action: none; user-select: none; }
+.cert-paper [data-certificate-draggable]:hover { outline: 2px dashed #6366f1; outline-offset: 4px; }
+.cert-paper [data-certificate-draggable].is-selected { outline: 2px solid #2563eb; outline-offset: 4px; }
+.cert-paper .cert-paper__watermark { position: absolute; z-index: 0; top: 42%; left: 50%; max-width: none; object-fit: contain; }
+.cert-paper__title { margin-bottom: 76px; }
+.cert-paper__title > div { display: table; margin: 0 auto; }
+.cert-paper__body { min-height: 550px; }
+.cert-paper__body p { margin-bottom: 12px; }
+.cert-paper__body strong { font-style: italic; }
+.cert-paper__bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; margin-top: 56px; }
+.cert-paper__reason { max-width: 46%; }
+.cert-paper__principal { min-width: 44%; }
+.cert-paper__rule { width: 11rem; margin: 0 auto 12px; border-top: 1px solid #94a3b8; }
+.cert-paper .certificate-header { z-index: 2; margin-bottom: 24px; color: #111827; font-family: Arial, Helvetica, sans-serif; line-height: 1.15; }
+.cert-paper .certificate-header-slogan { min-height: 18px; margin-bottom: 5px; text-align: right; font-family: 'Patrick Hand', cursive; font-size: 18px; letter-spacing: .04em; }
+.cert-paper .certificate-header-main { display: flex; align-items: flex-end; gap: 10px; padding: 5px 0 8px; border-bottom: 1px solid #111827; }
+.cert-paper .certificate-header-logo { flex: 0 0 auto; object-fit: contain; }
+.cert-paper .certificate-header-names { flex: 1 1 auto; min-width: 0; }
+.cert-paper .certificate-header-bangla { font-family: "Noto Sans Bengali", sans-serif; line-height: 1.05; white-space: nowrap; }
+.cert-paper .certificate-header-english { margin-top: 3px; letter-spacing: .04em; white-space: nowrap; }
+.cert-paper .certificate-header-meta { flex: 0 0 31%; min-width: 145px; padding-left: 10px; border-left: 1px solid #111827; font-size: 9px; line-height: 1.35; }
+.cert-paper .certificate-header-meta div { overflow-wrap: anywhere; }

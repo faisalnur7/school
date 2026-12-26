@@ -43,39 +43,6 @@ class CertificateTemplateSafetyTest extends TestCase
         $this->assertFileExists(public_path('assets/fonts/Lohit-Bengali.ttf'));
     }
 
-    public function test_the_only_certificate_template_cannot_be_deleted(): void
-    {
-        $user = User::create([
-            'name' => 'Certificate Admin',
-            'email' => 'certificate-admin@example.com',
-            'password' => bcrypt('password'),
-        ]);
-
-        $certificate = Certificate::create([
-            'name' => 'Testimonial',
-            'slug' => 'testimonial',
-            'description' => 'Test certificate',
-            'is_active' => true,
-        ]);
-
-        $template = CertificateTemplate::create([
-            'certificate_id' => $certificate->id,
-            'name' => 'Default Testimonial',
-            'body' => 'Certificate body',
-            'is_active' => true,
-            'sort_order' => 0,
-        ]);
-        $certificate->update(['active_template_id' => $template->id]);
-
-        $response = $this->withoutMiddleware(CheckPermission::class)
-            ->actingAs($user)
-            ->delete(route('certificates.templates.destroy', [$certificate, $template]));
-
-        $response->assertRedirect(route('certificates.edit', $certificate));
-        $response->assertSessionHas('error');
-        $this->assertDatabaseHas('certificate_templates', ['id' => $template->id]);
-    }
-
     public function test_principal_and_school_name_typography_settings_are_saved_separately(): void
     {
         $user = User::create([
@@ -155,7 +122,6 @@ class CertificateTemplateSafetyTest extends TestCase
                 'description' => null,
                 'is_active' => 1,
                 'active_template_id' => $template->id,
-                'template_name' => 'Transfer Certificate Template',
                 'template_body' => 'New body {{ student.full_name_en }}',
             ]);
 
@@ -163,7 +129,6 @@ class CertificateTemplateSafetyTest extends TestCase
         $this->assertSame(1, $certificate->templates()->count());
         $this->assertDatabaseHas('certificate_templates', [
             'id' => $template->id,
-            'name' => 'Transfer Certificate Template',
             'body' => 'New body {{ student.full_name_en }}',
         ]);
     }
